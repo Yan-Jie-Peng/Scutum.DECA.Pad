@@ -1,7 +1,7 @@
 <template>
   <view>
     <view>
-      <view class="container form-container">
+      <view class="container form-container ">
         <uni-forms :modelValue="formData" ref="form" :rules="rules" label-width="100px" label-align="right" class="form-container-has-btn" style="padding-top: 10px;">
 
           <uni-forms-item required label="报工时间" name="WorkCpltOrderDate">
@@ -55,9 +55,9 @@
             <uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注" :disabled="pageDisabled" />
           </uni-forms-item>
         </uni-forms>
+      <view class="button-out"  v-if="!pageDisabled"  style="padding-bottom: env(safe-area-inset-bottom)">
+        <button @click="saveProduct" class="mybutton">{{$t('Message.Operator_Submit')}}</button>
       </view>
-      <view class="button-out" :style="{paddingBottom:0}" v-if="!pageDisabled">
-        <button @click="saveProduct" class="mybutton">{{$t('Message.Operator_Save')}}</button>
       </view>
     </view>
     <uni-popup ref="popup" type="message">
@@ -666,27 +666,6 @@ export default {
   float: left;
   margin-left: 10px;
   margin-bottom: 4px;
-}
-
-.button-out {
-  position: fixed;
-  width: 100%;
-  bottom: 0;
-  background-color: #ffffff;
-}
-
-.mybutton {
-  margin: 20px 16px 20px 16px;
-  font-size: 14px;
-  background: #dc3040;
-  border-radius: 20px;
-  color: #ffffff;
-  height: 40px;
-  line-height: 40px;
-}
-
-.mybutton:after {
-  border: none;
 }
 
 .item-content {

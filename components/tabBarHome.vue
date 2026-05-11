@@ -23,11 +23,11 @@
           </view>
         </view>
       </view>
-      <view :class="currentTab=='sop'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('sop',false)">
+   <!--   <view :class="currentTab=='sop'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('sop',false)">
         <i class="scutumfont scutum-zuoyezhidaoshu" v-show="currentTab=='sop'"></i>
         <i class="scutumfont scutum-zuoyezhidaoshu" v-show="currentTab!='sop'"></i>
         <view class='tabBar_item_text'>SOP</view>
-      </view>
+      </view> -->
       <view :class="currentTab=='my'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('my',false)">
         <i class="scutumfont scutum-wode4" v-show="currentTab=='my'"></i>
         <i class="scutumfont scutum-wode4" v-show="currentTab!='my'"></i>

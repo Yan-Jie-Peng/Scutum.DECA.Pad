@@ -13,7 +13,7 @@
         <i class="hp-iconfont hp-icon-jiantou"></i>
       </view>
     </view>
-    <view class="items items1" @click="check()">
+   <!-- <view class="items items1" @click="check()">
       <view class="items-title">
         {{$t('Message.Setting_CheckUpdate')}}
       </view>
@@ -53,7 +53,7 @@
         <i class="hp-iconfont hp-icon-jiantou"></i>
       </view>
       <view class="my-msg-dot" v-if="$store.state.MsgNum>0">{{$store.state.MsgNum}}</view>
-    </view>
+    </view> -->
 
     <!-- <view class="items" >
 			<view class="items-title">
@@ -63,10 +63,10 @@
 					<switch :checked="findChecked" @change="switch1Change"  color="#B1A1EA"/>
 			</view>
 		</view> -->
-    <view class="list_button" @click="changeAcount()" style="border-bottom:none">
+    <view class="list_button" @click="changeAcount()" style="border-bottom:none;">
       {{$t('Message.Setting_SwitchAccount')}}
     </view>
-    <view class="list_button" @click="logoff()" style="border-bottom:none;color:var(--color-red);">
+    <view class="list_button" @click="logoff()" style="border-bottom:none;color:var(--color-red);margin-bottom:5px">
       {{$t('Message.Setting_LogOut')}}
     </view>
     <version ref='version' :isCheck='true'></version>

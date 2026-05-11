@@ -29,11 +29,17 @@
                 <view style="width: 50%;display: flex;align-items: center;">
                   <text class="text1">数量：</text> <text class="text0">{{item.Qty}}</text>
                 </view>
-                <view style="width: 100%;display: flex;align-items: center;">
+                <view style="width: 50%;display: flex;align-items: center;">
                   <text class="text1">产品名称：</text> <text class="text0">{{ item.ProductName }}</text>
                 </view>
-                <view style="width: 100%;display: flex;align-items: center;">
+                <view style="width: 50%;display: flex;align-items: center;">
                   <text class="text1">产品规格：</text> <text class="text0">{{ item.ProductModelNo }}</text>
+                </view>
+                <view style="width: 50%;display: flex;align-items: center;">
+                  <text class="text1">区域：</text> <text class="text0">{{ item.AreaName }}</text>
+                </view>
+                <view style="width: 50%;display: flex;align-items: center;">
+                  <text class="text1">生产中心：</text> <text class="text0">{{ item.WorkCenterName }}</text>
                 </view>
               </view>
               <view class="list-btn-check">
@@ -98,7 +104,8 @@ export default {
       default: function () { return []; }
     },
     hasList: { type: Boolean, default: false },
-    IsSingle: { type: Boolean, default: true }
+    IsSingle: { type: Boolean, default: true },
+	AreaId:""
   },
   watch: {
     showValue2(newv) {
@@ -187,6 +194,13 @@ export default {
             FieldValues: [210],
             Operator: 'Equals'
           });
+		  if(this.AreaId){
+			  filter.push({
+			    FieldName: 'AreaId',
+			    FieldValues: [this.AreaId],
+			    Operator: 'Equals'
+			  });
+		  }
           sortFilter.FilterConditions = filter;
           sortFilter.PageCondition = {
             PageSize: this.PageSize,

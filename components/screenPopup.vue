@@ -9,49 +9,68 @@
 						<label :style="{width:labelWidth+'px'}">{{item.name}}：</label><input v-model="item.value" />
 					</view>
 					<view class="uni-list-cell" v-else-if="item.type=='date'">
-						<view class="uni-list-cell-left"  :style="{width:labelWidth+'px'}">
+						<view class="uni-list-cell-left" :style="{width:labelWidth+'px'}">
 							{{item.name}}：
 						</view>
 						<view class="uni-list-cell-db">
-							<uni-datetime-picker type="date" :placeholder="$t('Placeholder.Select_Time')" v-model="item.value"  @change="(item0)=>{bindSDateChange(item0,item)}"/>
-							
-						<!-- 	<picker mode="date" :value="item.value" @change="(item0)=>{bindSDateChange(item0,item)}">
+							<uni-datetime-picker type="date" :placeholder="$t('Placeholder.Select_Time')"
+								v-model="item.value" @change="(item0)=>{bindSDateChange(item0,item)}" />
+
+							<!-- 	<picker mode="date" :value="item.value" @change="(item0)=>{bindSDateChange(item0,item)}">
 								<view class="uni-input">{{item.value?item.value:$t("Placeholder.Select_Time")}}</view>
 							</picker> -->
 						</view>
 					</view>
 					<view class="uni-list-cell" v-else-if="item.type=='time'">
-						<view class="uni-list-cell-left"  :style="{width:labelWidth+'px'}">
+						<view class="uni-list-cell-left" :style="{width:labelWidth+'px'}">
 							{{item.name}}：
 						</view>
 						<view class="uni-list-cell-db">
-							<uni-datetime-picker type="datetime" :placeholder="$t('Placeholder.Select_Time')" v-model="item.value"  @change="(item0)=>{bindSDateChange(item0,item)}"/>
-							
-						<!-- 	<picker mode="time" :value="item.value" @change="(item0)=>{bindSDateChange(item0,item)}">
+							<uni-datetime-picker type="datetime" :placeholder="$t('Placeholder.Select_Time')"
+								v-model="item.value" @change="(item0)=>{bindSDateChange(item0,item)}" />
+
+							<!-- 	<picker mode="time" :value="item.value" @change="(item0)=>{bindSDateChange(item0,item)}">
 								<view class="uni-input">{{item.value?item.value:$t("Placeholder.Select_Time")}}</view>
 							</picker> -->
 						</view>
 					</view>
 					<view class="uni-list-cell" v-else-if="item.type=='select'">
-						<view class="uni-list-cell-left"  :style="{width:labelWidth+'px'}">
+						<view class="uni-list-cell-left" :style="{width:labelWidth+'px'}">
 							{{item.name}}：
 						</view>
 						<view class="uni-list-cell-db" v-if="item.array">
-						<uni-data-select  v-model="item.value" :localdata="getArrayData(item.array)" @change="(item0)=>{bindPickerChange(item0,item)}" :placeholder="$t('Placeholder.Select')" placement="top"></uni-data-select>
-						
-						<!-- 	<picker @change="(item0)=>{bindPickerChange(item0,item)}" :value="item.value" :range="item.array">
+							<uni-data-select v-model="item.value" :localdata="getArrayData(item.array)"
+								@change="(item0)=>{bindPickerChange(item0,item)}"
+								:placeholder="$t('Placeholder.Select')" placement="top"></uni-data-select>
+
+							<!-- 	<picker @change="(item0)=>{bindPickerChange(item0,item)}" :value="item.value" :range="item.array">
 								<view class="uni-input">{{item.array[item.index]?item.array[item.index]:$t("Placeholder.Select")}}</view>
 							</picker> -->
+						</view>
+					</view>
+					<view class="uni-list-cell" v-else-if="item.type=='checkbox'">
+						<view class="uni-list-cell-left" :style="{width:labelWidth+'px'}">
+							{{item.name}}：
+						</view>
+						<view class="uni-list-cell-db" v-if="item.array">
+							<checkbox-group @change="(e)=>{checkboxChange1(e,item)}">
+								<label for="" v-for="(item1,index1) in getCheckArrayData(item.array)" :key="index1+'-'">
+									<checkbox :value="item1.value+''" :checked="item.value.indexOf(item1.value)>-1" />
+									<text class="check-box-pop">{{item1.text}}</text> </checkbox>
+								</label>
+							</checkbox-group>
 						</view>
 					</view>
 				</view>
 
 				<view class="tabBar" :style="{height:safeAreaInsets_bottom+40+'px'}">
-					<view class="tabbar_item resetbtn" @click="Reset" :style="{paddingBottom:safeAreaInsets_bottom+'px'}">
+					<view class="tabbar_item resetbtn" @click="Reset"
+						:style="{paddingBottom:safeAreaInsets_bottom+'px'}">
 						<i class="icon iconfont ims-icon-reset"></i>
 						<view class="text">{{$t("Notice.Modal_Content_Reset")}}</view>
 					</view>
-					<view class="tabbar_item confirmbtn" @click="Confirm" :style="{paddingBottom:safeAreaInsets_bottom+'px'}">
+					<view class="tabbar_item confirmbtn" @click="Confirm"
+						:style="{paddingBottom:safeAreaInsets_bottom+'px'}">
 						<i class="icon iconfont ims-icon-conform"></i>
 						<view class="text">{{$t("Notice.Modal_ConfirmText")}}</view>
 					</view>
@@ -66,24 +85,23 @@
 		data() {
 			return {
 				safeAreaInsets_bottom: 0,
-				shows:false
+				shows: false
 			}
 		},
-		components: {
-		},
-		props:{
+		components: {},
+		props: {
 			height: {
 				type: [Number],
 				default: 300
 			},
-			labelWidth:{
+			labelWidth: {
 				type: [Number],
 				default: 80
 			},
-			title:{
-				default:""
+			title: {
+				default: ""
 			},
-			screenPopupDataList:{}
+			screenPopupDataList: {}
 		},
 		//screenPopupDataList传参数例如[{
 		// {
@@ -109,29 +127,35 @@
 			this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
 		},
 		methods: {
-			getArrayData(arr){
-				let arr1=[]
-				arr.forEach(item=>{
+			getArrayData(arr) {
+				let arr1 = []
+				arr.forEach(item => {
 					arr1.push({
 						text: item,
-						value:item
+						value: item
 					})
 				})
 				return arr1
 			},
-			show(){
-				this.shows=true
+			getCheckArrayData(arr) {
+				return arr
 			},
-			hidden(){
-				this.shows=false
+			checkboxChange1(e, item) {
+				this.$set(item, 'value', e.detail.value.join(","))
+			},
+			show() {
+				this.shows = true
+			},
+			hidden() {
+				this.shows = false
 			},
 			bindSDateChange: function(e, item) {
-				item.value=e
+				item.value = e
 				// item.value = e.detail.value
 			},
 			bindPickerChange: function(e, item) {
-				item.value=e
-				this.$emit("changeSelect",item)
+				item.value = e
+				this.$emit("changeSelect", item)
 				// if (!isNaN(e.target.value)) {
 				// 	item.index = e.target.value
 				// 	item.value = item.array[item.index]
@@ -152,32 +176,33 @@
 </script>
 
 <style scoped>
-	.s-p-s-container{
+	.s-p-s-container {
 		position: fixed;
 		box-sizing: border-box;
 		width: 100%;
-		bottom:env(safe-area-inset-bottom);
+		bottom: env(safe-area-inset-bottom);
 		/* top: calc(var(--window-top) + var(--status-bar-height)); */
 		top: 0;
 		left: 0;
-		background-color: rgba(255,255,255,0.6);
+		background-color: rgba(255, 255, 255, 0.6);
 		z-index: 998;
 	}
-	.s-p-s-back{
+
+	.s-p-s-back {
 		position: absolute;
 		left: 0;
 		right: 0;
-		top:0;
-		bottom:0;
+		top: 0;
+		bottom: 0;
 	}
-	
-	.s-p-b-content{
+
+	.s-p-b-content {
 		position: absolute;
 		bottom: 0;
 		right: 0;
-		left:0;
+		left: 0;
 		background-color: #fff;
-		box-shadow: 1px -1px 2px rgba(0,0,0,0.1);
+		box-shadow: 1px -1px 2px rgba(0, 0, 0, 0.1);
 	}
 
 	.uni-list-cell {
@@ -214,10 +239,12 @@
 		white-space: nowrap;
 	}
 
-	.uni-input,>>>.uni-input-input {
+	.uni-input,
+	>>>.uni-input-input {
 		color: #666;
 		font-size: 15px;
 	}
+
 	.word-btn {
 		padding-left: 10px;
 	}
@@ -263,27 +290,42 @@
 		color: #fff;
 		background: var(--color-theme1);
 	}
-	.uni-list-cell-left{
+
+	.uni-list-cell-left {
 		text-align: right;
 	}
-	>>>.uni-date-x--border{
+
+	>>>.uni-date-x--border {
 		border: none !important;
 	}
-	>>>.uni-date__x-input{
+
+	>>>.uni-date__x-input {
 		height: 20px !important;
 		line-height: 20px !important;
 	}
-	>>>.uni-date-x .icon-calendar{
+
+	>>>.uni-date-x .icon-calendar {
 		font-size: 20px !important;
 	}
-	>>>.uni-calendar--fixed{
+
+	>>>.uni-calendar--fixed {
 		bottom: calc(var(--window-bottom) + 40px) !important;
 	}
-	>>>.uni-select{
+
+	>>>.uni-select {
 		border: none !important;
 		height: 20px !important;
 	}
-	>>>.uni-select__input-box{
+
+	>>>.uni-select__input-box {
 		height: 20px !important;
+	}
+
+	>>>.uni-select__selector {
+		width: auto;
+	}
+
+	.check-box-pop {
+		margin-right: 15px
 	}
 </style>

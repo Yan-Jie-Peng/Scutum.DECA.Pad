@@ -41,7 +41,7 @@
       </view>
     </uni-forms>
     <view style="padding: 10px 20px 0 20px;">
-      <view class="data-out">
+    <!--  <view class="data-out">
         <view class="content-title">操作记录
           <i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandOR" @click="expandOR = false"></i>
           <i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandOR = true"></i>
@@ -59,7 +59,7 @@
           </view>
 
         </view>
-      </view>
+      </view> -->
       <!-- 检测项目 -->
       <view class="insp-section" v-if="formData.SipName">
         <view class="section-title">检测项目</view>
@@ -77,15 +77,16 @@
                   <text class="target-val">{{ item.NominalValue != null ? item.NominalValue : '--' }}</text>
                 </view>
                 <!-- <view class="target-sep">|</view> -->
-                <view class="target-cell">
-                  <text class="target-key">USL:</text>
-                  <text class="target-val">{{ item.UslValue != null ? item.UslValue : '--' }}</text>
-                </view>
+               <view class="target-cell">
+                 <text class="target-key">LSL:</text>
+                 <text class="target-val">{{ item.LslValue != null ? item.LslValue : '--' }}</text>
+               </view>
                 <!-- <view class="target-sep">|</view> -->
-                <view class="target-cell">
-                  <text class="target-key">LSL:</text>
-                  <text class="target-val">{{ item.LslValue != null ? item.LslValue : '--' }}</text>
-                </view>
+              
+				<view class="target-cell">
+				  <text class="target-key">USL:</text>
+				  <text class="target-val">{{ item.UslValue != null ? item.UslValue : '--' }}</text>
+				</view>
               </view>
               <view class="value-result-row" style="min-width: 230px;">
                 <view style="display: flex;align-items: center;flex: 1;">
@@ -138,10 +139,10 @@
     </view>
 
     <view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="pageDisabled&&formData.InspOrderStatus&&formData.InspOrderStatus!=400&&formData.InspOrderStatus!=500">
-      <view class="do-action-btn" style="background-color: var(--color-status-green);" :disabled="(formData.InspOrderStatus!=100||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('start')">启动</view>
-      <view class="do-action-btn" style="background-color: var(--color-status-orange);" :disabled="formData.InspOrderStatus!=200||DisabledBtn('WOM.WorkOrder.Exec')?1:''" @click="doAction('submit')">提交</view>
+      <view class="do-action-btn" style="background-color: var(--color-status-purple);" :disabled="(formData.InspOrderStatus!=100||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('start')">启动</view>
+      <view class="do-action-btn" style="background-color: var(--color-status-purple);" :disabled="formData.InspOrderStatus!=200||DisabledBtn('WOM.WorkOrder.Exec')?1:''" @click="doAction('submit')">提交</view>
       <view class="do-action-btn" style="background-color: var(--color-status-purple);" :disabled="(formData.InspOrderStatus!=300||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('unsubmit')">撤销</view>
-      <view class="do-action-btn" style="background-color: var(--color-status-blue);" :disabled="(formData.InspOrderStatus!=300||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('review')">评审</view>
+      <view class="do-action-btn" style="background-color: var(--color-status-green);" :disabled="(formData.InspOrderStatus!=300||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('review')">评审</view>
       <view class="do-action-btn" style="background-color: var(--color-status-gray);" :disabled="(formData.InspOrderStatus!=200||DisabledBtn('WOM.WorkOrder.Exec'))?1:''" @click="doAction('close')">关闭</view>
     </view>
     <view class="button-out" style="padding-bottom: env(safe-area-inset-bottom)">
@@ -152,7 +153,7 @@
       <uni-popup-message :type="type" :message="message"></uni-popup-message>
     </uni-popup>
 
-    <work-order-pop :showValue2.sync="showWorkOrderPop" @chooseData="onWorkOrderChoose" :choosedDataList="choosedWorkOrderList"></work-order-pop>
+    <work-order-pop :AreaId="AreaId" :showValue2.sync="showWorkOrderPop" @chooseData="onWorkOrderChoose" :choosedDataList="choosedWorkOrderList"></work-order-pop>
     <sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList" :InventoryId="formData.InventoryId" :InspType="formData.InspType"></sip-pop>
     <insp-defect-pop :showValue2.sync="showDefectPop" @chooseData="onDefectChoose" :choosedDefectList="currentDefectList" :InspItemId="InspItemId"></insp-defect-pop>
   </view>
@@ -263,6 +264,7 @@ export default {
       InspItemId: null,
       expandOR: false,
       from: '',
+	  AreaId:"",
       // OperationRecordList: [],
       OperationRecordList: [{ OpUserName: "张三", OpDateTime: "2026-04-16 10:00:00", InspOrderStatus: 100 }, { OpUserName: "李四", OpDateTime: "2026-04-16 10:00:00", InspOrderStatus: 200 }, { OpUserName: "王五", OpDateTime: "2026-04-16 10:00:00", InspOrderStatus: 300 }, { OpUserName: "赵六", OpDateTime: "2026-04-16 10:00:00", InspOrderStatus: 400 }],
     };
@@ -271,6 +273,7 @@ export default {
     uni.hideLoading();
   },
   onLoad(option) {
+	  this.AreaId=option.AreaId
     if (option.type === '编辑' && option.id) {
       this.operation = '编辑';
       this.InspOrderId = option.id;
@@ -389,12 +392,14 @@ export default {
     onSipChoose(list) {
       if (!list || list.length === 0) return;
       const row = list[0];
-      this.$set(this.formData, 'SipId', row.SipId);
+      this.$set(this.formData, 'SipId', row.SipId); 
       this.$set(this.formData, 'SipName', row.SipName || row.Name);
+      this.$set(this.formData, 'Qty', row.SamplingSize);
       this.choosedSipList = list;
       this.getSipById(row.SipId).then((sipRes) => {
         this.propItems = sipRes.SipProp;
         this.inspectionItems = sipRes.SipInspItem;
+		console.log(  this.inspectionItems)
         this.propItems.forEach(item => {
           item.PropValue = item.DefaultPropValue;
         });
@@ -435,8 +440,9 @@ export default {
           } catch (e) { }
           this.$set(this.formData, 'InventoryId', row.ProductId);
           this.$set(this.formData, 'InventoryName', row.ProductName);
+          this.$set(this.formData, 'InventoryCode', row.ProductCode);
           this.$set(this.formData, 'InventoryModelNo', row.ProductModelNo);
-          this.$set(this.formData, 'Qty', row.Qty);
+          // this.$set(this.formData, 'Qty', row.Qty);
         }
       }).catch(() => { });
     },
@@ -617,6 +623,8 @@ export default {
         if (this.$refs.popup) this.$refs.popup.open();
         return;
       }
+	  doc.formData.OpUserId=uni.getStorageSync("UserId")
+	  doc.formData.OpDateTime=this.$moment().format("YYYY-MM-DD HH:mm:ss")
       this.$refs.form.validate().then(() => {
         let payload = {
           ...doc.formData,

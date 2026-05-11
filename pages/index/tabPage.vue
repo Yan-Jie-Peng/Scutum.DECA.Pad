@@ -8,8 +8,8 @@
       <view v-show="currentTab=='quality'" :style="{'padding-bottom':'65px'}">
         <quality ref="quality" v-if="tabLists.indexOf('quality')>-1" :qualityType="qualityType"></quality>
       </view>
-      <view v-show="currentTab=='sop'" :style="{'padding-bottom':'65px'}">
-      </view>
+     <!-- <view v-show="currentTab=='sop'" :style="{'padding-bottom':'65px'}">
+      </view> -->
       <view v-show="currentTab=='my'" :style="{'padding-bottom':'65px'}">
         <personalCenter ref="my" v-if="tabLists.indexOf('my')>-1" :MsgNum="MsgNum"></personalCenter>
       </view>
