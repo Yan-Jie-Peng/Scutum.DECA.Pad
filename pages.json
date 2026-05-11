@@ -1,0 +1,319 @@
+{
+	"pages": [ //pages数组中第一项表示应用启动页，参考：https://uniapp.dcloud.io/collocation/pages
+		{
+			"path": "pages/index/init",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/index/index",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/downLoadApp",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/index/test",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/index/changepwd", //修改密码
+			"style": {
+				"navigationBarTitleText": "", //修改密码
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/index/aboutUs", //关于数腾
+			"style": {
+				"navigationBarTitleText": "", //关于数腾
+				"app-plus": {}
+			}
+		},
+
+		{
+			"path": "pages/index/qrCode", //分享二维码
+			"style": {
+				"navigationBarTitleText": "", //分享二维码
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/index/network", //网络设置
+			"style": {
+				"navigationBarTitleText": "",
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/index/enterprise1",
+			"style": {
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false
+
+			}
+		}, {
+			"path": "pages/index/enterprise2",
+			"style": {
+				"navigationBarTitleText": "",
+				"enablePullDownRefresh": false
+
+			}
+		}, {
+			"path": "pages/index/enterprise3",
+			"style": {
+				"enablePullDownRefresh": false,
+				"navigationBarTitleText": ""
+			}
+		}, {
+			"path": "pages/index/enterprise4",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/index/enterprise5",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				}
+			}
+		}, {
+			"path": "pages/index/enterpriseEdit",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/index/aboutSystem", //关于系统
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/personalCenter/mySetting",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/personalCenter/myPersonal",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/personalCenter/changepwd",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/index/privacyPolicy", //隐私政策
+			"style": {
+				"navigationBarTitleText": "" //隐私政策
+			}
+		}, {
+			"path": "pages/index/agreement", //用户协议
+			"style": {
+				"navigationBarTitleText": "" //用户协议
+			}
+		}, {
+			"path": "pages/index/tabPage",
+			"style": {
+				"enablePullDownRefresh": false,
+				"app-plus": {
+					"titleNView": false //打包app 要加上这个 禁用原生导航栏  
+				},
+				"onReachBottonDistance": 20
+			}
+		}, {
+			"path": "pages/home/WorkCenterDetail", //workcenter详情
+			"style": {
+			"enablePullDownRefresh": true,
+				"navigationBarTitleText": "",
+				"app-plus": {}
+			}
+		}, {
+			"path": "pages/product/mfgOrder", //生产订单列表
+			"style": {
+				"navigationBarTitleText": "", //添加设备
+				"disableScroll": true,
+				"app-plus": {
+					"titleNView": {
+						"buttons": [{
+							"text": "",
+							"fontSize": "14px",
+							"width": "44px"
+						}]
+					},
+					"bounce": "none"
+				}
+			}
+		},
+		{
+			"path": "pages/product/mfgOrderAdd", //添加生产订单
+			"style": {
+				"navigationBarTitleText": "",
+				"app-plus": {
+					"titleNView": {
+						"buttons": [{
+							"text": "",
+							"fontSize": "14px",
+							"width": "44px"
+						}]
+					}
+				}
+			}
+		}, {
+			"path": "pages/product/workOrder", //生产工单列表
+			"style": {
+				"navigationBarTitleText": "", //添加设备
+				"disableScroll": true,
+				"app-plus": {
+					"titleNView": {
+						"buttons": [{
+							"text": "",
+							"fontSize": "14px",
+							"width": "44px"
+						}]
+					},
+					"bounce": "none"
+				}
+			}
+		},
+		{
+			"path": "pages/product/workOrderAdd", //添加生产工单
+			"style": {
+				"navigationBarTitleText": "",
+				"app-plus": {
+					"titleNView": {
+						"buttons": [{
+							"text": "",
+							"fontSize": "14px",
+							"width": "44px"
+						}]
+					}
+				}
+			}
+		},
+		{
+			"path": "pages/product/workOrderDetail", //工单详情
+			"style": {
+				"navigationBarTitleText": "",
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/product/workOrderOpRcd",
+			"style": {
+				"navigationBarTitleText": "", //新建生产工单报产
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/product/mfgCpltOrder",
+			"style": {
+				"navigationBarTitleText": "", //新建生产订单报产
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/product/mfgCpltOrderList",
+			"style": {
+				"navigationBarTitleText": "", //生产订单报产列表
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/msg/msg", //消息中心
+			"style": {
+				"navigationBarTitleText": "", //消息中心
+				"app-plus": {
+					"titleNView": {
+						"buttons": [ //原生标题栏按钮配置,
+							{
+								"type": "none",
+								"text": "\ue678",
+								"fontSize": "24px",
+								"fontSrc": "/static/iconfont/iconfont.ttf"
+							}
+						]
+					}
+				}
+			}
+		}, {
+			"path": "pages/msg/msgDetail", //消息详情
+			"style": {
+				"navigationBarTitleText": "",
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/msg/msgRecycle", //消息中心
+			"style": {
+				"navigationBarTitleText": "", //消息中心
+				"app-plus": {}
+			}
+		},
+		{
+			"path": "pages/msg/msgReply", //消息中心
+			"style": {
+				"navigationBarTitleText": "", //消息中心
+				"app-plus": {
+					// "titleNView": {
+					// 	"buttons": [ //原生标题栏按钮配置,
+					// 		{
+					// 			"type": "none",
+					// 			"color":"blue",
+					// 			"text": "\ue642",
+					// 			"fontSize": "24px",
+					// 			"width": "26px",
+					// 			"fontSrc": "/static/iconfont/iconfont.ttf"
+					// 		}
+					// 	]
+					// }
+				}
+			}
+		},
+		{
+			"path": "pages/quality/index", //质量管理
+			"style": {
+				"navigationBarTitleText": "", //质量管理-过程检
+				"disableScroll": true,
+				"app-plus": {
+					"bounce": "none"
+				}
+			}
+		}, {
+			"path": "pages/quality/add", //质量管理
+			"style": {
+				"navigationBarTitleText": ""
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarBackgroundColor": "#ffffff",
+		"navigationBarTextStyle": "black",
+		"backgroundColor": "#F8F8F8",
+		"pageOrientation": "auto"
+	},
+	"uniIdRouter": {}
+}

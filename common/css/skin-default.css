@@ -1,0 +1,30 @@
+:root{
+  --color-theme1: #a72126; //主题色-红 #DC3040
+  --color-theme2: rgba(29,32,37,1); //主题色-黑
+  --color-green: #018e42;
+  --color-yellow: #f4c016;
+  --color-orange: #f27f0c;
+  --color-pink: rgba(223,84,149,1);
+  --color-blue:#4472c4;
+  --color-blue2:#5895ff;
+  --color-red:#f0001a;
+  --color-red2:#f1114e;
+  --color-gray:#787878;
+  --border-color1:#333;
+  --border-color2:#dcdfe6;
+  --back-gray:#f2f2f2;
+  --line-gray:#efefef;
+  --line-gray1:#d4d1d1;
+  --color-tab-choosed:#a72126;
+  --border-radius1:3px;
+  --border-radius2:5px;
+  --border-radius3:8px;
+  --state-orange:#ef8a22;
+  --color-status-orange: #ef8a22;
+  --color-status-purple: #aa76e3;
+  --color-status-green: #32ce7b;
+  --color-status-yellow: #efd325;
+  --color-status-blue: #445ff7;
+  --color-status-gray: #8c8c8c;
+  --color-status-red: #f0001a;
+}

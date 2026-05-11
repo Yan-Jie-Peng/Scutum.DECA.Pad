@@ -1,0 +1,73 @@
+
+	.check-container {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		padding: 6px 12px;
+	}
+
+	.check-item {
+		position: relative;
+		width: calc(25% - 8px);
+		height: 32px;
+		overflow: hidden;
+		box-sizing: border-box;
+		margin-bottom: 10px;
+		border: 1px solid #333;
+		margin: 4px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid rgba(0, 0, 0, 0.5);
+		color: #000;
+		border-radius: 3px;
+
+	}
+
+	.check-item[ischeck="1"] {
+		background-color: rgba(167, 33, 38, 0.1);
+		border: 1px solid rgba(167, 33, 38, 0.6);
+	}
+
+	.check-item-in {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		/* display: flex; */
+		/* 	align-items: center;
+	    justify-content: center; */
+	}
+
+	.check-btn-check {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 12%;
+		margin-right: 4px;
+		display: flex;
+		align-items: center;
+	}
+
+	.check-item-name {
+		position: absolute;
+		top: 0;
+		left: calc(12% + 16px);
+		right: 10%;
+		/* max-width: calc(100% - 28px); */
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		font-size: 13px;
+		height: 30px;
+		line-height: 30px;
+		text-align: center;
+	}
+
+	.hp-icon-Check {
+		color: var(--color-theme1);
+	}
+
+	.hp-icon-check05 {
+		color: #333
+			/* color: var(--color-theme1); */
+	}

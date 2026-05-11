@@ -1,0 +1,146 @@
+[{
+		"IsVisible": true,
+		"NavItemName": "设备监控",
+		"NavigationItemGrade": "Folder",
+		"NavItemId": 1,
+		"ParentId": 0,
+		"NavItemAddress": "",
+		"children": [{
+			"IsVisible": true,
+			"NavItemName": "设备在线监控",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 11,
+			"ParentId": 1,
+			"NavItemAddress": "/pages/equipment/index",
+			"NavItemIcon": "",
+			"show1":true
+		}, {
+			"IsVisible": true,
+			"NavItemName": "参数变更历史",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 12,
+			"ParentId": 1,
+			"NavItemAddress": "",
+			"NavItemIcon": "",
+			"show1":true
+		}, {
+			"IsVisible": true,
+			"NavItemName": "设备运行过程",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 13,
+			"ParentId": 1,
+			"NavItemAddress": "",
+			"NavItemIcon": "",
+			"show1":true
+		}, {
+			"IsVisible": true,
+			"NavItemName": "设备报警记录",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 14,
+			"ParentId": 1,
+			"NavItemAddress": "",
+			"NavItemIcon": "",
+			"show1":true
+		}, {
+			"IsVisible": true,
+			"NavItemName": "设备生产统计",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 15,
+			"ParentId": 1,
+			"NavItemAddress": "",
+			"NavItemIcon": "",
+			"show1":true
+		}, {
+			"IsVisible": true,
+			"NavItemName": "设备能耗统计",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 16,
+			"ParentId": 1,
+			"NavItemAddress": "",
+			"NavItemIcon": "",
+			"show1":true
+		}]
+
+	},
+	{
+		"IsVisible": true,
+		"NavItemName": "IIoT配置",
+		"NavigationItemGrade": "Folder",
+		"NavItemId": 2,
+		"ParentId": 0,
+		"NavItemAddress": "",
+		"children": [{
+			"IsVisible": true,
+			"NavItemName": "IIoT配置",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 21,
+			"ParentId": 2,
+			"NavItemAddress": "/pages/iiot/index",
+			"NavItemIcon": ""
+		}]
+	},{
+		"IsVisible": true,
+		"NavItemName": "系统管理",
+		"NavigationItemGrade": "Folder",
+		"NavItemId": 3,
+		"ParentId": 0,
+		"NavItemAddress": "",
+		"children": [{
+			"IsVisible": true,
+			"NavItemName": "用户",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 31,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "角色",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 32,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "权限",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 33,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "用户字典",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 34,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "系统公告",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 35,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "系统设置",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 36,
+			"ParentId": 3,
+			"NavItemAddress": "",
+			"NavItemIcon": ""
+		},{
+			"IsVisible": true,
+			"NavItemName": "系统日志",
+			"NavigationItemGrade": "Folder",
+			"NavItemId": 37,
+			"ParentId": 3,
+			"NavItemAddress": "/pages/systemLog/index",
+			"NavItemIcon": ""
+		}]
+	}
+]

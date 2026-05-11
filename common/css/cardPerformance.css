@@ -1,0 +1,142 @@
+.card-container {
+	position: relative;
+	width: calc(100% - 30px);
+	margin: auto;
+	margin-top: 10px;
+	margin-bottom: 30px;
+}
+
+.card-name {
+	position: relative;
+	font-size: 13px;
+	font-weight: bold;
+	display: inline-block;
+	padding-bottom: 8px;
+	width: 70px;
+	text-align: center;
+}
+
+.card-name::after {
+	position: absolute;
+	content: "";
+	width: 34px;
+	left:0;
+	right:0;
+	margin: auto;
+	/* left: -4px;
+	right: -4px; */
+	height: 5px;
+	bottom: 0px;
+	background-color: var(--color-theme1);
+	border-radius: 5px;
+}
+
+.card-chart {
+	position: relative;
+	width: 100%;
+	height:200px;
+	margin-top: 10px;
+}
+
+.noChartList {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	bottom: 0;
+	text-align: center;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #666;
+	font-size: 14px;
+}
+
+.chart-date {
+	display: flex;
+	width: 100%;
+	padding: 0 20px;
+	box-sizing: border-box;
+	margin-top: 15px;
+}
+
+.chart-date-item {
+	position: relative;
+	width: 100%;
+	font-size: 14px;
+	line-height: 30px;
+	color: #666;
+	text-align: center;
+}
+
+.chart-date-item1 {
+	position: relative;
+	padding: 0 10px;
+	margin-top: 2px;
+	font-size: 14px;
+	line-height: 26px;
+	color: #666;
+	text-align: center;
+    white-space: nowrap;
+}
+
+.chart-date-item-current {
+	color: #000;
+	background-color: rgba(0, 0, 0, 0.1);
+	border-radius: 20px;
+}
+.chart-date-item1-current {
+	color: #fff;
+	background-color: var(--color-theme1);
+	border-radius: 3px;
+}
+.card-type{
+	position: absolute;
+	right: 0px;
+	top:0;
+}
+.card-type .chart-date-item{
+	width: 62px;
+}
+.card-type .chart-date{
+	margin-top: 0;
+}
+.chart-sort{
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+.chart-sort-item{
+	position: relative;
+	width: 100%;
+	height: calc(((100% - 50px) / 10));
+	margin-bottom: 5px;
+	background-color: #fff;
+	display: flex;
+	align-items: center;
+	font-size: 13px;
+}
+.chart-sort-left{
+	width: 60px;
+	color: #666;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+}
+.chart-sort-right{
+	width: 50px;
+	color: #666;
+}
+.chart-sort-in{
+	position: relative;
+	height: 100%;
+	width: calc(100% - 50px - 12px - 60px);
+	margin: 0 6px;
+}
+.chart-sort-in-color{
+	position: absolute;
+	left: 0;
+	top:0;
+	bottom:0;
+	background-color: #8076a3;
+}

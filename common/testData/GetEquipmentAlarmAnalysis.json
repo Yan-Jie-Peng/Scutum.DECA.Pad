@@ -1,0 +1,53 @@
+{
+  "classAlarm": [
+    {
+      "ClassName": "马达部件",
+      "AlarmCount": 25
+    },
+    {
+      "ClassName": "温度控制部件",
+      "AlarmCount": 20
+    },
+    {
+      "ClassName": "PLC单元",
+      "AlarmCount": 15
+    },
+    {
+      "ClassName": "液压动力部件",
+      "AlarmCount": 12
+    },
+    {
+      "ClassName": "注射部件",
+      "AlarmCount": 3
+    },
+    {
+      "ClassName": "座台部件",
+      "AlarmCount": 2
+    },
+    {
+      "ClassName": "脱模部件",
+      "AlarmCount": 3
+    },
+    {
+      "ClassName": "吹气部件",
+      "AlarmCount": 4
+    },
+    {
+      "ClassName": "调模部件",
+      "AlarmCount": 5
+    },
+    {
+      "ClassName": "润滑部件",
+      "AlarmCount": 2
+    },
+    {
+      "ClassName": "安全门部件",
+      "AlarmCount": 1
+    },
+    {
+      "ClassName": "机械手部件",
+      "AlarmCount": 1
+    }
+  ],
+  "dayAlarm": []
+}

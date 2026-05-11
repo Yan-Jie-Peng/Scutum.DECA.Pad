@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "echarts": "^6.0.0",
+    "html2canvas": "^1.4.1",
+    "openai": "^4.83.0",
+    "qrcodejs2": "^0.0.2",
+    "vue-popperjs": "^2.3.0"
+  }
+}

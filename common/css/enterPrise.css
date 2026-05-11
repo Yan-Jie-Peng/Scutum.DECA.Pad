@@ -1,0 +1,154 @@
+
+	.scroll-out{
+		position: absolute;
+		width: 100%;
+		top:10px;
+		bottom:60px;
+		overflow: auto;
+	}
+	.enterpris-out {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		background-color: #fff;
+	}
+
+	.enterpris-container {
+		position: relative;
+		width: calc(100% - 20px);
+		background-color: #F6F6F8;
+		border-radius: 10px;
+		margin: auto;
+		padding: 10px 20px;
+		box-sizing: border-box;
+	}
+
+	.enterpris-container1 {
+		background-color: #fff;
+	}
+
+	.title {
+		font-size: 18px;
+		font-weight: bold;
+	}
+
+	.input-container {
+		position: relative;
+		width: 100%;
+		left: -10px;
+		display: flex;
+		align-items: center;
+	}
+
+	.input-container .input-item {
+		padding: 0 2px;
+	}
+
+	.red {
+		width: 8px;
+		color: red;
+	}
+
+	.no-border>>>.input-item:after {
+		display: none;
+	}
+
+	.plus-img {
+		position: relative;
+		width: 140px;
+		height: 140px;
+		line-height: 140px;
+		border-radius: 6px;
+		border: 1px dashed #dcdfe6;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 36px;
+		color: #999;
+		margin: auto;
+	}
+
+	.mybutton {
+		position: absolute;
+		left: 30px;
+		right: 30px;
+		border-radius: 20px;
+		background-color: var(--color-theme1);
+		font-size: 14px;
+		color: #fff;
+	}
+
+	.mybutton1 {
+		position: relative;
+		width: 100%;
+		margin: auto;
+		border-radius: 20px;
+		background-color: #535265;
+		font-size: 14px;
+		color: #fff;
+		margin-top: 15px;
+		margin-bottom: 10px;
+	}
+
+	.mybutton:after,.mybutton1:after  {
+		border: none;
+	}
+
+	.mybutton-no {
+		background: #EBEBEB;
+		color: #999999;
+	}
+
+	.logo-img {
+		width: 70px;
+		height: 70px;
+		display: block;
+		margin: auto;
+		margin-top: 5px;
+	}
+
+	.enterpris-text {
+		font-size: 14px;
+		margin-bottom: 8px;
+	}
+
+	.checkbox->>>.uni-checkbox-input {
+		width: 14px;
+		height: 14px;
+	}
+
+	.checkbox->>>.uni-checkbox-input.uni-checkbox-input-checked {
+		color: #45ce0a
+	}
+
+	.enterpris-items {
+		position: relative;
+		display: flex;
+		align-items: center;
+		font-size: 14px;
+		padding: 0 30px 0 10px;
+		box-sizing: border-box;
+		margin-top: 8px;
+		width: 100%;
+		height: 50px;
+		background-color: #fff;
+		border-radius: 3px;
+	}
+
+	.enterpris-items-text {
+		width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+
+	}
+
+	.enterpris-items .hp-icon-jiantou {
+		position: absolute;
+		right: 10px;
+	}
+	.enterpris-container1  .enterpris-items{
+		background-color: #F6F6F8;
+	}
