@@ -260,8 +260,9 @@
 					key: 'WorkCenterName',
 					value: '',
 					name: "生产中心",
-					type: 'select',
-					array: [],
+					type: 'input',
+					// type: 'select',
+					// array: [],
 				}, {
 					key: 'ProductName',
 					value: '',
@@ -396,6 +397,7 @@
 				})
 			},
 			getWorkCenterList(item) {
+				return
 				let sortFilter1 = {
 					FilterConditions: [{
 						FieldName: 'AreaId',
@@ -407,12 +409,12 @@
 					.then(res => {
 						if (res.data.status == 200) {
 							let result = JSON.parse(res.data.data).Collection
-							this.screenPopupData[1].array = result.map(a => {
-								return a.WorkCenterName
-							})
-							this.screenPopupDataList[1].array = result.map(a => {
-								return a.WorkCenterName
-							})
+							// this.screenPopupData[1].array = result.map(a => {
+							// 	return a.WorkCenterName
+							// })
+							// this.screenPopupDataList[1].array = result.map(a => {
+							// 	return a.WorkCenterName
+							// })
 						}
 					})
 			},
@@ -664,7 +666,7 @@
 					filters.push({
 						FieldName: 'WorkCenterName',
 						FieldValues: [this.searchData0.WorkCenterName],
-						Operator: 'Equals'
+						Operator: 'Contains'
 					});
 				}
 				if (this.searchData0.ProductName) {
