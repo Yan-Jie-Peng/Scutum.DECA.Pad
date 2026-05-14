@@ -255,7 +255,6 @@
 			this.initScrollHeight();
 			this.loadData();
 			this.getInspTypeList();
-
 			uni.$on('refreshQualityList', (id) => {
 				if (!id) {
 					this.PageIndex = 1;
@@ -280,9 +279,9 @@
 				}
 			});
 
-			// uni.onWindowResize(() => {
-			//   this.initScrollHeight();
-			// });
+			uni.onWindowResize(() => {
+			  this.initScrollHeight();
+			});
 		},
 		methods: {
 			getInspOrderStatusBorder(item){

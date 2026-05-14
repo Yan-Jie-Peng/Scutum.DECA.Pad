@@ -120,7 +120,7 @@ export default {
 
   onLoad() {
     // #ifdef APP-PLUS
-    plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
+    // plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
     // #endif
   },
   async mounted(params) {

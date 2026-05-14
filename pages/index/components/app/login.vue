@@ -2,7 +2,7 @@
   <view class="out-index">
     <view>
       <i class="scutum-shezhi2 scutumfont" id="shezhi1" @click="doItem"></i>
-      <item-pop ref="itemPop" :datas="[$t('Message.Login_Access'),'授权信息']" :divClient="divClient" @clickPop="clickPop" showType="bottom"></item-pop>
+      <item-pop ref="itemPop" :datas="[$t('Message.Login_Access')]" :divClient="divClient" @clickPop="clickPop" showType="bottom"></item-pop>
     </view>
     <view class="operateDiv">
       <view style="font-size: 36px;font-weight: bold;">{{$t('Message.Login_Title')}}</view>

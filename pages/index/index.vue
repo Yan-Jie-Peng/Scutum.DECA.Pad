@@ -40,7 +40,7 @@
 		},
 		onLoad(option) {
 			// #ifdef APP-PLUS
-			plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
+			// plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
 			plus.navigator.setStatusBarBackground("#F6F6F8") //设置顶部状态栏颜色
 			// #endif
 		},

@@ -11,7 +11,7 @@
 		},
 		async onLoad() {
 			// #ifdef APP-PLUS
-			plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
+			// plus.screen.lockOrientation('portrait-primary'); //锁死屏幕方向为竖屏
 			// #endif
 			await this.$onLaunched //手机同意连接网络再调接口
 			let self = this

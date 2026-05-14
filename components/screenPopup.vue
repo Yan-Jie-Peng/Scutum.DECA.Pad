@@ -328,4 +328,7 @@
 	.check-box-pop {
 		margin-right: 15px
 	}
+	>>>.uni-date-single--x {
+	 transform: translateY(-400px) 
+	}
 </style>

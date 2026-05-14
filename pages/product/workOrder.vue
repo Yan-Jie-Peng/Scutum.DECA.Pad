@@ -311,14 +311,14 @@
 					this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - 44 - 30-10
 				}
 			});
-			// uni.onWindowResize(() => {
-			//   uni.getSystemInfo({
-			//     success: (res) => {
-			//       let height = res.safeArea.height//- res.windowTop;
-			//       this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - 44
-			//     }
-			//   });
-			// });
+			uni.onWindowResize(() => {
+			 uni.getSystemInfo({
+			 	success: (res) => {
+			 		let height = res.safeArea.height //- res.windowTop;
+			 		this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - 44 - 30-10
+			 	}
+			 });
+			});
 
 			await this.getArea()
 			this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
