@@ -37,6 +37,9 @@ import i18n from './common/lang/index'
 import xsInput from "@/components/xsInput.vue"
 import {
 	errorMsg,
+	getApiBody,
+	isApiSuccess,
+	getApiData,
 	getPathByFile,
 	getPathByServerPath,
 	DisabledBtn,
@@ -89,6 +92,9 @@ Vue.prototype.$http = new Request()
 Vue.prototype.$httpS = new Request()
 Vue.prototype._i18n = i18n
 Vue.prototype.$errorMsg = errorMsg
+Vue.prototype.$getApiBody = getApiBody
+Vue.prototype.$isApiSuccess = isApiSuccess
+Vue.prototype.$getApiData = getApiData
 Vue.prototype.$getPathByFile = getPathByFile
 Vue.prototype.$getPathByServerPath = getPathByServerPath
 Vue.prototype.DisabledBtn = DisabledBtn
@@ -117,7 +123,7 @@ Vue.prototype.$onLaunched = new Promise(resolve => {
 Vue.prototype.$http.setConfig((config) => {
 	/* config 为默认全局配置*/
 	let objIMS = {
-		// Identifier: UserCode, // 加请求头
+		Identifier: UserCode,
 		Authorization: "Bearer " + token
 	}
 	config.header = Object.assign({}, config.header, objIMS)
@@ -127,7 +133,7 @@ Vue.prototype.$http.setConfig((config) => {
 Vue.prototype.$httpS.setConfig((config) => { //signalr的接口
 	/* config 为默认全局配置*/
 	let objIMS = {
-		// Identifier: UserCode, // 加请求头
+		Identifier: UserCode,
 		Authorization: "Bearer " + token
 	}
 	config.header = Object.assign({}, config.header, objIMS)

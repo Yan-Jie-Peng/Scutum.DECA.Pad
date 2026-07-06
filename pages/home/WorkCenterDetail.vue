@@ -701,8 +701,8 @@ export default {
         timerAlarmStatus = setTimeout(() => {
           this.getAlarmStatus()
         }, 5000)
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           let obj = {}
           result.forEach(item => {
             this.$set(obj, item.AlarmId, item.AlarmValue)
@@ -711,7 +711,7 @@ export default {
 
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       }).catch(e => {
@@ -727,12 +727,12 @@ export default {
       let doc = this
       let sortFilter = {}
       this.$http.post("/api/Alarming/getAndonTypeList", JSON.stringify(sortFilter)).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           this.AndonTypeList = result
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -752,8 +752,8 @@ export default {
       });
       sortFilter.FilterConditions = filters;
       this.$http.post("/api/Alarming/GetAndonAlarmSettingList", JSON.stringify(sortFilter)).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           this.AndonList = result
           if (this.AndonList.length > 0 && this.AndonList.length < 5) {
             let n = 5 - this.AndonList.length
@@ -765,7 +765,7 @@ export default {
           }
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -795,7 +795,7 @@ export default {
         url = "/api/Alarming/TurnOffAndon?alarmId=" + item.AlarmId
       }
       this.$http.post(url).then(res => {
-        if (res.data.status == 200) {
+        if (this.$isApiSuccess(res)) {
           this.type = "success";
           this.message = msg
           this.$refs.popup.open()
@@ -803,7 +803,7 @@ export default {
         } else {
           uni.showModal({
             title: this.$t("Notice.Modal_Title"),
-            content: this.$errorMsg(res.data),
+            content: this.$errorMsg(this.$getApiBody(res)),
             cancelText: this.$t("Notice.Modal_CancelText"),
             showCancel: false,
           })
@@ -824,8 +824,8 @@ export default {
         }
         this.$http.post("/Api/FactoryModel/GetWorkUnitList", JSON.stringify(sortFilter1)).then(
           res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data).Collection
+            if (this.$isApiSuccess(res)) {
+              let result = (this.$getApiData(res) || {}).Collection
               this.WorkUnitList = result
               if (this.WorkUnitList.length > 0) {
                 this.getEquipment(this.WorkUnitList[0])
@@ -848,7 +848,7 @@ export default {
               resolve()
             } else {
               this.type = "error";
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
               this.$refs.popup.open()
             }
           })
@@ -868,8 +868,8 @@ export default {
         return
       }
       this.$http.get("/api/FactoryModel/getWorkCenterSummaryById?id=" + this.WorkCenterId).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           this.CalcQty = result.CalcQty
           this.WorkCenterType = result.WorkCenterType
           this.CtNum = parseFloat(result.Ct.toFixed(2))
@@ -886,7 +886,7 @@ export default {
 
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -917,8 +917,8 @@ export default {
         this.$http
           .post(URL, JSON.stringify(sortFilter))
           .then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data).Collection
+            if (this.$isApiSuccess(res)) {
+              let result = (this.$getApiData(res) || {}).Collection
               this.WorOrderList = result
               if (result.length > 0) {
                 this.RunningWorOrder = result[0]
@@ -929,7 +929,7 @@ export default {
               }
             } else {
               this.type = "error";
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
               this.$refs.popup.open()
             }
           })
@@ -957,8 +957,8 @@ export default {
         this.$http
           .post(URL, JSON.stringify(sortFilter))
           .then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data).Collection
+            if (this.$isApiSuccess(res)) {
+              let result = (this.$getApiData(res) || {}).Collection
               this.WorOrderList = result
               if (result.length == 0) {
                 return
@@ -980,7 +980,7 @@ export default {
                 .RunningWorOrder.CpltQty / this.RunningWorOrder.Qty) * 100).toFixed(1))
             } else {
               this.type = "error";
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
               this.$refs.popup.open()
             }
           })
@@ -1025,11 +1025,11 @@ export default {
           .getStorageSync("UserId")
       }
       this.$http.get(url).then(res => {
-        if (res.data.status == 200) {
+        if (this.$isApiSuccess(res)) {
           this.getWorkOrder()
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -1059,8 +1059,8 @@ export default {
         .post(url, JSON.stringify(sortFilter))
         .then(res => {
           uni.hideLoading()
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data)
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
             result.forEach(a => {
               if (a.EqImage.length > 0) {
                 this.$set(a, "image", this.$getPathByServerPath(a.EqImage[0]
@@ -1116,7 +1116,7 @@ export default {
             }
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -1144,8 +1144,8 @@ export default {
       }
       this.$http.post('/api/FactoryModel/getEqParamRealTimeData?EqId=' + EqId + "&eqParamTypeId=" + this.$store.state
         .GuanJianParentTypeId).then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data)
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
             if (this.EqId == EqId) {
               this.keyParamsList = result != null ? result : []
               if (timer1) {
@@ -1158,7 +1158,7 @@ export default {
 
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -1169,8 +1169,8 @@ export default {
         this.$http.post('/api/FactoryModel/getEqParamRealTimeData?EqId=' + EqId + "&eqParamTypeId=" + this.$store
           .state
           .GuanJianParentTypeId).then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data)
+            if (this.$isApiSuccess(res)) {
+              let result = this.$getApiData(res)
               let obj = {}
               if (result != null) {
                 obj = result.find(a => {
@@ -1242,8 +1242,8 @@ export default {
         "&beginDateTime=" + StartDateTime + "&EndDateTime=" + this.$moment(EndDateTime).add(1,
           'days')
           .format("YYYY-MM-DD")).then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data) ? JSON.parse(res.data.data) : []
+            if (this.$isApiSuccess(res)) {
+              let result = this.$getApiData(res) || []
               this.dataChartProduction = result
               let dataX = this.$getDaysBetween(StartDateTime, EndDateTime)
               let dataX1 = []
@@ -1271,7 +1271,7 @@ export default {
               })
             } else {
               this.type = "error";
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
               this.$refs.popup.open()
             }
           })
@@ -1281,8 +1281,8 @@ export default {
     setChartOee(StartDateTime, EndDateTime) {
       this.$http.post("/api/PerfAnalysis/GetWorkCenterOeeRate?workCenterId=" + this.WorkCenterId +
         "&beginDateTime=" + StartDateTime + "&EndDateTime=" + EndDateTime).then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data)
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
             this.dataChartOee = result
             let dataX = this.$getDaysBetween(StartDateTime, EndDateTime)
             let dataX1 = []
@@ -1314,7 +1314,7 @@ export default {
             })
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -1327,8 +1327,8 @@ export default {
         "&beginDateTime=" + StartDateTime + "&EndDateTime=" + this.$moment(EndDateTime).add(1,
           'days')
           .format("YYYY-MM-DD")).then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data)
+            if (this.$isApiSuccess(res)) {
+              let result = this.$getApiData(res)
               this.dataChartCt = result
               let dataX = this.$getDaysBetween(StartDateTime, EndDateTime)
               let dataX1 = []
@@ -1358,7 +1358,7 @@ export default {
               })
             } else {
               this.type = "error";
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
               this.$refs.popup.open()
             }
           })

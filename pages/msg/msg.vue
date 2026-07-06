@@ -339,14 +339,14 @@
 				this.loadingSubmit = true
 				this.$http.post("/api/msg/forward?msgId=" + this.ForwardMsgId + "&currentUserId=" + uni.getStorageSync("UserId"), JSON.stringify(arr)).then(res => {
 					this.loadingSubmit = false
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						doc.type = "success";
 						doc.message ="转发成功"
 						doc.$refs.popup.open()
 						this.showValue0 = false
 					} else {
 						doc.type = "error";
-						doc.message = this.$errorMsg(res.data)
+						doc.message = this.$errorMsg(this.$getApiBody(res))
 						doc.$refs.popup.open()
 					}
 				})
@@ -359,14 +359,14 @@
 					this.formData.ReplyDateTime = moment().format("YYYY-MM-DD HH:mm:ss")
 					this.formData.ReplyUserId = uni.getStorageSync("UserId")
 					this.$http.post(url1, JSON.stringify(this.formData)).then(res => {
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							doc.type = "success";
 							doc.message = doc.$t("Notice.Success_Save")
 							doc.$refs.popup.open()
 							this.$refs.screenPopupBottom.hidden()
 						} else {
 							doc.type = "error";
-							doc.message = this.$errorMsg(res.data)
+							doc.message = this.$errorMsg(this.$getApiBody(res))
 							doc.$refs.popup.open()
 						}
 					});
@@ -419,7 +419,7 @@
 					bodys = JSON.stringify(this.choosedIds)
 				}
 				this.$http.post(url, bodys).then(res => {
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						if (this.actionType == 'delete') { //单个删除
 							let deleteIndex = -1
 							this.DataList.forEach((item, index) => {
@@ -450,7 +450,7 @@
 
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -561,15 +561,15 @@
 					.then(res => {
 						uni.hideLoading()
 						this.loadingData = false
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
-							this.TotalCount0 = JSON.parse(res.data.data).TotalCount
-							this.PageIndex0 = JSON.parse(res.data.data).PageNumber
-							this.DataList = this.DataList.concat(JSON.parse(res.data.data).Collection)
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
+							this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
+							this.PageIndex0 = (this.$getApiData(res) || {}).PageNumber
+							this.DataList = this.DataList.concat((this.$getApiData(res) || {}).Collection)
 							this.checkHeightAuto()
 						} else {
 							this.type = "error";
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})

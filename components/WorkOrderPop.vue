@@ -209,13 +209,8 @@ export default {
           let url = "/api/OrderMgmt/GetWorkOrderList";
           doc.$http.post(url, JSON.stringify(sortFilter)).then(res => {
             this.loadingIn = false;
-            if (res.data && res.data.status == 200) {
-              let data = res.data.data;
-              try {
-                data = typeof data === 'string' ? JSON.parse(data) : data;
-              } catch (e) {
-                data = {};
-              }
+            if (res.data && this.$isApiSuccess(res)) {
+              let data = doc.$getApiData(res) || {};
               this.PageCount = data.PageCount || 1;
               this.PageIndex = data.PageNumber || this.PageIndex;
               this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList));
@@ -227,7 +222,7 @@ export default {
               resolve();
             } else {
               doc.type = 'error';
-              doc.message = (doc.$errorMsg && doc.$errorMsg(res.data)) || '加载失败';
+              doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(res))) || '加载失败';
               doc.$refs.popup && doc.$refs.popup.open();
             }
           }).catch(() => {

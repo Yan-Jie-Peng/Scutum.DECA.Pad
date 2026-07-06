@@ -120,7 +120,7 @@
 							header: {},
 							data: JSON.stringify(sortFilter),
 							success: function(res) {
-								let dataResult = JSON.parse(res.data.data).Collection
+								let dataResult = (doc.$getApiData(res) || {}).Collection
 								let result;
 								if (dataResult.length > 0) {
 									result = dataResult[0]

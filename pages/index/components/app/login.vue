@@ -251,8 +251,8 @@ export default {
     //获取公司信息
     getEnterPrise() {
       this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           if (!result && this.userCode == this.$store.state.accountCodeAdmin) { //admin账号，并且没有建过公司，进入创建公司页面
             uni.hideLoading()
             uni.navigateTo({
@@ -269,7 +269,7 @@ export default {
         } else {
           uni.hideLoading()
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -288,8 +288,8 @@ export default {
       this.$http
         .post('/Api/FactoryModel/GetSiteList', JSON.stringify(sortFilter))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             if (result.length == 0 && this.userCode == this.$store.state.accountCodeAdmin) { //admin账号，并且没有建过工厂，进入创建工厂
               uni.hideLoading()
               uni.navigateTo({
@@ -334,7 +334,7 @@ export default {
           } else {
             uni.hideLoading()
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })

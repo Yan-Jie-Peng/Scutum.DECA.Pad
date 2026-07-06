@@ -456,8 +456,8 @@
 
 					this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then(res => {
 						this.loadingIn = false;
-						if (res.data && res.data.status === 200) {
-							let data = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let data = (this.$getApiData(res) || {}).Collection
 							if (data.length == 1) {
 								this.$set(this.formData, "SipId", data[0].SipId)
 								this.$set(this.formData, "SipName", data[0].SipName)
@@ -469,8 +469,8 @@
 			},
 			getInspTypeList() {
 				this.$http.post('/api/QualityMgmt/GetInspTypeList').then(res => {
-					if (res.data && res.data.status === 200) {
-						let result = JSON.parse(res.data.data);
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res);
 						this.InspTypeList = result.map(a => {
 							return {
 								value: a.EnumValue,
@@ -556,8 +556,8 @@
 				if (!sipId) return;
 				return new Promise((resolve, reject) => {
 					this.$http.get('/api/QualityMgmt/getSipById?id=' + sipId).then(res => {
-						if (res.data && res.data.status === 200) {
-							let result = JSON.parse(res.data.data);
+						if (this.$isApiSuccess(res)) {
+							let result = this.$getApiData(res);
 							resolve(result)
 						}
 					})
@@ -565,21 +565,17 @@
 			},
 			getOrderNO() {
 				this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=1040').then(res => {
-					if (res.data && res.data.status === 200) {
+					if (this.$isApiSuccess(res)) {
 
-						this.$set(this.formData, 'InspOrderNo', JSON.parse(res.data.data))
+						this.$set(this.formData, 'InspOrderNo', this.$getApiData(res))
 					}
 				}).catch(() => {});
 			},
 			loadWorkOrderInfo(workOrderId) {
 				if (!workOrderId) return;
 				this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then(res => {
-					if (res.data && res.data.status === 200) {
-						let row = {};
-						try {
-							row = typeof res.data.data === 'string' ? JSON.parse(res.data.data || '{}') : (res.data
-								.data || {});
-						} catch (e) {}
+					if (this.$isApiSuccess(res)) {
+						let row = this.$getApiData(res) || {};
 						this.$set(this.formData, 'InventoryId', row.ProductId);
 						this.$set(this.formData, 'InventoryName', row.ProductName);
 						this.$set(this.formData, 'InventoryCode', row.ProductCode);
@@ -594,8 +590,8 @@
 				});
 				this.$http.get('/api/QualityMgmt/getInspOrderById?id=' + id).then(async (res) => {
 					uni.hideLoading();
-					if (res.data && res.data.status === 200) {
-						let result = JSON.parse(res.data.data);
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res);
 						this.formData = result
 						if (result.InspOrderItem && result.InspOrderItem.length) {
 							this.inspectionItems = result.InspOrderItem.map(it => ({
@@ -660,8 +656,7 @@
 						});
 					} else {
 						this.type = 'error';
-						this.message = (this.$errorMsg && this.$errorMsg(res.data)) || (res.data && res.data
-							.message) || '加载失败';
+						this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || this.$getApiBody(res).Message || '加载失败';
 						if (this.$refs.popup) this.$refs.popup.open();
 					}
 				}).catch(() => {
@@ -671,11 +666,11 @@
 			getInspItem(inspItemId) {
 				return new Promise((resolve, reject) => {
 					this.$http.get('/api/QualityMgmt/getInspItemById?id=' + inspItemId).then(res => {
-						if (res.data && res.data.status === 200) {
-							resolve(JSON.parse(res.data.data));
+						if (this.$isApiSuccess(res)) {
+							resolve(this.$getApiData(res));
 						} else {
 							this.type = 'error';
-							this.message = this.$errorMsg(res.data);
+							this.message = this.$errorMsg(this.$getApiBody(res));
 							if (this.$refs.popup) this.$refs.popup.open();
 							reject();
 						}
@@ -795,14 +790,13 @@
 					let url = doc.operation === '编辑' ? '/api/QualityMgmt/UpdateInspOrder' :
 						'/api/QualityMgmt/CreateInspOrder';
 					doc.$http.post(url, JSON.stringify(payload)).then(res => {
-						if (res.data && res.data.status === 200) {
+						if (this.$isApiSuccess(res)) {
 							doc.type = 'success';
 							doc.message = '保存成功';
 							if (doc.$refs.popup) doc.$refs.popup.open();
 							if (doc.operation === '添加') {
-								doc.$http.get('/api/QualityMgmt/StartInspOrder?id=' + JSON.parse(res.data
-									.data) + '&userId=' + uni.getStorageSync('UserId')).then(res => {
-									if (res.data && res.data.status === 200) {
+								doc.$http.get('/api/QualityMgmt/StartInspOrder?id=' + doc.$getApiData(res) + '&userId=' + uni.getStorageSync('UserId')).then(res => {
+									if (this.$isApiSuccess(res)) {
 										uni.$emit('refreshQualityList');
 									}
 								});
@@ -816,8 +810,7 @@
 						} else {
 							doc.loadingSubmit = false;
 							doc.type = 'error';
-							doc.message = (doc.$errorMsg && doc.$errorMsg(res.data)) || (res.data && res
-								.data.message) || '保存失败';
+							doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(res))) || doc.$getApiBody(res).Message || '保存失败';
 							if (doc.$refs.popup) doc.$refs.popup.open();
 						}
 					}).catch(() => {
@@ -888,7 +881,7 @@
 							doc.$http
 								.get(url)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = text + doc.$t("Notice.Success");
 										doc.$refs.popup.open();
@@ -896,7 +889,7 @@
 										uni.$emit("refreshQualityList", doc.formData.InspOrderId)
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})

@@ -74,8 +74,8 @@ export default {
   methods: {
     getEnterprise(EnterpriseId) {
       this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           this.formData = result
           if (result.EnterpriseLogo) {
             this.imageValue = [{
@@ -84,7 +84,7 @@ export default {
           }
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -146,8 +146,8 @@ export default {
             },
             success: (uploadFileRes) => {
               let res1 = JSON.parse(uploadFileRes.data)
-              if (res1.status == 200) {
-                let message = res1.data
+              if (res1.Status == 200) {
+                let message = res1.Data
                 doc.formData.EnterpriseLogo = message.replace(/^\"|\"$/g, '')
                 submit(resfile)
               } else {
@@ -176,7 +176,7 @@ export default {
           doc.formData.EnterpriseCode = doc.formData.EnterpriseName
           doc.$http.post("/Api/FactoryModel/SetEnterprise", JSON.stringify(doc.formData)).then(res => {
             uni.hideLoading()
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               doc.loadingSubmit = false
               if (actionType == 1) {
                 doc.$store.dispatch("uploadLicenseFile", [resfile, doc.formData.EnterpriseId]).then(e1 => {
@@ -213,7 +213,7 @@ export default {
             } else {
               doc.loadingSubmit = false
               doc.type = "error";
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })

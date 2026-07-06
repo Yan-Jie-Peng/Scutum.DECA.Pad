@@ -144,8 +144,8 @@ export default {
           timerMsg = setTimeout(() => {
             this.getMsg()
           }, 3000)
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             this.showMsgNum = result.length <= 99 ? result.length : "99+"
             if (result.length > 0) {
               this.showMsg = true
@@ -171,8 +171,8 @@ export default {
 
     getOwner() {
       this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           let OwnerLogo = result.EnterpriseLogo ? this.$getPathByServerPath(result.EnterpriseLogo) : result.OwnerLogo ? this.$getPathByServerPath(result.OwnerLogo) : ""
           result.OwnerLogo = OwnerLogo
           this.OwnerInfo = result

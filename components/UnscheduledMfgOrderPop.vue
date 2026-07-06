@@ -250,7 +250,7 @@ export default {
             .post(url, JSON.stringify(sortFilter))
             .then(res => {
               this.loadingIn = false
-              if (res.data.status == 200) {
+              if (this.$isApiSuccess(res)) {
                 this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
                 let arr0 = []
                 this.choosedDataList.forEach(item => {
@@ -258,7 +258,7 @@ export default {
                     .OperationId)
                 })
                 this.choosedIDList = arr0
-                let result = JSON.parse(res.data.data)
+                let result = this.$getApiData(res)
                 let arr = []
                 result.forEach(item1 => {
                   item1.WorkOrderUnscheduledList = item1.WorkOrderUnscheduledList
@@ -293,7 +293,7 @@ export default {
                 resolve()
               } else {
                 doc.type = 'error';
-                doc.message = doc.$errorMsg(res.data)
+                doc.message = doc.$errorMsg(doc.$getApiBody(res))
                 doc.$refs.popup.open()
               }
             })

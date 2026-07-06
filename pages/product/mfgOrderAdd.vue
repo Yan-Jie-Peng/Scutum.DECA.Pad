@@ -178,8 +178,8 @@ export default {
       let doc = this
       var url = "/api/SystemMgmt/GetOrderNo?orderType=MfgOrder";
       this.$http.get(url).then(res => {
-        if (res.data.status == 200) {
-          this.$set(this.formData, 'MfgOrderNo', JSON.parse(res.data.data))
+        if (this.$isApiSuccess(res)) {
+          this.$set(this.formData, 'MfgOrderNo', this.$getApiData(res))
         }
       });
     },
@@ -210,8 +210,8 @@ export default {
         }]
       }
       this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           let arr = result.map(item => {
             return item.AreaId
           })
@@ -225,8 +225,8 @@ export default {
               }]
             }
             this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1)).then(res => {
-              if (res.data.status == 200) {
-                let result = JSON.parse(res.data.data).Collection
+              if (this.$isApiSuccess(res)) {
+                let result = (this.$getApiData(res) || {}).Collection
                 let arr = []
                 result.forEach(item => {
                   arr.push({
@@ -238,14 +238,14 @@ export default {
 
               } else {
                 this.type = "error";
-                this.message = this.$errorMsg(res.data)
+                this.message = this.$errorMsg(this.$getApiBody(res))
                 this.$refs.popup.open()
               }
             })
           }
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -259,12 +259,12 @@ export default {
       })
       this.$http.get("/api/OrderMgmt/getById?id=" + id).then(res => {
         uni.hideLoading()
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           this.formData = result
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -305,7 +305,7 @@ export default {
         this.loadingSubmit = true
         doc.$http.post(url, JSON.stringify(doc
           .formData)).then(res => {
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               doc.type = 'success';
               doc.message = "保存成功";
               doc.$refs.popup.open();
@@ -321,7 +321,7 @@ export default {
             } else {
               doc.loadingSubmit = false
               doc.type = "error";
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -334,8 +334,8 @@ export default {
       doc.$http
         .post('/api/mfgOrderType/getList', JSON.stringify(filter))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection;
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection;
             let arr = []
             result.forEach(item => {
               arr.push({
@@ -346,7 +346,7 @@ export default {
             this.OrderTypeList = arr
           } else {
             doc.type = 'error';
-            doc.message = doc.$errorMsg(res.data)
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
             doc.$refs.popup.open()
           }
         })

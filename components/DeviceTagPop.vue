@@ -245,8 +245,8 @@ export default {
         doc.$http.post(url, JSON.stringify(sortFilter)).then(res => {
           uni.hideLoading()
           this.loadingIn = false
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             let arr0 = []
             doc.TagTypeList.forEach(a => {
               let obj = {}
@@ -264,7 +264,7 @@ export default {
             resolve()
           } else {
             doc.type = "error";
-            doc.message = doc.$errorMsg(res.data)
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
             doc.$refs.popup.open()
           }
         })

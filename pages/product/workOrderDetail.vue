@@ -595,8 +595,8 @@
 					.post('/api/OrderMgmt/GetWorkCpltOrderList', JSON.stringify(sortFilter))
 					.then(res => {
 						this.loadingOutPut = false
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							// console.log(result)
 							let data = this.$groupArr(result, 'WorkCenterId')
 							let num1 = 0
@@ -643,7 +643,7 @@
 						} else {
 							this.type = "error";
 							var _selft = this;
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							_selft.$refs.popup.open()
 						}
 					})
@@ -689,7 +689,7 @@
 								doc.$http
 									.get(url)
 									.then(res => {
-										if (res.data.status == 200) {
+										if (this.$isApiSuccess(res)) {
 											doc.type = "success";
 											doc.message = doc.$t("Message.Operator_Delete") + doc.$t(
 												"Notice.Success");
@@ -698,7 +698,7 @@
 
 										} else {
 											doc.type = 'error';
-											doc.message = doc.$errorMsg(res.data)
+											doc.message = doc.$errorMsg(doc.$getApiBody(res))
 											doc.$refs.popup.open()
 										}
 									})
@@ -778,7 +778,7 @@
 							doc.$http
 								.get(url)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = text + doc.$t("Notice.Success");
 										doc.$refs.popup.open();
@@ -786,7 +786,7 @@
 										uni.$emit("refreshWorkOrder", doc.workOrderId)
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})
@@ -823,8 +823,8 @@
 				});
 				this.$http.get("/api/OrderMgmt/getWorkorderbyid?id=" + this.workOrderId).then(res => {
 					uni.hideLoading();
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						if (result.WorkOrderEquipment && result.WorkOrderEquipment.length > 0) {
 							result.EquipmentId = result.WorkOrderEquipment[0].EquipmentId
 							result.EquipmentName = result.WorkOrderEquipment[0].EquipmentName
@@ -861,7 +861,7 @@
 					} else {
 						this.type = "error";
 						var _selft = this;
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						_selft.$refs.popup.open()
 					}
 				})
@@ -871,11 +871,11 @@
 					return
 				}
 				this.$http.get("/api/ProcessMgmt/GetRoutingOperationById?id=" + this.orderDetail.OperationId).then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						this.$http.get("/api/ProcessMgmt/GetRoutingById?id=" + result.RoutingId).then(res => {
-							if (res.data.status == 200) {
-								let result2 = JSON.parse(res.data.data)
+							if (this.$isApiSuccess(res)) {
+								let result2 = this.$getApiData(res)
 								let operation = result2.RoutingOperation.find(a => {
 									return a.OperationId == this.orderDetail.OperationId
 								})
@@ -915,8 +915,8 @@
 					}
 					let url = "/api/QualityMgmt/GetSipList"
 					this.$http.post(url, JSON.stringify(filter)).then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							if (result.length > 0) {
 								this.showInspc = true
 								resolve()
@@ -948,8 +948,8 @@
 				let url = "/api/QualityMgmt/GetInspOrderList"
 				this.InspOrderList = []
 				this.$http.post(url, JSON.stringify(filter)).then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data).Collection
+					if (this.$isApiSuccess(res)) {
+						let result = (this.$getApiData(res) || {}).Collection
 						this.InspOrderList = result
 						// this.InspOrderList.forEach((it) => {
 						//   let btnList = [];
@@ -1054,14 +1054,14 @@
 							doc.$http
 								.get(url)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = "删除成功";
 										doc.$refs.popup.open();
 										doc.getInspOrder()
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})
@@ -1126,14 +1126,14 @@
 							doc.$http
 								.get(url)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = content + doc.$t("Notice.Success");
 										doc.$refs.popup.open();
 										doc.getInspOrder()
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})
@@ -1161,14 +1161,14 @@
 							doc.$http
 								.get("/api/OrderMgmt/DeleteWorkCpltOrderById?id=" + item.WorkCpltOrderId)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = "删除成功";
 										doc.getWorkOrderCpltOrder()
 										doc.$refs.popup.open();
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})
@@ -1190,8 +1190,8 @@
 			// getProductDetail() {
 			// 	if (this.orderDetail.ProductId) {
 			// 		this.$http.get("/api/MasterData/getbyid?id=" + this.orderDetail.ProductId).then(res => {
-			// 			if (res.data.status == 200) {
-			// 				let result = JSON.parse(res.data.data)
+			// 			if (this.$isApiSuccess(res)) {
+			// 				let result = this.$getApiData(res)
 			// 				this.ProductPropDetail = result.InventoryPropItem
 			// 			}
 			// 		})
@@ -1210,8 +1210,8 @@
 			// 	}
 			// 	let url = "/api/workorderOpRcd/GetList"
 			// 	this.$http.post(url, JSON.stringify(filter)).then(res => {
-			// 		if (res.data.status == 200) {
-			// 			let result = JSON.parse(res.data.data).Collection
+			// 		if (this.$isApiSuccess(res)) {
+			// 			let result = (this.$getApiData(res) || {}).Collection
 			// 			//完工明细
 			// 			const fields = ['ProductId'];
 			// 			let arr = result
@@ -1273,15 +1273,15 @@
 			getProcess() {
 				let doc = this
 				this.$http.post("/api/OrderMgmt/getProcessById?id=" + this.workOrderId).then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						this.processList = result.sort(function(a, b) {
 							return doc.moment1(a.ProcessDateTime) < doc.moment1(b.ProcessDateTime) ? -1 : 1
 						})
 					} else {
 						this.type = "error";
 						var _selft = this;
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						_selft.$refs.popup.open()
 					}
 				})

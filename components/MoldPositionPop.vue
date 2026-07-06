@@ -232,18 +232,18 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               this.choosedList1 = JSON.parse(JSON.stringify(this.choosedDataList1))
               let arr = []
               this.choosedDataList1.forEach(item => {
                 arr.push(item.StorageCellId)
               })
               this.choosedIDList1 = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               resolve(result)
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -271,7 +271,7 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
 
               this.choosedList2 = JSON.parse(JSON.stringify(this.choosedDataList2))
               let arr = []
@@ -279,11 +279,11 @@ export default {
                 arr.push(item.StorageZoneId)
               })
               this.choosedIDList2 = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               resolve(result)
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })

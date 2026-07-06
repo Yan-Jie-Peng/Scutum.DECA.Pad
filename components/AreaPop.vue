@@ -215,9 +215,9 @@ export default {
         }
         sortFilter0.FilterConditions = filter;
         this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter0)).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.loadingIn = false
-            let result = JSON.parse(res.data.data).Collection
+            let result = (this.$getApiData(res) || {}).Collection
             this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
             let arr = []
             this.choosedDataList.forEach(item => {

@@ -199,13 +199,13 @@ export default {
       this.$http
         .post('/api/MasterData/GetInventoryClassList', JSON.stringify({}))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection;
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection;
             this.InventoryClass = result
 
           } else {
             this.type = 'error';
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -263,22 +263,22 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
-              this.PageCount = JSON.parse(res.data.data).PageCount
-              this.PageIndex = JSON.parse(res.data.data).PageNumber
+            if (this.$isApiSuccess(res)) {
+              this.PageCount = (this.$getApiData(res) || {}).PageCount
+              this.PageIndex = (this.$getApiData(res) || {}).PageNumber
               this.choosedList = JSON.parse(JSON.stringify(this.choosedUserList))
               let arr = []
               this.choosedUserList.forEach(item => {
                 arr.push(item.UserId)
               })
               this.choosedIDList = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               doc.InventoryListIn = doc.InventoryListIn.concat(result)
 
               resolve()
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })

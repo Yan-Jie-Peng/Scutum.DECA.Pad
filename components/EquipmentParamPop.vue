@@ -247,7 +247,7 @@
 						.post(url, JSON.stringify(sortFilter))
 						.then(res => {
 							this.loadingIn = false
-							if (res.data.status == 200) {
+							if (this.$isApiSuccess(res)) {
 								this.choosedList = JSON.parse(JSON.stringify(this.choosedEquipmentParamList))
 								let arr = []
 								this.choosedEquipmentParamList.forEach(item => {
@@ -256,18 +256,18 @@
 								this.choosedIDList = arr
 								let result;
 								if(this.searchRoleInputIn){
-									 result = JSON.parse(res.data.data).filter(a=>{
+									 result = (this.$getApiData(res) || []).filter(a=>{
 										return a.ParamCode.indexOf(this.searchRoleInputIn)>-1
 									})
 								}else{
-									 result = JSON.parse(res.data.data)
+									 result = this.$getApiData(res)
 								}
 								doc.InventoryListIn = doc.InventoryListIn.concat(result)
 
 								resolve()
 							} else {
 								doc.type = 'error';
-								doc.message = doc.$errorMsg(res.data)
+								doc.message = doc.$errorMsg(doc.$getApiBody(res))
 								doc.$refs.popup.open()
 							}
 						})

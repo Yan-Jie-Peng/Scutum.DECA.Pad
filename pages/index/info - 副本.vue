@@ -204,11 +204,11 @@ export default {
         url = "/api/user/EnableById?id=" + this.actionItem.UserId
       }
       this.$http.get(url).then(res => {
-        if (res.data.status == 200) {
+        if (this.$isApiSuccess(res)) {
           this.getData()
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -293,13 +293,13 @@ export default {
         .then(res => {
           uni.hideLoading()
           this.loadingData = false
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             this.UserList = result
             console.log(this.UserList)
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })

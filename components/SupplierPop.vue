@@ -313,22 +313,22 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
-              this.PageCount = JSON.parse(res.data.data).PageCount
-              this.PageIndex = JSON.parse(res.data.data).PageNumber
+            if (this.$isApiSuccess(res)) {
+              this.PageCount = (this.$getApiData(res) || {}).PageCount
+              this.PageIndex = (this.$getApiData(res) || {}).PageNumber
               this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
               let arr = []
               this.choosedDataList.forEach(item => {
                 arr.push(item.SupplierId)
               })
               this.choosedIDList = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               doc.dataListIn = doc.dataListIn.concat(result)
 
               resolve()
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -419,13 +419,13 @@ export default {
     handleDelete() {
       if (this.actionType == "delete") {
         this.$http.get("/api/MasterData/deleteSupplierById?id=" + this.actionItem.SupplierId).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.getDataAll()
             this.searchRole()
             this.doDelete(this.actionItem.SupplierId)
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -465,13 +465,13 @@ export default {
         doc.$http.post(url, JSON.stringify(doc
           .formDataPopRight)).then(res => {
             this.loadingSubmit = false
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               this.getDataAll()
               this.backTo()
               this.searchRole()
             } else {
               doc.type = "error";
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -503,8 +503,8 @@ export default {
         })
       }
       this.$http.post("/api/MasterData/getSupplierlist", JSON.stringify(sortFilter)).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           this.dataListAll = result
           this.setScrollHeightPopRight()
 
@@ -512,7 +512,7 @@ export default {
           this.loadingData = false
           uni.hideLoading()
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })

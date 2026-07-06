@@ -299,13 +299,13 @@ export default {
     handleDelete() {
       if (this.actionType == 'delete') {
         this.$http.get('/api/MasterData/DeleteInventoryById?id=' + this.actionItem.InventoryId).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.getInventoryAll();
             this.searchRole();
             this.doDelete(this.actionItem.InventoryId);
           } else {
             this.type = 'error';
-            this.message = this.$errorMsg(res.data);
+            this.message = this.$errorMsg(this.$getApiBody(res));
             this.$refs.popup.open();
           }
         });
@@ -352,13 +352,13 @@ export default {
           }
           doc.$http.post('/api/MasterData/CreateInventory', JSON.stringify(payload)).then(res => {
             doc.loadingSubmit = false;
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               doc.getInventoryAll();
               doc.backTo();
               doc.searchRole();
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data);
+              doc.message = doc.$errorMsg(doc.$getApiBody(res));
               doc.$refs.popup.open();
             }
           }).catch(() => {
@@ -367,13 +367,13 @@ export default {
         } else if (doc.operation == 'edit') {
           doc.$http.post('/api/MasterData/UpdateInventory', JSON.stringify(doc.formDataPopRight)).then(res => {
             doc.loadingSubmit = false;
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               doc.getInventoryAll();
               doc.backTo();
               doc.searchRole();
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data);
+              doc.message = doc.$errorMsg(doc.$getApiBody(res));
               doc.$refs.popup.open();
             }
           }).catch(() => {
@@ -392,13 +392,13 @@ export default {
           Memo: '',
         };
         this.$http.post('/api/MasterData/CreateInventoryClass', JSON.stringify(formData)).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.getInventoryClass().then(() => {
              this.applyInventoryCreateDefaults(payload);
             });
           } else {
             this.type = 'error';
-            this.message = this.$errorMsg(res.data);
+            this.message = this.$errorMsg(this.$getApiBody(res));
             this.$refs.popup.open();
             return false;
           }
@@ -447,15 +447,15 @@ export default {
         PageIndex: 1
       };
       this.$http.post('/api/MasterData/GetInventoryList', JSON.stringify(sortFilter)).then(res => {
-        if (res.data.status == 200) {
-          const result = JSON.parse(res.data.data).Collection;
+        if (this.$isApiSuccess(res)) {
+          const result = (this.$getApiData(res) || {}).Collection;
           this.dataListAll = result;
           this.setScrollHeightPopRight();
         } else {
           this.loadingData = false;
           uni.hideLoading();
           this.type = 'error';
-          this.message = this.$errorMsg(res.data);
+          this.message = this.$errorMsg(this.$getApiBody(res));
           this.$refs.popup.open();
         }
       });
@@ -495,13 +495,13 @@ export default {
         this.$http
           .post('/api/MasterData/GetInventoryClassList', JSON.stringify({}))
           .then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data).Collection;
+            if (this.$isApiSuccess(res)) {
+              let result = (this.$getApiData(res) || {}).Collection;
               this.InventoryClass = result
               resolve()
             } else {
               this.type = 'error';
-              this.message = this.$errorMsg(res.data)
+              this.message = this.$errorMsg(this.$getApiBody(res))
                 this.$refs.popup.open()
               }
             })
@@ -509,12 +509,12 @@ export default {
     },
     getInventoryType() {
       this.$http.post('/api/MasterData/GetInventoryTypeList', JSON.stringify({})).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection;
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection;
           this.InventoryType = result
         } else {
           this.type = 'error';
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -571,22 +571,22 @@ export default {
             .post(url, JSON.stringify(sortFilter))
             .then(res => {
               this.loadingIn = false
-              if (res.data.status == 200) {
-                this.PageCount = JSON.parse(res.data.data).PageCount
-                this.PageIndex = JSON.parse(res.data.data).PageNumber
+              if (this.$isApiSuccess(res)) {
+                this.PageCount = (this.$getApiData(res) || {}).PageCount
+                this.PageIndex = (this.$getApiData(res) || {}).PageNumber
                 this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
                 let arr = []
                 this.choosedDataList.forEach(item => {
                   arr.push(item.InventoryId)
                 })
                 this.choosedIDList = arr
-                let result = JSON.parse(res.data.data).Collection
+                let result = (this.$getApiData(res) || {}).Collection
                 doc.InventoryListIn = doc.InventoryListIn.concat(result)
 
                 resolve()
               } else {
                 doc.type = 'error';
-                doc.message = doc.$errorMsg(res.data)
+                doc.message = doc.$errorMsg(doc.$getApiBody(res))
                 doc.$refs.popup.open()
               }
             })
@@ -600,8 +600,8 @@ export default {
       doc.$http
         .post('/api/MasterData/getUnitList', JSON.stringify({}))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             this.allUnitList = result
             this.UnitList = result.map(a => {
               return {
@@ -611,7 +611,7 @@ export default {
             })
           } else {
             doc.type = 'error';
-            doc.message = doc.$errorMsg(res.data)
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
             doc.$refs.popup.open()
           }
         })

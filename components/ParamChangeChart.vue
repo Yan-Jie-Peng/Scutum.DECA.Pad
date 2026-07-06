@@ -185,8 +185,8 @@ export default {
       this.loading = true
       this.$http.post("/api/FactoryModel/GetEqParamTimeSeriesData?ParamId=" + this.ParamId + "&EqId=" + this.EqId + "&beginDateTime=" + this.StartDateTime + "&endDateTime=" + this.EndDateTime).then(res => {
         this.loading = false
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           if (result.length > 2000) {
             this.dataList = result.slice(-2000)
           } else {
@@ -197,7 +197,7 @@ export default {
           }
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })

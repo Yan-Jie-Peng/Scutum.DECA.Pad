@@ -448,11 +448,11 @@ const store = new Vuex.Store({
             password: hex_md5(accoundPassword)
           },
           header: {
-            // Identifier: accountCode,
+            Identifier: accountCode,
           },
           success: (e0) => {
-            if (e0 && e0.data.status == 200) {
-              let result0 = JSON.parse(e0.data.data)
+            if (e0 && Vue.prototype.$isApiSuccess(e0)) {
+              let result0 = Vue.prototype.$getApiData(e0)
               uni.setStorageSync("UserId", result0.UserId);
               uni.setStorageSync("UserCode", result0.UserCode);
               uni.setStorageSync("UserName", result0.UserName);
@@ -464,8 +464,7 @@ const store = new Vuex.Store({
               Vue.prototype.$http.setConfig((config) => {
                 /* config 为默认全局配置*/
                 let objIMS = {
-                  // Identifier: result0
-                  // 	.UserCode, // 加请求头
+                  Identifier: result0.UserCode,
                   Authorization: "Bearer " +
                     result0.token,
                   Site: uni.getStorageSync('defaultSiteId')
@@ -477,14 +476,8 @@ const store = new Vuex.Store({
               })
               context.dispatch("getOwner")
                 .then(res1 => {
-                  if (res1) {
-                    context.dispatch("getLicense", res1).then((res) => {
-                      // context.dispatch("getSystemSetting")
-                      context.dispatch("getAcl")
-                      resolve()
-                    }).catch(err => {
-                      reject(err)
-                    })
+                  if (res1) { context.dispatch("getAcl")
+                    resolve()
                   } else {
                     resolve("noEnterPrise")
                   }
@@ -494,7 +487,7 @@ const store = new Vuex.Store({
 
             } else {
               Vue.prototype.$store.commit("clearLogin")
-              let err = e0.data ? Vue.prototype.$errorMsg(e0.data) : "登录失败"
+              let err = e0.data ? Vue.prototype.$errorMsg(Vue.prototype.$getApiBody(e0)) : "登录失败"
               reject(err)
             }
           },
@@ -515,117 +508,15 @@ const store = new Vuex.Store({
           }
         })
         .then(res => {
-          if (res.data.status == 200) {
-            var result = JSON.parse(res.data.data);
+          if (Vue.prototype.$isApiSuccess(res)) {
+            var result = Vue.prototype.$getApiData(res);
             uni.setStorageSync("btnList", result)
           } else {
-            let message = Vue.prototype.$errorMsg(res.data)
+            let message = Vue.prototype.$errorMsg(Vue.prototype.$getApiBody(res))
           }
         })
         .catch(err => { });
 
-    },
-    timerGetLicense(context) { //定时检查权限
-      if (timerLicense) {
-        clearTimeout(timerLicense)
-      }
-      timerLicense = setTimeout(() => {
-        context.dispatch("getLicense").then((res) => { }).catch(err => {
-          uni.showModal({
-            title: '提示',
-            showCancel: false,
-            content: err[1],
-            success: function (res) {
-              if (res.confirm) {
-                Vue.prototype.$store.commit("clearLogin")
-                uni.reLaunch({
-                  url: '/pages/index/init'
-                })
-              }
-            }
-          });
-
-        })
-      }, 12 * 60 * 60 * 1000) //每隔12小时获取授权
-    },
-    //获取授权
-    getLicense(context, EnterpriseId) {
-      return new Promise((resolve, reject) => {
-        let url = '/api/Server/GetLicenseInfo'
-        Vue.prototype.$http
-          .post(url)
-          .then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data)
-              if (result) {
-                Vue.prototype.$store.commit("setCurrentProductEdition", result.ProductEditionId)
-              } else {
-                Vue.prototype.$store.commit("setCurrentProductEdition", 0)
-              }
-              if (result.ExpirationDate) {
-                let ExpirationDate = Vue.prototype.$moment(result.ExpirationDate).format("YYYY-MM-DD")
-                let today = Vue.prototype.$moment().format("YYYY-MM-DD")
-                if (Vue.prototype.$moment(today).isAfter(Vue.prototype.$moment(ExpirationDate))) { //授权过期
-                  // context.dispatch("DownloadAndUploadLicense", EnterpriseId).then(() => {
-                  // 	resolve(true)
-                  // 	context.dispatch("timerGetLicense")
-                  // }).catch(err => {
-                  // 	reject(err)
-                  // })
-
-                  reject([1, Vue.prototype.$t("Message.Expired_License"), EnterpriseId])
-                } else {
-                  resolve(true)
-                  context.dispatch("timerGetLicense")
-                }
-              } else {
-                // context.dispatch("DownloadAndUploadLicense", EnterpriseId).then(() => {
-                // 	resolve(true)
-                // 	context.dispatch("timerGetLicense")
-                // }).catch(err => {
-                // 	reject(err)
-                // })
-
-                reject([1, Vue.prototype.$t("Message.Expired_License"), EnterpriseId]) //授权过期
-              }
-            } else {
-              // context.dispatch("DownloadAndUploadLicense", EnterpriseId).then(() => {
-              // 	resolve(true)
-              // 	context.dispatch("timerGetLicense")
-              // }).catch(err => {
-              // 	reject(err)
-              // })
-
-              reject([1, Vue.prototype.$t("Message.NOLicense"), EnterpriseId]) //没有授权
-            }
-          })
-          .catch(err => {
-            reject([0, Vue.prototype.$t("Message.Error_IPAddress")])
-          });
-      })
-
-    },
-    getDownloadFile(context, EnterpriseId) {
-      return new Promise((resolve, reject) => {
-        let doc = this
-        let url = Vue.prototype.$store.state.baseCloudURL + "/api/License/Download"
-        //?fileName=" + "1563202000"+".lic"
-        uni.request({
-          url: url,
-          method: 'GET',
-          data: {
-            fileName: EnterpriseId + ".lic"
-          },
-          success: (res) => {
-            let result = JSON.parse(res.data.data)
-            if (result) {
-              resolve(result)
-            } else {
-              reject("暂无授权文件，请生成")
-            }
-          }
-        });
-      })
     },
     //文件的写入操作传入要写入文件名，base64  
     lzFileWriter(context, [base64, fileName]) {
@@ -687,88 +578,14 @@ const store = new Vuex.Store({
         });
       })
     },
-    uploadLicenseFile(context, [result, EnterpriseId]) {
-      return new Promise((resolve, reject) => {
-        //#ifdef H5
-        const byteCharacters = uni.base64ToArrayBuffer(result)
-        let file = new File([byteCharacters], EnterpriseId + ".lic", {
-          type: 'application/octet-stream'
-        })
-        let files = [{
-          name: "licenseFile",
-          file: file,
-          uri: URL.createObjectURL(file)
-        }]
-        uni.uploadFile({
-          url: Vue.prototype.$store.state.baseURL + "/api/Server/UploadLicenseFile",
-          files: files,
-          header: {
-            'Authorization': "Bearer " + uni.getStorageSync("token")
-          },
-          success: (uploadFileRes) => {
-            let res1 = JSON.parse(uploadFileRes.data)
-            if (res1.status == 200) {
-              let message = JSON.parse(res1.data)
-              resolve()
-            } else {
-              console.log(uploadFileRes)
-              reject("上传授权文件失败")
-            }
-          },
-          fail: (err) => {
-            reject(err.errMsg)
-          }
-        })
-        // #endif
-        //#ifdef APP-PLUS
-        context.dispatch("lzFileWriter", [result, EnterpriseId + ".lic"]).then(res => {
-          uni.uploadFile({
-            url: Vue.prototype.$store.state.baseURL + "/api/Server/UploadLicenseFile",
-            name: "licenseFile",
-            filePath: res,
-            header: {
-              'Authorization': "Bearer " + uni.getStorageSync("token")
-            },
-            success: (uploadFileRes) => {
-              let res1 = JSON.parse(uploadFileRes.data)
-              if (res1.status == 200) {
-                let message = JSON.parse(res1.data)
-                resolve()
-              } else {
-                console.log(uploadFileRes)
-                reject("上传授权文件失败")
-              }
-            },
-            fail: (err) => {
-              reject(err.errMsg)
-            }
-          })
-        })
-        // #endif
-        // })
-      })
-    },
-    DownloadAndUploadLicense(context, EnterpriseId) {
-      return new Promise((resolve, reject) => {
-        context.dispatch("getDownloadFile", EnterpriseId).then(res => {
-          context.dispatch("uploadLicenseFile", [res, EnterpriseId]).then(res => {
-            resolve()
-          }).catch(err => {
-            reject(err)
-          })
-        }).catch(err => {
-          reject(err)
-        })
-      })
-    },
     //获取owner信息
     getOwner() {
       return new Promise((resolve, reject) => {
         Vue.prototype.$http
           .get('/Api/FactoryModel/GetEnterprise', {})
           .then(res => {
-            if (res.data.status == 200) {
-              var result = JSON.parse(res.data.data) != null ? JSON.parse(res.data.data) : {
+            if (Vue.prototype.$isApiSuccess(res)) {
+              var result = Vue.prototype.$getApiData(res) != null ? Vue.prototype.$getApiData(res) : {
                 EnterpriseCode: ""
               };
               Vue.prototype.$store.commit("setOwnerCode", result.EnterpriseCode)
@@ -788,8 +605,8 @@ const store = new Vuex.Store({
     // 	Vue.prototype.$http
     // 		.get('/Api/SystemSetting/getNamingArgs')
     // 		.then(res => {
-    // 			if (res.data.status == 200) {
-    // 				var result = JSON.parse(res.data.data);
+    // 			if (Vue.prototype.$isApiSuccess(res)) {
+    // 				var result = Vue.prototype.$getApiData(res);
     // 				Vue.prototype.$store.commit("setSystemSetting", result)
     // 			}
     // 		})
@@ -802,8 +619,8 @@ const store = new Vuex.Store({
       Vue.prototype.$http
         .get("/Api/SystemMgmt/getSystemFunctionPermission?visitorType=User&&visitorId=" + uni.getStorageSync("UserId"))
         .then(res => {
-          if (res.data.status == 200) {
-            var result = JSON.parse(res.data.data);
+          if (Vue.prototype.$isApiSuccess(res)) {
+            var result = Vue.prototype.$getApiData(res);
             let obj = {}
             result.forEach(item => {
               obj[item.SystemModuleCode + "." + item.SystemFunctionCode + "." + item.SystemFunctionRightCode] = true

@@ -213,11 +213,8 @@ export default {
     loadWorkOrderInfo(workOrderId) {
       if (!workOrderId) return;
       this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then(res => {
-        if (res.data && res.data.status === 200) {
-          let row = {};
-          try {
-            row = typeof res.data.data === 'string' ? JSON.parse(res.data.data || '{}') : (res.data.data || {});
-          } catch (e) { }
+        if (this.$isApiSuccess(res)) {
+          let row = this.$getApiData(res) || {};
           this.$set(this.formData, 'WorkOrderId', row.WorkOrderId);
           this.$set(this.formData, 'WorkOrderNo', row.WorkOrderNo);
           this.$set(this.formData, 'WorkCenterId', row.WorkCenterId);
@@ -253,8 +250,8 @@ export default {
 
     getById() {
       this.$http.get("/api/OrderMgmt/GetWorkCpltOrderById?id=" + this.WorkCpltOrderId).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           this.formData = result
           console.log(result)
         }
@@ -275,8 +272,8 @@ export default {
     },
     // getWorkGroup() {
     // 	this.$http.post("/api/WorkGroup/GetList", "{}").then(res => {
-    // 		if (res.data.status == 200) {
-    // 			this.WorkGroupList = JSON.parse(res.data.data).Collection
+    // 		if (this.$isApiSuccess(res)) {
+    // 			this.WorkGroupList = (this.$getApiData(res) || {}).Collection
     // 			let arr = []
     // 			this.WorkGroupList.forEach(item => {
     // 				arr.push(item.WorkGroupName)
@@ -298,8 +295,8 @@ export default {
     // },
     // getWorkShift() {
     // 	this.$http.post("/api/MasterData/GetWorkshiftList", "{}").then(res => {
-    // 		if (res.data.status == 200) {
-    // 			this.WorkShiftList = JSON.parse(res.data.data).Collection
+    // 		if (this.$isApiSuccess(res)) {
+    // 			this.WorkShiftList = (this.$getApiData(res) || {}).Collection
     // 			this.WorkShiftRange = this.WorkShiftList.map(function(item) {
     // 				return {
     // 					text: item.WorkShiftName,
@@ -408,7 +405,7 @@ export default {
         let url = this.WorkCpltOrderId ? "/api/OrderMgmt/UpdateWorkCpltOrder" :
           "/api/OrderMgmt/CreateWorkCpltOrder"
         this.$http.post(url, JSON.stringify(this.formData)).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.canEdit = true
             this.type = 'success';
             this.message = this.$t("Notice.Success_Save");

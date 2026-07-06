@@ -333,8 +333,8 @@
 					this.loadData()
 				} else { //编辑以后刷新列表
 					this.$http.get("/api/OrderMgmt/getWorkOrderbyid?id=" + id).then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data)
+						if (this.$isApiSuccess(res)) {
+							let result = this.$getApiData(res)
 							let index_;
 							this.cardList.forEach((a, index) => {
 								if (a.WorkOrderId == id) {
@@ -384,8 +384,8 @@
 						}]
 					}
 					this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.AreaList = result
 							if (this.AreaList.length > 0) {
 								this.getWorkCenterList(this.AreaList[0])
@@ -407,8 +407,8 @@
 				}
 				this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
 					.then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							// this.screenPopupData[1].array = result.map(a => {
 							// 	return a.WorkCenterName
 							// })
@@ -443,8 +443,8 @@
 				//    }
 				//    this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
 				//      .then(res => {
-				//        if (res.data.status == 200) {
-				//          let result = JSON.parse(res.data.data).Collection
+				//        if (this.$isApiSuccess(res)) {
+				//          let result = (this.$getApiData(res) || {}).Collection
 				// console.log(result)
 				//          this.screenPopupData[1].array = result.map(a => {
 				//            return a.WorkCenterName
@@ -715,11 +715,11 @@
 						this.showCardList = true
 						uni.hideLoading();
 						uni.stopPullDownRefresh();
-						if (res.data.status == 200) {
-							// console.log(JSON.parse(res.data.data).Collection)
-							this.TotalCount0 = JSON.parse(res.data.data).TotalCount
-							this.PageIndex = JSON.parse(res.data.data).PageNumber
-							this.cardList = this.cardList.concat(JSON.parse(res.data.data).Collection)
+						if (this.$isApiSuccess(res)) {
+							// console.log((this.$getApiData(res) || {}).Collection)
+							this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
+							this.PageIndex = (this.$getApiData(res) || {}).PageNumber
+							this.cardList = this.cardList.concat((this.$getApiData(res) || {}).Collection)
 							this.cardList.forEach(item => {
 								//设置按钮颜色
 								let btnList = [];
@@ -826,7 +826,7 @@
 							this.checkHeightAuto()
 						} else {
 							doc.type = 'error';
-							doc.message = doc.$errorMsg(res.data)
+							doc.message = doc.$errorMsg(doc.$getApiBody(res))
 							doc.$refs.popup.open()
 						}
 					})
@@ -906,14 +906,14 @@
 				      doc.$http
 				        .get(url)
 				        .then(res => {
-				          if (res.data.status == 200) {
+				          if (this.$isApiSuccess(res)) {
 				            doc.type = "success";
 				            doc.message = content + doc.$t("Notice.Success");
 				            doc.$refs.popup.open();
 				            doc.refreshState(item.WorkOrderId)
 				          } else {
 				            doc.type = 'error';
-				            doc.message = doc.$errorMsg(res.data)
+				            doc.message = doc.$errorMsg(doc.$getApiBody(res))
 				            doc.$refs.popup.open()
 				          }
 				        })
@@ -957,7 +957,7 @@
 				this.$http
 					.get(url)
 					.then(res => {
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							this.type = "success";
 							this.message = this.actionType + this.$t("Notice.Success");
 							this.$refs.popup.open();
@@ -966,7 +966,7 @@
 							// this.refreshState(this.actionItem.WorkOrderId, this.actionType)
 						} else {
 							this.type = 'error';
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})

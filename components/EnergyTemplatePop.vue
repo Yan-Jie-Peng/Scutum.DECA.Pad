@@ -232,20 +232,20 @@ export default {
             .post(url, JSON.stringify(sortFilter))
             .then(res => {
               this.loadingIn = false
-              if (res.data.status == 200) {
+              if (this.$isApiSuccess(res)) {
                 this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
                 let arr = []
                 this.choosedDataList.forEach(item => {
                   arr.push(item.EnergyCode)
                 })
                 this.choosedIDList = arr
-                let result = JSON.parse(res.data.data)
+                let result = this.$getApiData(res)
                 doc.dataListIn = doc.dataListIn.concat(result)
 
                 resolve()
               } else {
                 doc.type = 'error';
-                doc.message = doc.$errorMsg(res.data)
+                doc.message = doc.$errorMsg(doc.$getApiBody(res))
                 doc.$refs.popup.open()
               }
             })

@@ -262,8 +262,8 @@
 					this.loadData();
 				} else {
 					this.$http.get('/api/QualityMgmt/GetInspOrderbyid?id=' + id).then((res) => {
-						if (res.data && res.data.status === 200) {
-							let result = JSON.parse(res.data.data);
+						if (this.$isApiSuccess(res)) {
+							let result = this.$getApiData(res);
 							this.cardList.forEach((a) => {
 								if (a.InspOrderId == id) {
 									for (let n in result) {
@@ -316,8 +316,8 @@
 						}]
 					}
 					this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.AreaList = result
 							this.setTabWidth()
 							resolve()
@@ -344,8 +344,8 @@
 			},
 			getInspTypeList() {
 				this.$http.post('/api/QualityMgmt/GetInspTypeList').then(res => {
-					if (res.data && res.data.status === 200) {
-						let result = JSON.parse(res.data.data);
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res);
 						this.InspTypeList = result.map(a => {
 							return {
 								value: a.EnumValue,
@@ -542,7 +542,7 @@
 							doc.$http
 								.get(url)
 								.then(res => {
-									if (res.data.status == 200) {
+									if (this.$isApiSuccess(res)) {
 										doc.type = "success";
 										doc.message = content + doc.$t("Notice.Success");
 										doc.$refs.popup.open();
@@ -550,7 +550,7 @@
 										doc.refresh()
 									} else {
 										doc.type = 'error';
-										doc.message = doc.$errorMsg(res.data)
+										doc.message = doc.$errorMsg(doc.$getApiBody(res))
 										doc.$refs.popup.open()
 									}
 								})
@@ -635,14 +635,8 @@
 						uni.hideLoading();
 						if (uni.stopPullDownRefresh) uni.stopPullDownRefresh();
 
-						if (res.data && res.data.status === 200) {
-							let data = {};
-							try {
-								data = typeof res.data.data === 'string' ? JSON.parse(res.data.data || '{}') : res.data
-									.data || {};
-							} catch (e) {
-								data = {};
-							}
+						if (this.$isApiSuccess(res)) {
+							let data = this.$getApiData(res) || {};
 
 							this.TotalCount0 = data.TotalCount || 0;
 							this.PageIndex = data.PageNumber || this.PageIndex;
@@ -728,8 +722,8 @@
 						} else {
 							this.type = 'error';
 							this.message =
-								(this.$errorMsg && this.$errorMsg(res.data)) ||
-								(res.data && res.data.message) ||
+								(this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) ||
+								this.$getApiBody(res).Message ||
 								'加载失败';
 							if (this.$refs.popup) this.$refs.popup.open();
 						}

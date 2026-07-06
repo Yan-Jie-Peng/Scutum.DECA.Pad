@@ -117,7 +117,7 @@
 					})
 					.then(res => {
 						uni.hideLoading()
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							self.type = "success";
 							self.message = self.$t("Notice.ChangePwd_SaveSucess");
 							self.$refs.popup.open()
@@ -129,7 +129,7 @@
 							}, 1000)
 						} else {
 							self.type = "error";
-							self.message = self.$errorMsg(res.data)
+							self.message = self.$errorMsg(self.$getApiBody(res))
 							self.$refs.popup.open()
 						}
 					})

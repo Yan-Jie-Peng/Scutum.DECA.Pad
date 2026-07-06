@@ -257,22 +257,22 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
-              this.PageCount = JSON.parse(res.data.data).PageCount
-              this.PageIndex = JSON.parse(res.data.data).PageNumber
+            if (this.$isApiSuccess(res)) {
+              this.PageCount = (this.$getApiData(res) || {}).PageCount
+              this.PageIndex = (this.$getApiData(res) || {}).PageNumber
               this.choosedList = JSON.parse(JSON.stringify(this.choosedEquipmentList))
               let arr = []
               this.choosedEquipmentList.forEach(item => {
                 arr.push(item.EqId)
               })
               this.choosedIDList = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               doc.dataListIn = doc.dataListIn.concat(result)
 
               resolve()
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })

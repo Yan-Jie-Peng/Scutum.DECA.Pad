@@ -82,15 +82,15 @@
 					return
 				}
 				this.$http.post("/api/msg/getById?id=" + this.MsgId).then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						this.MsgTitle = result.MsgTitle
 						this.formData.replyTitle="回复："+this.MsgTitle
 						this.ReplyUserList=[{UserId:result.SenderUserId,UserName:result.SenderUserName}]
 						console.log(result)
 					} else {
 						this.type = 'error';
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -159,7 +159,7 @@
 				}
 				this.loadingSubmit = true
 				this.$http.post(url1, JSON.stringify(this.formData)).then(res => {
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						this.type = "success";
 						this.message = this.$t("Notice.Success_Save")
 						this.$refs.popup.open()
@@ -170,7 +170,7 @@
 					} else {
 						this.loadingSubmit = false
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				});

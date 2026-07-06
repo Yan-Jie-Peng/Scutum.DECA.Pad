@@ -53,14 +53,14 @@ export default {
     //获取公司
     getEnterprise() {
       this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           let OwnerLogo = result.EnterpriseLogo ? this.$getPathByServerPath(result.EnterpriseLogo) : ""
           result.OwnerLogo = OwnerLogo
           this.EnterpriseInfo = result
         } else {
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -78,13 +78,13 @@ export default {
       this.$http
         .post('/Api/FactoryModel/GetSiteList', JSON.stringify(sortFilter))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             this.siteList = result
           } else {
             uni.hideLoading()
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })

@@ -203,8 +203,8 @@ export default {
     // this.$http
     // 	.post("/api/ProcessMgmt/GetList", JSON.stringify(sortFilter))
     // 	.then(res => {
-    // 		if (res.data.status == 200) {
-    // 			let result = JSON.parse(res.data.data).Collection;
+    // 		if (this.$isApiSuccess(res)) {
+    // 			let result = (this.$getApiData(res) || {}).Collection;
     // 			let arr = []
     // 			let arrIDs = []
     // 			result.forEach(a => {
@@ -277,8 +277,8 @@ export default {
       if (this.formData.WoOutputTypeId) {
         this.$http.post("/api/WoOutputProp/GetPropTmplByTypeId?id=" + this.formData
           .WoOutputTypeId).then(res => {
-            if (res.data.status == 200) {
-              let result = JSON.parse(res.data.data)
+            if (this.$isApiSuccess(res)) {
+              let result = this.$getApiData(res)
               if (n != -1) { //新增选择的时候
                 result.forEach(item => {
                   this.$set(item, "WoOutputPropValue", "")
@@ -325,8 +325,8 @@ export default {
     getWoOutputType() {
       return new Promise(resolve => {
         this.$http.post("/api/WoOutputProp/GetTypeList").then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data)
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
             let arr = []
             result.forEach(item => {
               arr.push({
@@ -342,7 +342,7 @@ export default {
             resolve()
           } else {
             this.type = "error";
-            this.message = res.data.message
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -351,8 +351,8 @@ export default {
     getById() {
 
       this.$http.get("/api/workorderOpRcd/getbyid?id=" + this.WorkOrderOpRcdId).then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data)
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
           this.formData = result
           // this.formData.WoOutputTypeId=1/////
           this.changeWoOutputType(-1)
@@ -388,8 +388,8 @@ export default {
     },
     getWorkGroup() {
       this.$http.post("/api/WorkGroup/GetList", "{}").then(res => {
-        if (res.data.status == 200) {
-          this.WorkGroupList = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          this.WorkGroupList = (this.$getApiData(res) || {}).Collection
           let arr = []
           this.WorkGroupList.forEach(item => {
             arr.push(item.WorkGroupName)
@@ -411,8 +411,8 @@ export default {
     },
     getWorkShift() {
       this.$http.post("/api/MasterData/GetWorkshiftList", "{}").then(res => {
-        if (res.data.status == 200) {
-          this.WorkShiftList = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          this.WorkShiftList = (this.$getApiData(res) || {}).Collection
           this.WorkShiftRange = this.WorkShiftList.map(function (item) {
             return {
               text: item.WorkShiftName,
@@ -565,7 +565,7 @@ export default {
       this.canEdit = false
       let url = this.WorkOrderOpRcdId ? "/api/workorderOpRcd/Update" : "/api/workorderOpRcd/Create"
       this.$http.post(url, JSON.stringify(this.formData)).then(res => {
-        if (res.data.status == 200) {
+        if (this.$isApiSuccess(res)) {
           this.canEdit = true
           this.type = 'success';
           this.message = this.$t("Notice.Success_Save");

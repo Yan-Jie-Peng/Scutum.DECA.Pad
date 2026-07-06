@@ -167,11 +167,11 @@ export default {
   methods: {
     getWorkOrderType() {
       this.$http.post("/api/OrderMgmt/GetWorkOrderTypeList", JSON.stringify({})).then(res => {
-        if (res.data.status == 200) {
-          this.WorkOrderType = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          this.WorkOrderType = (this.$getApiData(res) || {}).Collection
         } else {
           this.type = 'error';
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })
@@ -217,8 +217,8 @@ export default {
             Operator: "Equals"
           }]
         })).then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             resolve(result)
           } else {
             reject()
@@ -242,10 +242,10 @@ export default {
       var url = "/api/SystemMgmt/GetOrderNo?orderType=1020";
       return new Promise((resolve, reject) => {
         this.$http.get(url).then(res => {
-          if (res.data.status == 200) {
-            resolve(JSON.parse(res.data.data))
+          if (this.$isApiSuccess(res)) {
+            resolve(this.$getApiData(res))
           } else {
-            reject(this.$errorMsg(res.data))
+            reject(this.$errorMsg(this.$getApiBody(res)))
           }
         })
       })
@@ -272,7 +272,7 @@ export default {
             this.formData.OpDateTime = this.$moment().format("YYYY-MM-DD HH:mm:ss")
             this.formData.Memo = ""
             this.$http.post("/api/OrderMgmt/CreateSimpleWorkOrderForApp", JSON.stringify(this.formData)).then(res => {
-              if (res.data.status == 200) {
+              if (this.$isApiSuccess(res)) {
                 this.type = 'success';
                 this.message = "保存成功";
                 this.$refs.popup.open();
@@ -282,7 +282,7 @@ export default {
                 }, 200)
               } else {
                 this.type = 'error';
-                this.message = this.$errorMsg(res.data)
+                this.message = this.$errorMsg(this.$getApiBody(res))
                 this.$refs.popup.open()
               }
             })

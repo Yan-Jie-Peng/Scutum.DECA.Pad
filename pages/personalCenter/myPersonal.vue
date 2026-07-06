@@ -186,8 +186,8 @@
 					.then(res => {
 						this.successCompany = true
 						this.hiddenLoad()
-						if (res.data.status == 200) {
-							var result = JSON.parse(res.data.data);
+						if (this.$isApiSuccess(res)) {
+							var result = this.$getApiData(res);
 							if (result.length > 0) {
 								this.OwnerName = result[0].OwnerName;
 								this.OriginalImage = result[0].OperationImageContent
@@ -195,7 +195,7 @@
 						} else {
 							this.type = "error";
 							var _selft = this;
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 							_selft.$refs.popup.open()
 						}
 					})
@@ -244,7 +244,7 @@
 									})
 									.then(res1 => {
 										uni.hideLoading()
-										if (res1.data.status == 200) {
+										if (self.$isApiSuccess(res1)) {
 											uni.showToast({
 												title: "注销成功！",
 												icon: "none",
@@ -258,7 +258,7 @@
 											}, 1000)
 										} else {
 											self.type = "error";
-						self.message = self.$errorMsg(res.data)
+						self.message = self.$errorMsg(self.$getApiBody(res1))
 											self.$refs.popup.open()
 										}
 									})

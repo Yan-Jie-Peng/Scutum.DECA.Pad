@@ -249,22 +249,22 @@ export default {
             .post(url, JSON.stringify(sortFilter))
             .then(res => {
               this.loadingIn = false
-              if (res.data.status == 200) {
-                this.PageCount = JSON.parse(res.data.data).PageCount
-                this.PageIndex = JSON.parse(res.data.data).PageNumber
+              if (this.$isApiSuccess(res)) {
+                this.PageCount = (this.$getApiData(res) || {}).PageCount
+                this.PageIndex = (this.$getApiData(res) || {}).PageNumber
                 this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
                 let arr = []
                 this.choosedDataList.forEach(item => {
                   arr.push(item.MfgOrderId)
                 })
                 this.choosedIDList = arr
-                let result = JSON.parse(res.data.data).Collection
+                let result = (this.$getApiData(res) || {}).Collection
                 doc.InventoryListIn = doc.InventoryListIn.concat(result)
 
                 resolve()
               } else {
                 doc.type = 'error';
-                doc.message = doc.$errorMsg(res.data)
+                doc.message = doc.$errorMsg(doc.$getApiBody(res))
                 doc.$refs.popup.open()
               }
             })
@@ -278,8 +278,8 @@ export default {
       doc.$http
         .post('/api/MasterData/getUnitList', JSON.stringify({}))
         .then(res => {
-          if (res.data.status == 200) {
-            doc.UnitList = JSON.parse(res.data.data).Collection;
+          if (this.$isApiSuccess(res)) {
+            doc.UnitList = (this.$getApiData(res) || {}).Collection;
             doc.UnitRange = [];
             doc.UnitList.forEach(function (item) {
               doc.UnitRange.push(item.UnitName)
@@ -290,7 +290,7 @@ export default {
             }
           } else {
             doc.type = 'error';
-            doc.message = doc.$errorMsg(res.data)
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
             doc.$refs.popup.open()
           }
         })

@@ -297,22 +297,22 @@ export default {
           .post(url, JSON.stringify(sortFilter))
           .then(res => {
             this.loadingIn = false
-            if (res.data.status == 200) {
-              this.PageCount = JSON.parse(res.data.data).PageCount
-              this.PageIndex = JSON.parse(res.data.data).PageNumber
+            if (this.$isApiSuccess(res)) {
+              this.PageCount = (this.$getApiData(res) || {}).PageCount
+              this.PageIndex = (this.$getApiData(res) || {}).PageNumber
               this.choosedList = JSON.parse(JSON.stringify(this.choosedDataList))
               let arr = []
               this.choosedDataList.forEach(item => {
                 arr.push(item.EqClassId)
               })
               this.choosedIDList = arr
-              let result = JSON.parse(res.data.data).Collection
+              let result = (this.$getApiData(res) || {}).Collection
               doc.dataListIn = doc.dataListIn.concat(result)
 
               resolve()
             } else {
               doc.type = 'error';
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -403,13 +403,13 @@ export default {
     handleDelete() {
       if (this.actionType == "EquipmentClass") {
         this.$http.get("/api/MaintMgmt/deleteEqClassById?id=" + this.actionItem.EqClassId).then(res => {
-          if (res.data.status == 200) {
+          if (this.$isApiSuccess(res)) {
             this.getEquipmentClass()
             this.searchRole()
             this.doDelete(this.actionItem.EqClassId)
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })
@@ -446,13 +446,13 @@ export default {
         doc.$http.post(url, JSON.stringify(doc
           .formDataPopRight)).then(res => {
             this.loadingSubmit = false
-            if (res.data.status == 200) {
+            if (this.$isApiSuccess(res)) {
               this.backTo()
               this.getEquipmentClass()
               this.searchRole()
             } else {
               doc.type = "error";
-              doc.message = doc.$errorMsg(res.data)
+              doc.message = doc.$errorMsg(doc.$getApiBody(res))
               doc.$refs.popup.open()
             }
           })
@@ -461,8 +461,8 @@ export default {
     },
     getEquipmentClass(type) {
       this.$http.post("/api/MaintMgmt/getEqClassList", "{}").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data).Collection
+        if (this.$isApiSuccess(res)) {
+          let result = (this.$getApiData(res) || {}).Collection
           this.EquipmentClassList = result
           this.setScrollHeightPopRight()
 
@@ -470,7 +470,7 @@ export default {
           this.loadingData = false
           uni.hideLoading()
           this.type = "error";
-          this.message = this.$errorMsg(res.data)
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })

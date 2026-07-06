@@ -41,13 +41,13 @@ export default {
       this.$http
         .post('/Api/FactoryModel/GetSiteList', JSON.stringify(sortFilter))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             this.siteList = result
           } else {
             uni.hideLoading()
             this.type = "error";
-            this.message = res.data.message
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })

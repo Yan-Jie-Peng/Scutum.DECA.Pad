@@ -305,7 +305,7 @@ export default {
       this.loadingSubmit = true
       this.$http.post("/api/Server/SaveNetWorkInfo", JSON.stringify(obj)).then(res => {
         uni.hideLoading()
-        if (res.data.status == 200) {
+        if (this.$isApiSuccess(res)) {
           let ConfigHttpIP = "http://" + IPAddress + ":" + this.$store.state.defaultPort
           uni.setStorageSync("ConfigHttpIP", ConfigHttpIP);
           uni.setStorageSync("ConfigWebsocketIP", ConfigHttpIP);
@@ -327,7 +327,7 @@ export default {
         } else {
           this.loadingSubmit = false
           this.type = "error";
-          this.message = res.data.message
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       }).catch(e => {
@@ -380,8 +380,8 @@ export default {
     },
     getNetWorkInfo() {
       this.$http.post("/api/Server/GetNetWorkInfo").then(res => {
-        if (res.data.status == 200) {
-          let result = JSON.parse(res.data.data) != null ? JSON.parse(res.data.data) : {}
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res) != null ? this.$getApiData(res) : {}
           this.formData = result
           if (result.IPAddress) { //IP地址
             let IPAddressList = result.IPAddress.split(".")
@@ -430,7 +430,7 @@ export default {
           }
         } else {
           this.type = "error";
-          this.message = res.data.message
+          this.message = this.$errorMsg(this.$getApiBody(res))
           this.$refs.popup.open()
         }
       })

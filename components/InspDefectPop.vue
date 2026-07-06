@@ -139,13 +139,8 @@ export default {
       }
       this.$http.post('/api/QualityMgmt/GetInspDefectList', JSON.stringify(sortFilter)).then(res => {
         this.loadingIn = false;
-        if (res.data && res.data.status === 200) {
-          let data = res.data.data;
-          try {
-            data = typeof data === 'string' ? JSON.parse(data) : data;
-          } catch (e) {
-            data = {};
-          }
+        if (this.$isApiSuccess(res)) {
+          let data = this.$getApiData(res) || {};
           this.PageCount = data.PageCount || 1;
           this.PageIndex = data.PageNumber || this.PageIndex;
           const collection = data.Collection || [];
@@ -153,7 +148,7 @@ export default {
           else this.InventoryListIn = this.InventoryListIn.concat(collection);
         } else {
           this.type = 'error';
-          this.message = (this.$errorMsg && this.$errorMsg(res.data)) || '加载失败';
+          this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '加载失败';
           if (this.$refs.popup) this.$refs.popup.open();
         }
       }).catch(() => {

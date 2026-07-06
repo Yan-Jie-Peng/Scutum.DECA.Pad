@@ -115,8 +115,8 @@
 			//获取公司
 			getEnterprise() {
 				this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						let OwnerLogo = result.EnterpriseLogo ? this.$getPathByServerPath(result.EnterpriseLogo) :
 							""
 						result.OwnerLogo = OwnerLogo
@@ -126,7 +126,7 @@
 						this.formData.SiteName = this.EnterpriseInfo.EnterpriseName
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -144,13 +144,13 @@
 				this.$http
 					.post('/Api/FactoryModel/GetSiteList', JSON.stringify(sortFilter))
 					.then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.siteList = result
 						} else {
 							uni.hideLoading()
 							this.type = "error";
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})
@@ -219,9 +219,9 @@
 				formData.Latitude=formData.Latitude?formData.Latitude:0
 				this.$http.post("/Api/FactoryModel/CreateSite", JSON.stringify(formData)).then(res => {
 					uni.hideLoading()
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						this.loadingSubmit = false
-						this.formData.SiteId = res.data.data
+						this.formData.SiteId = this.$getApiData(res)
 						uni.$emit("refreshSite")
 						uni.redirectTo({
 							url: "/pages/index/enterprise3"
@@ -230,7 +230,7 @@
 					} else {
 						this.loadingSubmit = false
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -244,13 +244,13 @@
 				}
 				this.$http.post("/api/FactoryModel/CreateArea", JSON.stringify(obj)).then(res => {
 					uni.hideLoading()
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						uni.redirectTo({
 							url: "/pages/index/enterprise3"
 						})
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})

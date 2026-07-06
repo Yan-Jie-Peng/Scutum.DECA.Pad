@@ -4,11 +4,29 @@ import moment from '@/common/js/moment.js'
 import store from 'store'
 //获取系统字典接口数据
 
+// 统一取业务响应体（$http 返回 res，uni.request 返回 e0）
+export function getApiBody(res) {
+	return res && res.data != null ? res.data : res
+}
+
+export function isApiSuccess(res) {
+	const body = getApiBody(res)
+	return body && body.Status == 200
+}
+
+export function getApiData(res) {
+	const body = getApiBody(res)
+	if (!body) return null
+	const data = body.Data
+	if (data == null || data === 'null') return null
+	return data
+}
+
 export function getDictionary(url, returnType) { //returnType=1 ,返回原本的格式；returnType=2，返回value和text的格式，下拉框用；
 	return new Promise((resolve, reject) => {
 		Vue.prototype.$http.post(url).then(res => {
-			if (res.data.status == 200) {
-				let result = JSON.parse(res.data.data)
+			if (Vue.prototype.$isApiSuccess(res)) {
+				let result = Vue.prototype.$getApiData(res)
 				if (returnType == 1) {
 					resolve(result)
 				} else if (returnType == 2) {
@@ -22,10 +40,7 @@ export function getDictionary(url, returnType) { //returnType=1 ,返回原本的
 					resolve(arr)
 				}
 			} else {
-				reject(res.data)
-				// this.type = "error";
-				// this.message = this.$errorMsg(res.data)
-				// this.$refs.popup.open()
+				reject(Vue.prototype.$getApiBody(res))
 			}
 		})
 	})
@@ -43,11 +58,13 @@ export function hasBtn(data) {
 	}
 }
 //接口返回message
-export function errorMsg(data) { //传入的data是接口返回的data
-	let message = data
-	let str1 =message.exMsg&&message.exMsg.split('.')[1]&& this.$t('Service')[message.exMsg.split('.')[1]];
-	let str2 =message.exInnerMsg&&message.exInnerMsg.split('.')[1]&& this.$t('Service')[message.exInnerMsg.split('.')[1]];
-	return str1 || str2 || message.exMsg || message.exInnerMsg|| message
+export function errorMsg(data) {
+	const body = getApiBody(data)
+	const exMsg = body.ExMsg
+	const exInnerMsg = body.ExInnerMsg
+	const str1 = exMsg && exMsg.indexOf('.') > -1 ? this.$t('Service')[exMsg.split('.')[1]] : null
+	const str2 = exInnerMsg && exInnerMsg.indexOf('.') > -1 ? this.$t('Service')[exInnerMsg.split('.')[1]] : null
+	return str1 || str2 || exMsg || exInnerMsg || body.Message || data
 }
 
 //获取文件路径(传入接口返回的文件Attachment)

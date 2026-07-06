@@ -105,12 +105,12 @@
 				})
 				this.$http.post("/api/msg/getById?id=" + this.MsgId).then(res => {
 					uni.hideLoading()
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						this.formData = result
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -147,14 +147,14 @@
 				this.loadingSubmit = true
 				this.$http.post("/api/msg/forward?msgId=" + this.MsgId + "&currentUserId=" + uni.getStorageSync("UserId"), JSON.stringify(arr)).then(res => {
 					this.loadingSubmit = false
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						doc.type = "success";
 						doc.message ="转发成功"
 						doc.$refs.popup.open()
 						this.showValue0 = false
 					} else {
 						doc.type = "error";
-						doc.message = this.$errorMsg(res.data)
+						doc.message = this.$errorMsg(this.$getApiBody(res))
 						doc.$refs.popup.open()
 					}
 				})

@@ -195,11 +195,11 @@ export default {
       // 	url = "/api/Alarming/deleteAlarmById?id=" + this.actionItem.AlarmSourceId
       // }
       // this.$http.get(url).then(res => {
-      // 	if (res.data.status == 200) {
+      // 	if (this.$isApiSuccess(res)) {
       // 		this.getData()
       // 	} else {
       // 		this.type = "error";
-      // 		this.message = this.$errorMsg(res.data)
+      // 		this.message = this.$errorMsg(this.$getApiBody(res))
       // 		this.$refs.popup.open()
       // 	}
       // })
@@ -304,15 +304,15 @@ export default {
         .then(res => {
           uni.hideLoading()
           this.loadingData = false
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
-            this.TotalCount0 = JSON.parse(res.data.data).TotalCount
-            this.PageIndex0 = JSON.parse(res.data.data).PageNumber
-            this.DataList = this.DataList.concat(JSON.parse(res.data.data).Collection)
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
+            this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
+            this.PageIndex0 = (this.$getApiData(res) || {}).PageNumber
+            this.DataList = this.DataList.concat((this.$getApiData(res) || {}).Collection)
             this.checkHeightAuto()
           } else {
             this.type = "error";
-            this.message = this.$errorMsg(res.data)
+            this.message = this.$errorMsg(this.$getApiBody(res))
             this.$refs.popup.open()
           }
         })

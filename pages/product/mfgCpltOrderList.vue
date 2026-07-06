@@ -224,8 +224,8 @@ export default {
         this.getAllList()
       } else { //编辑以后刷新列表
         this.$http.get("/api/OrderMgmt/GetWorkCpltOrderById?id=" + id).then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data)
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
             let index_;
             this.cardList.forEach((a, index) => {
               if (a.WorkCpltOrderId == id) {
@@ -338,8 +338,8 @@ export default {
       this.$http
         .post('/api/OrderMgmt/GetWorkCpltOrderList', JSON.stringify(sortFilter))
         .then(res => {
-          if (res.data.status == 200) {
-            let result = JSON.parse(res.data.data).Collection
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
             let Create = result.filter(a => {
               return a.WorkCpltOrderStatus == 100
             })
@@ -432,10 +432,10 @@ export default {
           this.showCardList = true
           uni.hideLoading();
           uni.stopPullDownRefresh();
-          if (res.data.status == 200) {
-            this.TotalCount0 = JSON.parse(res.data.data).TotalCount
-            this.PageIndex = JSON.parse(res.data.data).PageNumber
-            this.cardList = this.cardList.concat(JSON.parse(res.data.data).Collection)
+          if (this.$isApiSuccess(res)) {
+            this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
+            this.PageIndex = (this.$getApiData(res) || {}).PageNumber
+            this.cardList = this.cardList.concat((this.$getApiData(res) || {}).Collection)
             this.cardList.forEach(item => {
               //设置按钮颜色
               let btnList = [];
@@ -481,7 +481,7 @@ export default {
             this.checkHeightAuto()
           } else {
             doc.type = 'error';
-            doc.message = doc.$errorMsg(res.data)
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
             doc.$refs.popup.open()
           }
         })
@@ -545,7 +545,7 @@ export default {
               doc.$http
                 .get(url)
                 .then(res => {
-                  if (res.data.status == 200) {
+                  if (this.$isApiSuccess(res)) {
                     doc.type = "success";
                     doc.message = doc.$t("Message.Operator_Delete") + doc.$t(
                       "Notice.Success");
@@ -562,7 +562,7 @@ export default {
                     doc.checkHeightAuto()
                   } else {
                     doc.type = 'error';
-                    doc.message = doc.$errorMsg(res.data)
+                    doc.message = doc.$errorMsg(doc.$getApiBody(res))
                     doc.$refs.popup.open()
                   }
                 })
@@ -583,14 +583,14 @@ export default {
               doc.$http
                 .get(url)
                 .then(res => {
-                  if (res.data.status == 200) {
+                  if (this.$isApiSuccess(res)) {
                     doc.type = "success";
                     doc.message = "审核" + doc.$t("Notice.Success");
                     doc.$refs.popup.open();
                     doc.refresh()
                   } else {
                     doc.type = 'error';
-                    doc.message = doc.$errorMsg(res.data)
+                    doc.message = doc.$errorMsg(doc.$getApiBody(res))
                     doc.$refs.popup.open()
                   }
                 })
@@ -611,14 +611,14 @@ export default {
               doc.$http
                 .get(url)
                 .then(res => {
-                  if (res.data.status == 200) {
+                  if (this.$isApiSuccess(res)) {
                     doc.type = "success";
                     doc.message = "撤审" + doc.$t("Notice.Success");
                     doc.$refs.popup.open();
                     doc.refresh()
                   } else {
                     doc.type = 'error';
-                    doc.message = doc.$errorMsg(res.data)
+                    doc.message = doc.$errorMsg(doc.$getApiBody(res))
                     doc.$refs.popup.open()
                   }
                 })

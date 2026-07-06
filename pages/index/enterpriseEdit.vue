@@ -198,7 +198,7 @@
 					let url;
 					url = '/Api/FactoryModel/UpdateSite'
 					doc.$http.post(url, JSON.stringify(formDataRight)).then(res => {
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							this.getSite()
 							if(this.formDataRight.SiteId== uni.getStorageSync("defaultSiteId")){
 								uni.$emit("refreshCurrentSite")
@@ -206,7 +206,7 @@
 							this.backTo()
 						} else {
 							doc.type = "error";
-							doc.message = doc.$errorMsg(res.data)
+							doc.message = doc.$errorMsg(doc.$getApiBody(res))
 							doc.$refs.popup.open()
 						}
 					})
@@ -224,11 +224,11 @@
 			},
 			handleDelete() {
 				this.$http.get("/Api/FactoryModel/DeleteSiteById?id=" + this.actionItem.SiteId).then(res => {
-					if (res.data.status == 200) {
+					if (this.$isApiSuccess(res)) {
 						this.getSite()
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -247,15 +247,15 @@
 			//获取公司
 			getEnterprise() {
 				this.$http.get("/Api/FactoryModel/GetEnterprise").then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						let OwnerLogo = result.EnterpriseLogo ? this.$getPathByServerPath(result.EnterpriseLogo) :
 							""
 						result.OwnerLogo = OwnerLogo
 						this.EnterpriseInfo = result
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -274,13 +274,13 @@
 				this.$http
 					.post('/Api/FactoryModel/GetSiteList', JSON.stringify(sortFilter))
 					.then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.siteList = result
 						} else {
 							uni.hideLoading()
 							this.type = "error";
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})

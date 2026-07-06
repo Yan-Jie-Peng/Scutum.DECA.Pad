@@ -730,20 +730,20 @@
 				if (uni.getStorageSync('defaultSiteId')) {
 					this.$http.get("/api/FactoryModel/GetSiteById?id=" + uni.getStorageSync('defaultSiteId')).then(
 						res1 => {
-							if (res1.data.status == 200) {
-								let result1 = JSON.parse(res1.data.data)
+							if (this.$isApiSuccess(res1)) {
+								let result1 = this.$getApiData(res1)
 								let latitude = result1.Latitude
 								let longitude = result1.Longitude
 								if (latitude && longitude) {
 									this.showWeather = true
 									this.$http.get('/api/SystemMgmt/GetWeather?latitude=' + latitude + '&longitude=' +
 										longitude).then(res => {
-										if (res.data.status == 200) {
-											let result = JSON.parse(res.data.data)
+										if (this.$isApiSuccess(res)) {
+											let result = this.$getApiData(res)
 											this.Weather = result
 										} else {
 											this.type = "error";
-											this.message = this.$errorMsg(res.data)
+											this.message = this.$errorMsg(this.$getApiBody(res))
 											this.$refs.popup.open()
 										}
 									})
@@ -753,7 +753,7 @@
 								this.setScrollHeightPopRight()
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res1.data)
+								this.message = this.$errorMsg(this.$getApiBody(res1))
 								this.$refs.popup.open()
 							}
 						})
@@ -890,8 +890,8 @@
 					sortFilter.FilterConditions = filters;
 					this.$http.post('/Api/WorkUnit/GetMachineList', JSON.stringify(sortFilter))
 						.then(res => {
-							if (res && res.data.status == 200) {
-								let result = JSON.parse(res.data.data)
+							if (this.$isApiSuccess(res)) {
+								let result = this.$getApiData(res)
 								this.statusEquipmentList = result.Collection
 								// let Free = result.filter(a => {
 								// 	return a.EquipmentRunningStatus == '3010'
@@ -922,7 +922,7 @@
 							} else {
 								this.type = "error";
 								var _selft = this;
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								_selft.$refs.popup.open()
 							}
 						})
@@ -1052,7 +1052,7 @@
 			handleDelete() {
 				if (this.operation == "list") {
 					this.$http.get("/Api/FactoryModel/DeleteAreaById?id=" + this.actionItem.AreaId).then(res => {
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							if (this.actionItem.AreaId == this.AreaList[this.tabIndex].AreaId) { //删除的是当前点击的这一个
 								this.getArea(1)
 							} else {
@@ -1060,7 +1060,7 @@
 							}
 						} else {
 							this.type = "error";
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})
@@ -1068,11 +1068,11 @@
 				if (this.operation == "list1") {
 					this.$http.get("/api/FactoryModel/deleteWorkCenterById?id=" + this.actionItem.WorkCenterId).then(
 						res => {
-							if (res.data.status == 200) {
+							if (this.$isApiSuccess(res)) {
 								this.getWorkCenter(this.AreaItem.AreaId)
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								this.$refs.popup.open()
 							}
 						})
@@ -1110,12 +1110,12 @@
 					doc.$http.post(url, JSON.stringify(doc
 						.formData)).then(res => {
 						this.loadingSubmit = false
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							this.backTo()
 							this.getWorkCenter(this.AreaItem.AreaId)
 						} else {
 							doc.type = "error";
-							doc.message = doc.$errorMsg(res.data)
+							doc.message = doc.$errorMsg(doc.$getApiBody(res))
 							doc.$refs.popup.open()
 						}
 					})
@@ -1158,12 +1158,12 @@
 					doc.$http.post(url, JSON.stringify(doc
 						.formData)).then(res => {
 						this.loadingSubmit = false
-						if (res.data.status == 200) {
+						if (this.$isApiSuccess(res)) {
 							this.backTo()
 							this.getArea()
 						} else {
 							doc.type = "error";
-							doc.message = doc.$errorMsg(res.data)
+							doc.message = doc.$errorMsg(doc.$getApiBody(res))
 							doc.$refs.popup.open()
 						}
 					})
@@ -1185,8 +1185,8 @@
 					}
 
 					this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.AreaList = result
 							this.setScrollHeightPopRight()
 							if (this.AreaList.length > 0 && type == 1) {
@@ -1197,7 +1197,7 @@
 							resolve()
 						} else {
 							this.type = "error";
-							this.message = this.$errorMsg(res.data)
+							this.message = this.$errorMsg(this.$getApiBody(res))
 							this.$refs.popup.open()
 						}
 					})
@@ -1222,14 +1222,14 @@
 					this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1)).then(
 						res => {
 							uni.hideLoading()
-							if (res.data.status == 200) {
-								let result = JSON.parse(res.data.data).Collection
+							if (this.$isApiSuccess(res)) {
+								let result = (this.$getApiData(res) || {}).Collection
 								this.WorkCenterList = result
 								this.setScrollHeightPopRight()
 								resolve()
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								this.$refs.popup.open()
 							}
 						})
@@ -1251,8 +1251,8 @@
 				let url = "/api/EnergyMgmt/AreaEnergyConsumption?areaId=" + this.AreaList[this.tabIndex].AreaId +
 					"&startTime=" + startTime + "&endTime=" + endTime
 				this.$http.post(url).then(res => {
-					if (res.data.status == 200) {
-						let result = JSON.parse(res.data.data)
+					if (this.$isApiSuccess(res)) {
+						let result = this.$getApiData(res)
 						if (result != null && result.EnergyConsumption) {
 							this.EnergyList = result.EnergyConsumption
 						} else {
@@ -1261,7 +1261,7 @@
 						this.setEnergyTabWidth()
 					} else {
 						this.type = "error";
-						this.message = this.$errorMsg(res.data)
+						this.message = this.$errorMsg(this.$getApiBody(res))
 						this.$refs.popup.open()
 					}
 				})
@@ -1310,9 +1310,9 @@
 					this.$http.post("/Api/FactoryModel/GetWorkCenterSummaryByAreaId?areaId=" + AreaId).then(
 						res => {
 
-							if (res.data.status == 200) {
-								let result = JSON.parse(res.data.data)
-								// console.log( JSON.parse(res.data.data))
+							if (this.$isApiSuccess(res)) {
+								let result = this.$getApiData(res)
+								// console.log( this.$getApiData(res))
 								// result[0].HasAlarm=true
 								// result[1].HasFault=true
 								// result[2].HasNotification=true
@@ -1394,7 +1394,7 @@
 								resolve()
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								this.$refs.popup.open()
 							}
 						})
@@ -1450,8 +1450,8 @@
 					}
 					this.$http.post("/Api/FactoryModel/GetStorageZoneList", JSON.stringify(sortFilter1)).then(
 						res => {
-							if (res.data.status == 200) {
-								let result = JSON.parse(res.data.data).Collection
+							if (this.$isApiSuccess(res)) {
+								let result = (this.$getApiData(res) || {}).Collection
 								this.StorageZoneListHome = result
 								if (result.length > 0) {
 									this.loadStorageUnit(result[0], 0)
@@ -1475,7 +1475,7 @@
 								resolve()
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								this.$refs.popup.open()
 							}
 						})
@@ -1485,8 +1485,8 @@
 			getMoldCurrentStock(item) {
 				return new Promise(resolve => {
 					this.$http.post("/api/MoldStockRecord/getMoldCurrentStock", "{}").then(res => {
-						if (res.data.status == 200) {
-							let result = JSON.parse(res.data.data).Collection
+						if (this.$isApiSuccess(res)) {
+							let result = (this.$getApiData(res) || {}).Collection
 							this.MoldCurrentStockList = result
 							resolve()
 						}
@@ -1515,14 +1515,14 @@
 					this.$http.post("/api/FactoryModel/getStorageUnitList", JSON.stringify(sortFilter1)).then(
 						res => {
 							uni.hideLoading()
-							if (res.data.status == 200) {
-								let result = JSON.parse(res.data.data).Collection
+							if (this.$isApiSuccess(res)) {
+								let result = (this.$getApiData(res) || {}).Collection
 								this.StorageUnitList = result
 								this.$forceUpdate()
 								resolve(result)
 							} else {
 								this.type = "error";
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								this.$refs.popup.open()
 							}
 						}).catch(e => {
@@ -1629,16 +1629,16 @@
 						.then(res => {
 							uni.hideLoading()
 							this.loadingMachineList = false
-							if (res.data.status == 200) {
-								resolve(JSON.parse(res.data.data).Collection)
-								this.HomeEqList = JSON.parse(res.data.data).Collection
+							if (this.$isApiSuccess(res)) {
+								resolve((this.$getApiData(res) || {}).Collection)
+								this.HomeEqList = (this.$getApiData(res) || {}).Collection
 								this.HomeEqList.forEach(item1 => {
 									this.getProduceRate(item1)
 								})
 							} else {
 								this.type = "error";
 								var _selft = this;
-								this.message = this.$errorMsg(res.data)
+								this.message = this.$errorMsg(this.$getApiBody(res))
 								_selft.$refs.popup.open()
 							}
 						})

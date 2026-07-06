@@ -5,14 +5,14 @@
         <view class="top-tit-item-name">我的</view>
       </view>
     </view>
-    <view class="items items1" @click="aboutUs()">
+    <!-- <view class="items items1" @click="aboutUs()">
       <view class="items-title">
         {{$t('Message.Setting_AboutScutum')}}
       </view>
       <view class="items-icon">
         <i class="hp-iconfont hp-icon-jiantou"></i>
       </view>
-    </view>
+    </view> -->
    <!-- <view class="items items1" @click="check()">
       <view class="items-title">
         {{$t('Message.Setting_CheckUpdate')}}
