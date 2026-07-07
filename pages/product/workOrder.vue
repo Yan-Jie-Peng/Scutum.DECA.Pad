@@ -154,7 +154,7 @@
 
 		</scroll-view>
 		<!-- 筛选的弹出层 -->
-		<screenPopup ref="screenPopupSearch" :height="250" :screenPopupDataList.sync="screenPopupDataList"
+		<screenPopup ref="screenPopupSearch" :height="300" :screenPopupDataList.sync="screenPopupDataList"
 			@reset="reset" @confirm="confirm" @changeSelect="changeSelect"></screenPopup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>

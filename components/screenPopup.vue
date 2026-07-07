@@ -55,7 +55,7 @@
 						<view class="uni-list-cell-db" v-if="item.array">
 							<checkbox-group @change="(e)=>{checkboxChange1(e,item)}">
 								<label for="" v-for="(item1,index1) in getCheckArrayData(item.array)" :key="index1+'-'">
-									<checkbox :value="item1.value+''" :checked="item.value.indexOf(item1.value)>-1" />
+									<checkbox :value="item1.value+''" :checked="getChecked(item,item1)" />
 									<text class="check-box-pop">{{item1.text}}</text> </checkbox>
 								</label>
 							</checkbox-group>
@@ -127,6 +127,12 @@
 			this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
 		},
 		methods: {
+			getChecked(item,item1){
+				let arr=item.value.split(",")
+				if(arr.indexOf(item1.value+'')>-1){
+					return true
+				}
+			},
 			getArrayData(arr) {
 				let arr1 = []
 				arr.forEach(item => {
@@ -203,6 +209,7 @@
 		left: 0;
 		background-color: #fff;
 		box-shadow: 1px -1px 2px rgba(0, 0, 0, 0.1);
+		overflow: auto;
 	}
 
 	.uni-list-cell {
@@ -214,8 +221,9 @@
 
 	.uni-list-cell-db {
 		position: relative;
-		width: 100%;
-		height: 1.4em;
+		width:calc( 100% - 100px);
+		height: auto;
+		/* height: 1.4em; */
 		line-height: 1.4em;
 	}
 
@@ -233,7 +241,6 @@
 	uni-label {
 		font-size: 14px;
 		line-height: 24px;
-		width: 80px;
 		text-align: right;
 		display: inline-block;
 		white-space: nowrap;
