@@ -411,6 +411,10 @@ export default {
             this.message = this.$t("Notice.Success_Save");
             this.$refs.popup.open();
             uni.$emit("refreshWorkCpltOrder")
+            const workOrderId = this.formData.WorkOrderId || this.WorkOrderId
+            if (workOrderId) {
+              uni.$emit('refreshWorkOrder', workOrderId)
+            }
             setTimeout(function () {
               uni.navigateBack({
                 delta: 1

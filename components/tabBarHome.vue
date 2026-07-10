@@ -5,7 +5,7 @@
       <view :class="currentTab=='workOrder'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('workOrder',false)">
         <i class="scutumfont scutum-gongdan" v-show="currentTab=='workOrder'"></i>
         <i class="scutumfont scutum-gongdan" v-show="currentTab!='workOrder'"></i>
-        <view class='tabBar_item_text'>工单</view>
+        <view class='tabBar_item_text'>生产</view>
       </view>
       <view :class="currentTab=='quality'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('quality',false)">
         <i class="scutumfont scutum-zhijian" v-show="currentTab=='quality'"></i>
@@ -81,9 +81,9 @@ export default {
   methods: {
     //tab内部切换页面
     tabTo(path, flag) {
-      if(path=='quality'){
+      if (path == 'quality') {
         this.showQualityMenu = !this.showQualityMenu
-      }else{
+      } else {
         this.$emit("changeTab", path, flag)
       }
     },

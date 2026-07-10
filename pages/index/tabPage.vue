@@ -3,7 +3,7 @@
     <tabHeaderHome ref="tabHeaderHome" v-if="showHeader"></tabHeaderHome>
     <view class="content content-tab" :style="{'padding-left':0,'padding-top':statusBarHeight+'px'}">
       <view v-show="currentTab=='workOrder'" :style="{'padding-bottom':'65px'}">
-        <workOrder ref="workOrder" v-if="tabLists.indexOf('workOrder')>-1"></workOrder>
+        <workOrderArea ref="workOrderArea" v-if="tabLists.indexOf('workOrder')>-1"></workOrderArea>
       </view>
       <view v-show="currentTab=='quality'" :style="{'padding-bottom':'65px'}">
         <quality ref="quality" v-if="tabLists.indexOf('quality')>-1" :qualityType="qualityType"></quality>
@@ -26,7 +26,7 @@
 let timer0;
 let timer1;
 import version from "@/components/version.vue"
-import workOrder from "@/pages/product/workOrder.vue"
+import workOrderArea from "@/pages/product/workOrderArea.vue"
 import quality from "@/pages/quality/index.vue"
 // import find from "./find.vue"
 import personalCenter from "../personalCenter/mySetting.vue"
@@ -76,7 +76,7 @@ export default {
   },
   components: {
     version,
-    workOrder,
+    workOrderArea,
     quality,
     // find,
     personalCenter

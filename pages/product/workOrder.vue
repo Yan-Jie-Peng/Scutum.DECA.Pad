@@ -1,11 +1,11 @@
 <template>
 	<view class="container page-list-container">
-		<view class="top-tit-container">
+		<view class="top-tit-container" v-if="!hideAreaTab">
 			<view class="top-tit-item">
 				<view class="top-tit-item-name">工单列表</view>
 			</view>
 		</view>
-		<view class="my-tab-out" style="padding-top: 10px;">
+		<view class="my-tab-out" style="padding-top: 10px;" v-if="!hideAreaTab">
 			<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true">
 				<view class="my-tab-in" :style="{width:tabWidth+'px'}">
 					<view
@@ -50,7 +50,7 @@
 													{{item.WorkCenterName?item.WorkCenterName:'-'}}
 												</view>
 												<view class="state-item" :state="item.WorkOrderStatus">
-													{{item.WorkOrderStatus==100?"等待中":item.WorkOrderStatus==200?"待生产":item.WorkOrderStatus==210?"进行中":item.WorkOrderStatus==220?'已挂起':item.WorkOrderStatus==300?"已完成":""}}
+													{{getWorkOrderStatusText(item.WorkOrderStatus)}}
 												</view>
 											</view>
 											<view class="text-row">
@@ -162,26 +162,12 @@
 		<uni-popup ref="popupDialog" type="dialog">
 			<uni-popup-dialog :title="title" :content="content" :cancelText="$t('Notice.Modal_CancelText')"
 				:confirmText="$t('Notice.Modal_ConfirmText')" @confirm="confirmPopupDialog">
-				<view v-if="actionType!='挂起'">
-					<text>{{ content }}</text>
+				<view v-if="needMemoAction" class="action-memo-wrap">
+					<view class="action-memo-tip">{{ content }}</view>
+					<textarea v-model="actionMemo" class="action-memo-input" placeholder="请输入备注" />
 				</view>
 				<view v-else>
-					<view style="margin-bottom: 10px;">挂起工单，是否释放生产资源?</view>
-					<radio-group @change="radioChange"
-						style="display: flex;font-size: 16px;justify-content: space-around;">
-						<label class="uni-list-cell uni-list-cell-pd" style="display: flex;">
-							<view>
-								<radio value="1" :checked="'1' === currentRadio" />
-							</view>
-							<view>是</view>
-						</label>
-						<label class="uni-list-cell uni-list-cell-pd" style="display: flex;">
-							<view>
-								<radio value="0" :checked="'0' === currentRadio" />
-							</view>
-							<view>否</view>
-						</label>
-					</radio-group>
+					<text>{{ content }}</text>
 				</view>
 			</uni-popup-dialog>
 		</uni-popup>
@@ -189,791 +175,724 @@
 </template>
 
 <script>
-	import screenPopup from '../../components/screenPopup.vue';
-	import searchInput from '../../components/searchInput.vue';
-	import moment from '@/common/js/moment.js';
-	// let dataStart = moment().add(-7, "days").format("YYYY-MM-DD");
-	// let dataEnd = moment().add(1, "months").format("YYYY-MM-DD");
-	let dataStart = "";
-	let dataEnd = "";
-	import {
-		hasBtn
-	} from "@/common/js/tools.js";
-	export default {
-		data() {
-			return {
-				currentRadio: "1",
-				actionType: "",
-				actionItem: "",
-				title: "",
-				content: "",
-				trigger: false,
-				loadingData: true,
-				scrollToTop1: 0,
-				scrollHeight: 0,
-				currentItem: "100",
-				clickSwipe: false,
-				safeAreaInsets_bottom: "",
-				PageIndex: 1,
-				PageSize: 20, //一页加载20条
-				TotalCount0: 1, //总页数
-				message: "",
-				type: '',
-				cardList: [], //列表的值
-				searchData0: {
-					WorkOrderStatus: "210"
-				},
-				showCardList: false,
-				CreateNum: "",
-				CheckNum: "",
-				WarehouseList: [],
-				screenPopupDataList: [],
-				showDrawer: 0,
-				CreateNum: 0,
-				WaitingNum: 0,
-				RunningNum: 0,
-				SuspendNum: 0,
-				FinishNum: 0,
-				tabWidth: 0,
-				tabIndex: 0,
-				AreaList: [],
-				selectWorkCenterName: {},
-				screenPopupData: [{
-					key: 'WorkOrderStatus',
-					value: '210',
-					name: "工单状态",
-					type: 'checkbox',
-					array: [{
-						value:200,
-						text:"待生产"
-					},{
-						value:210,
-						text:"进行中"
-					},{
-						value:220,
-						text:"已挂起"
-					},{
-						value:300,
-						text:"已完成"
-					}],
-				}, {
-					key: 'WorkCenterName',
-					value: '',
-					name: "生产中心",
-					type: 'input',
-					// type: 'select',
-					// array: [],
-				}, {
-					key: 'ProductName',
-					value: '',
-					name: "产品名称",
-					type: 'input',
-				}, {
-					key: 'StartDateTime',
-					value: dataStart,
-					name: "工单日期开始",
-					type: 'date'
-				}, {
-					key: 'EndDateTime',
-					value: dataEnd,
-					name: "工单日期结束",
-					type: 'date'
-				}, ],
-			};
-		},
-		components: {
-			searchInput,
-			screenPopup
-		},
-		onReady() {
-			uni.setNavigationBarTitle({
-				title: "生产工单"
-			})
-		},
-		computed: {
-			i18n() {
-				return this.$t('Service')
-			}
-		},
-		onResize() {
-			this.$store.commit('resetSystemInfo'); //修改store里的系统信息（屏幕的宽高）
-			this.showCardList = false;
-			this.$nextTick(function() {
-				this.showCardList = true;
-			});
-		},
+import screenPopup from '../../components/screenPopup.vue';
+import searchInput from '../../components/searchInput.vue';
+import moment from '@/common/js/moment.js';
+// let dataStart = moment().add(-7, "days").format("YYYY-MM-DD");
+// let dataEnd = moment().add(1, "months").format("YYYY-MM-DD");
+let dataStart = "";
+let dataEnd = "";
+import {
+  hasBtn
+} from "@/common/js/tools.js";
+export default {
+  data() {
+    return {
+      currentRadio: "1",
+      actionMemo: "",
+      actionType: "",
+      actionItem: "",
+      title: "",
+      content: "",
+      trigger: false,
+      loadingData: true,
+      scrollToTop1: 0,
+      scrollHeight: 0,
+      currentItem: "100",
+      clickSwipe: false,
+      safeAreaInsets_bottom: "",
+      PageIndex: 1,
+      PageSize: 20, //一页加载20条
+      TotalCount0: 1, //总页数
+      message: "",
+      type: '',
+      cardList: [], //列表的值
+      hideAreaTab: false,
+      fixedAreaId: '',
+      fixedAreaName: '',
+      searchData0: {
+        WorkOrderStatus: "200,210,220"
+      },
+      showCardList: false,
+      CreateNum: "",
+      CheckNum: "",
+      WarehouseList: [],
+      screenPopupDataList: [],
+      showDrawer: 0,
+      CreateNum: 0,
+      WaitingNum: 0,
+      RunningNum: 0,
+      SuspendNum: 0,
+      FinishNum: 0,
+      tabWidth: 0,
+      tabIndex: 0,
+      AreaList: [],
+      selectWorkCenterName: {},
+      screenPopupData: [{
+        key: 'WorkOrderStatus',
+        value: '210',
+        name: "工单状态",
+        type: 'checkbox',
+        array: [{
+          value: 200,
+          text: "待生产"
+        }, {
+          value: 210,
+          text: "进行中"
+        }, {
+          value: 220,
+          text: "已挂起"
+          // }, {
+          //   value: 400,
+          //   text: "已关闭"
+        }],
+      }, {
+        key: 'WorkCenterName',
+        value: '',
+        name: "生产中心",
+        type: 'input',
+        // type: 'select',
+        // array: [],
+      }, {
+        key: 'ProductName',
+        value: '',
+        name: "产品名称",
+        type: 'input',
+      }, {
+        key: 'StartDateTime',
+        value: dataStart,
+        name: "工单日期开始",
+        type: 'date'
+      }, {
+        key: 'EndDateTime',
+        value: dataEnd,
+        name: "工单日期结束",
+        type: 'date'
+      },],
+    };
+  },
+  components: {
+    searchInput,
+    screenPopup
+  },
+  onReady() {
+    const title = this.fixedAreaName ? (this.fixedAreaName + ' - 工单') : '生产工单'
+    uni.setNavigationBarTitle({
+      title: title
+    })
+  },
+  onLoad(option) {
+    if (option && option.AreaId) {
+      this.fixedAreaId = option.AreaId
+    }
+    if (option && option.AreaName) {
+      this.fixedAreaName = decodeURIComponent(option.AreaName)
+    }
+    if (option && (option.hideAreaTab == '1' || option.hideAreaTab === 'true')) {
+      this.hideAreaTab = true
+    }
+    this.$nextTick(() => {
+      this.calcScrollHeight()
+    })
+  },
+  onUnload() {
+    if (this.hideAreaTab) {
+      uni.$emit('refreshWorkOrderArea')
+    }
+  },
+  computed: {
+    i18n() {
+      return this.$t('Service')
+    },
+    needMemoAction() {
+      return ['启动', '挂起', '恢复', '关闭'].indexOf(this.actionType) > -1
+    }
+  },
+  onResize() {
+    this.$store.commit('resetSystemInfo'); //修改store里的系统信息（屏幕的宽高）
+    this.showCardList = false;
+    this.$nextTick(function () {
+      this.showCardList = true;
+    });
+  },
 
-		async mounted() {
-			this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
-			uni.getSystemInfo({
-				success: (res) => {
-					let height = res.safeArea.height //- res.windowTop;
-					this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - 44 - 30-10
-				}
-			});
-			uni.onWindowResize(() => {
-			 uni.getSystemInfo({
-			 	success: (res) => {
-			 		let height = res.safeArea.height //- res.windowTop;
-			 		this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - 44 - 30-10
-			 	}
-			 });
-			});
+  async mounted() {
+    this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
+    this.calcScrollHeight()
+    uni.onWindowResize(() => {
+      this.calcScrollHeight()
+    });
 
-			await this.getArea()
-			this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
-			if (this.AreaList.length == 0) {
-				return
-			}
-			this.loadData();
-			uni.$on("refreshWorkOrder", (id) => {
-				if (!id) {
-					this.PageIndex = 1
-					this.cardList = []
-					this.loadData()
-				} else { //编辑以后刷新列表
-					this.$http.get("/api/OrderMgmt/getWorkOrderbyid?id=" + id).then(res => {
-						if (this.$isApiSuccess(res)) {
-							let result = this.$getApiData(res)
-							let index_;
-							this.cardList.forEach((a, index) => {
-								if (a.WorkOrderId == id) {
-									for (let n in a) {
-										if (result[n] || result[n] == 0) {
-											a[n] = result[n]
-										}
-									}
-								}
-							})
-							this.$forceUpdate()
-						}
-					})
-				}
-			})
-		},
-		methods: {
-			getPercent(num1, num2) {
-				let n = num2 == 0 ? 0 : (num1 / num2) * 100
-				return n
-			},
-			getEqImg(item) {
-				// if (item.EqImage) {
-				//   return this.$getPathByServerPath(item.EqImage)
-				// }
-				return this.$getPathByServerPath("/Upload/Attachment/2026-04-08/1134627.png")
-			},
-			clickTab(item, index) {
-				this.getWorkCenterList(item)
-				this.$set(this.searchData0, 'WorkCenterName', '')
-				this.scrollToTop1 = this.scrollToTop1 ? 0 : 1
-				this.tabIndex = index
-				this.PageIndex = 1
-				this.cardList = [];
-				this.loadData()
-			},
-			radioChange(evt) {
-				this.currentRadio = evt.detail.value
-			},
-			getArea() {
-				return new Promise(resolve => {
-					let sortFilter = {
-						FilterConditions: [{
-							FieldName: 'SiteId',
-							FieldValues: [uni.getStorageSync('defaultSiteId')],
-							Operator: 'equals'
-						}]
-					}
-					this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
-						if (this.$isApiSuccess(res)) {
-							let result = (this.$getApiData(res) || {}).Collection
-							this.AreaList = result
-							if (this.AreaList.length > 0) {
-								this.getWorkCenterList(this.AreaList[0])
-							}
-							this.setTabWidth()
-							resolve()
-						}
-					})
-				})
-			},
-			getWorkCenterList(item) {
-				return
-				let sortFilter1 = {
-					FilterConditions: [{
-						FieldName: 'AreaId',
-						FieldValues: [item.AreaId],
-						Operator: 'equals'
-					}]
-				}
-				this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
-					.then(res => {
-						if (this.$isApiSuccess(res)) {
-							let result = (this.$getApiData(res) || {}).Collection
-							// this.screenPopupData[1].array = result.map(a => {
-							// 	return a.WorkCenterName
-							// })
-							// this.screenPopupDataList[1].array = result.map(a => {
-							// 	return a.WorkCenterName
-							// })
-						}
-					})
-			},
-			setTabWidth() {
-				this.$nextTick(async function() { //tabWidth
-					let w = 0
-					const query = uni.createSelectorQuery();
-					// 选择所有具有指定类名的元素
-					await query.selectAll('.my-tab-item-area').boundingClientRect(function(rects) {
-						// 回调函数中，rects是一个数组，包含了所有匹配元素的布局信息
-						rects.forEach(a => {
-							w = w + a.width
-						})
-					}).exec();
-					this.tabWidth = w
-				})
-			},
-			changeSelect(value) {
-				//  if (value.name == "区域") {
-				//    let sortFilter1 = {
-				//      FilterConditions: [{
-				//        FieldName: 'AreaName',
-				//        FieldValues: [value.value],
-				//        Operator: 'equals'
-				//      }]
-				//    }
-				//    this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
-				//      .then(res => {
-				//        if (this.$isApiSuccess(res)) {
-				//          let result = (this.$getApiData(res) || {}).Collection
-				// console.log(result)
-				//          this.screenPopupData[1].array = result.map(a => {
-				//            return a.WorkCenterName
-				//          })
-				//          this.screenPopupDataList[1].array = result.map(a => {
-				//            return a.WorkCenterName
-				//          })
-				//        }
-				//      })
-				//  }
-			},
-			actionSend() {
-				this.search0()
-			},
-			//筛选重置
-			reset() {
-				this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
-				this.screenPopupDataList.forEach(item => {
-					this.$set(this.searchData0, item.key, item.value);
-				});
-			},
-			//筛选确定
-			confirm() {
-				this.screenPopupDataList.forEach(item => {
-					this.$set(this.searchData0, item.key, item.value);
-				});
-				this.refresh()
-			},
-			clickState(state) {
-				this.scrollToTop1 = this.scrollToTop1 ? 0 : 1
-				this.currentItem = state
-				this.PageIndex = 1
-				this.cardList = [];
-				this.loadData()
-			},
-			hasBtn(n) {
-				return hasBtn(n)
-			},
-			search0() {
-				this.PageIndex = 1
-				this.cardList = [];
-				this.loadData();
-			},
-			clear0() {
-				this.PageIndex = 1
-				this.cardList = [];
-				this.$nextTick(() => {
-					this.loadData();
-				})
-			},
-			refresh() {
-				this.PageIndex = 1
-				this.cardList = [];
-				this.loadData();
-			},
-			//改变状态后刷新
-			refreshState(WorkOrderId, actionType) {
-				let index = this.cardList.findIndex(a => {
-					return a.WorkOrderId == WorkOrderId
-				})
-				if (index > -1) {
-					if (actionType == "删除") {
-						this.cardList.splice(index, 1)
-					} else {
-						this.cardList[index].WorkOrderStatus = actionType == "审核" ? 200 : actionType == "撤审" ? 100 :
-							actionType == "启动" ? 210 : actionType == "挂起" ? 220 : actionType == "完成" ? 300 : ""
-						this.cardList.forEach(item => {
-							//设置按钮颜色
-							let btnList = [];
-							if (item.WorkOrderStatus == '100') {
-								btnList.push({
-									text: '编辑',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Edit') ?
-											'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-									},
-								});
-								btnList.push({
-									text: '审核',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
-									},
-								});
-								btnList.push({
-									text: '删除',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Edit') ?
-											'rgba(247, 81, 74,0.5)' : '#F7514A',
-									},
-								});
-							}
-							if (item.WorkOrderStatus == '200') {
-								btnList.push({
-									text: '撤审',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-									},
-								});
-								btnList.push({
-									text: '启动',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-									},
-								});
-							}
-							if (item.WorkOrderStatus == '210') {
-								btnList.push({
-									text: '挂起',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(239, 211, 37,0.5)' : 'rgba(239, 211, 37,1)',
-									},
-								});
-								btnList.push({
-									text: '完成',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(68, 95, 237,0.5)' : 'rgba(68, 95, 237,1)',
-									},
-								});
-								btnList.push({
-									text: '关闭',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
-									},
-								});
-							}
-							if (item.WorkOrderStatus == '220') {
-								btnList.push({
-									text: '启动',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-									},
-								});
-								btnList.push({
-									text: '完成',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(68, 95, 237,0.5)' : 'rgba(68, 95, 237,1)',
-									},
-								});
-								btnList.push({
-									text: '关闭',
-									style: {
-										backgroundColor: this.DisabledBtn(
-												'WOM.ProductionCompletionOrder.Audit') ?
-											'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
-									},
-								});
-							}
-							this.$set(item, 'btnList', btnList);
-						});
-					}
-					this.checkHeightAuto()
-				}
-			},
-			getSearch() {
-				this.$refs.screenPopupSearch.show()
-			},
-			addData() {
-				uni.navigateTo({
-					url: "/pages/product/workOrderAdd"
-				})
-			},
+    this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
+    if (this.hideAreaTab && this.fixedAreaId) {
+      this.loadData();
+    } else {
+      await this.getArea()
+      if (this.AreaList.length == 0) {
+        return
+      }
+      this.loadData();
+    }
+    uni.$on("refreshWorkOrder", (id) => {
+      if (!id) {
+        this.PageIndex = 1
+        this.cardList = []
+        this.loadData()
+      } else { //编辑以后刷新列表
+        this.$http.get("/api/OrderMgmt/getWorkOrderbyid?id=" + id).then(res => {
+          if (this.$isApiSuccess(res)) {
+            let result = this.$getApiData(res)
+            let index_;
+            this.cardList.forEach((a, index) => {
+              if (a.WorkOrderId == id) {
+                for (let n in a) {
+                  if (result[n] || result[n] == 0) {
+                    a[n] = result[n]
+                  }
+                }
+              }
+            })
+            this.$forceUpdate()
+          }
+        })
+      }
+    })
+  },
+  methods: {
+    calcScrollHeight() {
+      uni.getSystemInfo({
+        success: (res) => {
+          const searchHeight = 30
+          const margin = 10
+          if (this.hideAreaTab) {
+            this.scrollHeight = res.windowHeight - searchHeight - margin
+          } else {
+            this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - searchHeight - margin
+          }
+        }
+      });
+    },
+    getActiveAreaId() {
+      if (this.hideAreaTab && this.fixedAreaId) {
+        return this.fixedAreaId
+      }
+      if (this.AreaList[this.tabIndex] && this.AreaList[this.tabIndex].AreaId) {
+        return this.AreaList[this.tabIndex].AreaId
+      }
+      return ''
+    },
+    getPercent(num1, num2) {
+      let n = num2 == 0 ? 0 : (num1 / num2) * 100
+      return n
+    },
+    getEqImg(item) {
+      // if (item.EqImage) {
+      //   return this.$getPathByServerPath(item.EqImage)
+      // }
+      return this.$getPathByServerPath("/Upload/Attachment/2026-04-08/1134627.png")
+    },
+    clickTab(item, index) {
+      this.getWorkCenterList(item)
+      this.$set(this.searchData0, 'WorkCenterName', '')
+      this.scrollToTop1 = this.scrollToTop1 ? 0 : 1
+      this.tabIndex = index
+      this.PageIndex = 1
+      this.cardList = [];
+      this.loadData()
+    },
+    radioChange(evt) {
+      this.currentRadio = evt.detail.value
+    },
+    getArea() {
+      return new Promise(resolve => {
+        let sortFilter = {
+          FilterConditions: [{
+            FieldName: 'SiteId',
+            FieldValues: [uni.getStorageSync('defaultSiteId')],
+            Operator: 'equals'
+          }]
+        }
+        this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
+            this.AreaList = result
+            if (this.AreaList.length > 0) {
+              this.getWorkCenterList(this.AreaList[0])
+            }
+            this.setTabWidth()
+            resolve()
+          }
+        })
+      })
+    },
+    getWorkCenterList(item) {
+      return
+      let sortFilter1 = {
+        FilterConditions: [{
+          FieldName: 'AreaId',
+          FieldValues: [item.AreaId],
+          Operator: 'equals'
+        }]
+      }
+      this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
+        .then(res => {
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
+            // this.screenPopupData[1].array = result.map(a => {
+            // 	return a.WorkCenterName
+            // })
+            // this.screenPopupDataList[1].array = result.map(a => {
+            // 	return a.WorkCenterName
+            // })
+          }
+        })
+    },
+    setTabWidth() {
+      this.$nextTick(async function () { //tabWidth
+        let w = 0
+        const query = uni.createSelectorQuery();
+        // 选择所有具有指定类名的元素
+        await query.selectAll('.my-tab-item-area').boundingClientRect(function (rects) {
+          // 回调函数中，rects是一个数组，包含了所有匹配元素的布局信息
+          rects.forEach(a => {
+            w = w + a.width
+          })
+        }).exec();
+        this.tabWidth = w
+      })
+    },
+    changeSelect(value) {
+      //  if (value.name == "区域") {
+      //    let sortFilter1 = {
+      //      FilterConditions: [{
+      //        FieldName: 'AreaName',
+      //        FieldValues: [value.value],
+      //        Operator: 'equals'
+      //      }]
+      //    }
+      //    this.$http.post("/Api/FactoryModel/GetWorkCenterList", JSON.stringify(sortFilter1))
+      //      .then(res => {
+      //        if (this.$isApiSuccess(res)) {
+      //          let result = (this.$getApiData(res) || {}).Collection
+      // console.log(result)
+      //          this.screenPopupData[1].array = result.map(a => {
+      //            return a.WorkCenterName
+      //          })
+      //          this.screenPopupDataList[1].array = result.map(a => {
+      //            return a.WorkCenterName
+      //          })
+      //        }
+      //      })
+      //  }
+    },
+    actionSend() {
+      this.search0()
+    },
+    //筛选重置
+    reset() {
+      this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
+      this.screenPopupDataList.forEach(item => {
+        this.$set(this.searchData0, item.key, item.value);
+      });
+    },
+    //筛选确定
+    confirm() {
+      this.screenPopupDataList.forEach(item => {
+        this.$set(this.searchData0, item.key, item.value);
+      });
+      this.refresh()
+    },
+    clickState(state) {
+      this.scrollToTop1 = this.scrollToTop1 ? 0 : 1
+      this.currentItem = state
+      this.PageIndex = 1
+      this.cardList = [];
+      this.loadData()
+    },
+    hasBtn(n) {
+      return hasBtn(n)
+    },
+    search0() {
+      this.PageIndex = 1
+      this.cardList = [];
+      this.loadData();
+    },
+    clear0() {
+      this.PageIndex = 1
+      this.cardList = [];
+      this.$nextTick(() => {
+        this.loadData();
+      })
+    },
+    refresh() {
+      this.PageIndex = 1
+      this.cardList = [];
+      this.loadData();
+    },
+    getWorkOrderStatusText(status) {
+      if (status == 100) return '等待中'
+      if (status == 200) return '待生产'
+      if (status == 210) return '进行中'
+      if (status == 220) return '已挂起'
+      if (status == 400) return '已关闭'
+      return ''
+    },
+    buildWorkOrderBtnList(item) {
+      const btnList = [];
+      if (item.WorkOrderStatus == '100') {
+        btnList.push({
+          text: '编辑',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+              'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
+          },
+        });
+        btnList.push({
+          text: '审核',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Audit') ?
+              'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
+          },
+        });
+        btnList.push({
+          text: '删除',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Delete') ?
+              'rgba(247, 81, 74,0.5)' : '#F7514A',
+          },
+        });
+      }
+      if (item.WorkOrderStatus == '200') {
+        btnList.push({
+          text: '撤审',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Audit') ?
+              'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
+          },
+        });
+        if (item.WorkCenterId) {
+          btnList.push({
+            text: '启动',
+            style: {
+              backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+                'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
+            },
+          });
+        }
+      }
+      if (item.WorkOrderStatus == '210') {
+        btnList.push({
+          text: '挂起',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+              'rgba(239, 211, 37,0.5)' : 'rgba(239, 211, 37,1)',
+          },
+        });
+        btnList.push({
+          text: '关闭',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+              'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
+          },
+        });
+      }
+      if (item.WorkOrderStatus == '220') {
+        btnList.push({
+          text: '恢复',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+              'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
+          },
+        });
+        btnList.push({
+          text: '关闭',
+          style: {
+            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+              'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
+          },
+        });
+      }
+      return btnList;
+    },
+    //改变状态后刷新
+    refreshState(WorkOrderId, actionType) {
+      let index = this.cardList.findIndex(a => {
+        return a.WorkOrderId == WorkOrderId
+      })
+      if (index > -1) {
+        if (actionType == "删除") {
+          this.cardList.splice(index, 1)
+        } else {
+          this.cardList[index].WorkOrderStatus = actionType == "审核" ? 200 : actionType == "撤审" ? 100 :
+            actionType == "启动" ? 210 : actionType == "挂起" ? 220 : actionType == "恢复" ? 210 :
+              actionType == "关闭" ? 400 : ""
+          this.cardList.forEach(item => {
+            this.$set(item, 'btnList', this.buildWorkOrderBtnList(item));
+          });
+        }
+        this.checkHeightAuto()
+      }
+    },
+    getSearch() {
+      this.$refs.screenPopupSearch.show()
+    },
+    addData() {
+      uni.navigateTo({
+        url: "/pages/product/workOrderAdd"
+      })
+    },
 
-			handleScrollToLower() {
-				this.loadDataNext()
-			},
-			//滚动到底部
-			loadDataNext() {
-				let totalPage = Math.ceil(this.TotalCount0 / this.PageSize) //总页数
-				if (this.PageIndex >= totalPage) {
-					return
-				} else {
-					this.PageIndex = this.PageIndex + 1
-					this.loadData()
-				}
-			},
-			//下拉刷新
-			refresherrefresh() {
-				this.trigger = true;
-				this.refresh()
-				setTimeout(() => {
-					this.trigger = false;
-				}, 500)
-			},
-			loadData() {
-				uni.showLoading({
-					mask: true //显示透明蒙层，防止触摸穿透
-				});
-				var doc = this;
-				var sortFilter = {};
-				sortFilter.PageCondition = {
-					PageSize: this.PageSize,
-					PageIndex: this.PageIndex
-				}
-				sortFilter.SortConditions = [{
-					FieldName: 'WorkCenterName',
-					Operator: 'ASC'
-				}]
-				var filters = [];
+    handleScrollToLower() {
+      this.loadDataNext()
+    },
+    //滚动到底部
+    loadDataNext() {
+      let totalPage = Math.ceil(this.TotalCount0 / this.PageSize) //总页数
+      if (this.PageIndex >= totalPage) {
+        return
+      } else {
+        this.PageIndex = this.PageIndex + 1
+        this.loadData()
+      }
+    },
+    //下拉刷新
+    refresherrefresh() {
+      this.trigger = true;
+      this.refresh()
+      setTimeout(() => {
+        this.trigger = false;
+      }, 500)
+    },
+    loadData() {
+      uni.showLoading({
+        mask: true //显示透明蒙层，防止触摸穿透
+      });
+      var doc = this;
+      var sortFilter = {};
+      sortFilter.PageCondition = {
+        PageSize: this.PageSize,
+        PageIndex: this.PageIndex
+      }
+      sortFilter.SortConditions = [{
+        FieldName: 'PlanStartAt',
+        Operator: 'ASC'
+      }]
+      var filters = [];
 
-				if (this.searchData0.WorkCenterName) {
-					filters.push({
-						FieldName: 'WorkCenterName',
-						FieldValues: [this.searchData0.WorkCenterName],
-						Operator: 'Contains'
-					});
-				}
-				if (this.searchData0.ProductName) {
-					filters.push({
-						FieldName: 'ProductName',
-						FieldValues: [this.searchData0.ProductName],
-						Operator: 'Contains'
-					});
-				}
-				if (this.searchData0.StartDateTime) {
-					filters.push({
-						FieldName: 'WorkOrderDate',
-						FieldValues: [this.searchData0.StartDateTime],
-						Operator: 'IsGreaterThanOrEqaulTo'
-					});
-				}
+      if (this.searchData0.WorkCenterName) {
+        filters.push({
+          FieldName: 'WorkCenterName',
+          FieldValues: [this.searchData0.WorkCenterName],
+          Operator: 'Contains'
+        });
+      }
+      if (this.searchData0.ProductName) {
+        filters.push({
+          FieldName: 'ProductName',
+          FieldValues: [this.searchData0.ProductName],
+          Operator: 'Contains'
+        });
+      }
+      if (this.searchData0.StartDateTime) {
+        filters.push({
+          FieldName: 'WorkOrderDate',
+          FieldValues: [this.searchData0.StartDateTime],
+          Operator: 'IsGreaterThanOrEqaulTo'
+        });
+      }
 
-				if (this.searchData0.EndDateTime) {
-					filters.push({
-						FieldName: 'WorkOrderDate',
-						FieldValues: [moment(this.searchData0.EndDateTime).add(1, "days").format("YYYY-MM-DD")],
-						Operator: 'IsLessThan'
-					});
-				}
-				if (this.searchData0.WorkOrderStatus && this.searchData0.WorkOrderStatus !='') {
-					filters.push({
-						FieldName: 'WorkOrderStatus',
-						FieldValues:this.searchData0.WorkOrderStatus.split(","),
-						Operator: 'or'
-					});
-				} 
-				// filters.push({
-				//   FieldName: 'WorkOrderStatus',
-				//   FieldValues: [100, 200, 210, 220, 300],
-				//   Operator: 'Or'
-				// });
-				filters.push({
-					FieldName: 'AreaId',
-					FieldValues: [this.AreaList[this.tabIndex].AreaId],
-					Operator: 'Equals'
-				});
-				sortFilter.FilterConditions = filters;
-				this.$http
-					.post('/api/OrderMgmt/GetWorkOrderList', JSON.stringify(sortFilter))
-					.then(res => {
-						this.showCardList = true
-						uni.hideLoading();
-						uni.stopPullDownRefresh();
-						if (this.$isApiSuccess(res)) {
-							// console.log((this.$getApiData(res) || {}).Collection)
-							this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
-							this.PageIndex = (this.$getApiData(res) || {}).PageNumber
-							this.cardList = this.cardList.concat((this.$getApiData(res) || {}).Collection)
-							this.cardList.forEach(item => {
-								//设置按钮颜色
-								let btnList = [];
-								if (item.WorkOrderStatus == '100') {
-									btnList.push({
-										text: '编辑',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Edit') ?
-												'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-										},
-									});
-									btnList.push({
-										text: '审核',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
-										},
-									});
-									btnList.push({
-										text: '删除',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Edit') ?
-												'rgba(247, 81, 74,0.5)' : '#F7514A',
-										},
-									});
-								}
-								if (item.WorkOrderStatus == '200') {
-									btnList.push({
-										text: '撤审',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-										},
-									});
-									btnList.push({
-										text: '启动',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-										},
-									});
-								}
-								if (item.WorkOrderStatus == '210') {
-									btnList.push({
-										text: '挂起',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(239, 211, 37,0.5)' : 'rgba(239, 211, 37,1)',
-										},
-									});
-									btnList.push({
-										text: '完成',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(68, 95, 237,0.5)' : 'rgba(68, 95, 237,1)',
-										},
-									});
-									btnList.push({
-										text: '关闭',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
-										},
-									});
-								}
-								if (item.WorkOrderStatus == '220') {
-									if (item.WorkCenterName) {
-										btnList.push({
-											text: '启动',
-											style: {
-												backgroundColor: this.DisabledBtn(
-														'WOM.ProductionCompletionOrder.Audit') ?
-													'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-											},
-										});
-									}
-									btnList.push({
-										text: '完成',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(68, 95, 237,0.5)' : 'rgba(68, 95, 237,1)',
-										},
-									});
-									btnList.push({
-										text: '关闭',
-										style: {
-											backgroundColor: this.DisabledBtn(
-													'WOM.ProductionCompletionOrder.Audit') ?
-												'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
-										},
-									});
-								}
-								this.$set(item, 'btnList', btnList);
-							});
-							this.checkHeightAuto()
-						} else {
-							doc.type = 'error';
-							doc.message = doc.$errorMsg(doc.$getApiBody(res))
-							doc.$refs.popup.open()
-						}
-					})
-					.catch(err => {});
-			},
-			//用于翻页加载的列表。检验内容高度跟滚动区域的高度，判断是否要继续加载下一页
-			checkHeightAuto() {
-				let doc = this
-				this.$nextTick(function() {
-					// 获取元素高度
-					uni.createSelectorQuery().select('.data-container').boundingClientRect(function(rect) {
-						if (!rect) {
-							return
-						}
-						if (rect.height <= doc.scrollHeight) {
-							doc.handleScrollToLower()
-						}
-					}).exec();
+      if (this.searchData0.EndDateTime) {
+        filters.push({
+          FieldName: 'WorkOrderDate',
+          FieldValues: [moment(this.searchData0.EndDateTime).add(1, "days").format("YYYY-MM-DD")],
+          Operator: 'IsLessThan'
+        });
+      }
+      if (this.searchData0.WorkOrderStatus && this.searchData0.WorkOrderStatus != '') {
+        filters.push({
+          FieldName: 'WorkOrderStatus',
+          FieldValues: this.searchData0.WorkOrderStatus.split(","),
+          Operator: 'or'
+        });
+      }
+      // filters.push({
+      //   FieldName: 'WorkOrderStatus',
+      //   FieldValues: [100, 200, 210, 220, 300],
+      //   Operator: 'Or'
+      // });
+      if (!this.getActiveAreaId()) {
+        uni.hideLoading();
+        return;
+      }
+      filters.push({
+        FieldName: 'AreaId',
+        FieldValues: [this.getActiveAreaId()],
+        Operator: 'Equals'
+      });
+      sortFilter.FilterConditions = filters;
+      this.$http
+        .post('/api/OrderMgmt/GetWorkOrderList', JSON.stringify(sortFilter))
+        .then(res => {
+          this.showCardList = true
+          uni.hideLoading();
+          uni.stopPullDownRefresh();
+          if (this.$isApiSuccess(res)) {
+            // console.log((this.$getApiData(res) || {}).Collection)
+            this.TotalCount0 = (this.$getApiData(res) || {}).TotalCount
+            this.PageIndex = (this.$getApiData(res) || {}).PageNumber
+            this.cardList = this.cardList.concat((this.$getApiData(res) || {}).Collection)
+            this.cardList.forEach(item => {
+              this.$set(item, 'btnList', this.buildWorkOrderBtnList(item));
+            });
+            this.checkHeightAuto()
+          } else {
+            doc.type = 'error';
+            doc.message = doc.$errorMsg(doc.$getApiBody(res))
+            doc.$refs.popup.open()
+          }
+        })
+        .catch(err => { });
+    },
+    //用于翻页加载的列表。检验内容高度跟滚动区域的高度，判断是否要继续加载下一页
+    checkHeightAuto() {
+      let doc = this
+      this.$nextTick(function () {
+        // 获取元素高度
+        uni.createSelectorQuery().select('.data-container').boundingClientRect(function (rect) {
+          if (!rect) {
+            return
+          }
+          if (rect.height <= doc.scrollHeight) {
+            doc.handleScrollToLower()
+          }
+        }).exec();
 
-				})
-			},
-			//点击列表每一行
-			clickList(item) {
-				if (this.clickSwipe) {
-					return
-				}
-				uni.navigateTo({
-					url: '/pages/product/workOrderDetail?id=' + item.WorkOrderId
-				});
-			},
-			//点击右侧滑出的按钮
-			clickBtn(item1, item, index) {
-				this.clickSwipe = true //防止误点进入详情页
-				setTimeout(() => {
-					this.clickSwipe = false
-				}, 500)
-				//item是列表的每一项，item1是按钮的每一项
-				var doc = this;
-				if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Edit')) {
-					setTimeout(() => {
-						uni.navigateTo({
-							url: '/pages/product/workOrderAdd?id=' + item.WorkOrderId + '&type=编辑'
-						});
-					}, 100)
-					return;
-				}
-				let url;
-				let content;
-				if (item1.content.text == "删除" && !this.DisabledBtn(
-						'WOM.ProductionCompletionOrder.Audit')) {
-					content = "删除"
-				} else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "审核"
-				} else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "撤审"
-				} else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "启动"
-				} else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "挂起"
-					this.currentRadio = "1"
-				} else if (item1.content.text == "完成" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "完成"
-				} else if (item1.content.text == "关闭" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
-					content = "关闭"
-				}
-				this.$refs.popupDialog.open()
-				this.title = "提示"
-				this.content = "确定" + content + "吗？"
-				this.actionType = content
-				this.actionItem = item
-				this.actionIndex = index
-				/* uni.showModal({
-				  title: doc.$t("Notice.Modal_Title"),
-				  content: "确定" + content + "吗？",
-				  success: function(res) {
-				    if (res.confirm) {
-				      doc.$http
-				        .get(url)
-				        .then(res => {
-				          if (this.$isApiSuccess(res)) {
-				            doc.type = "success";
-				            doc.message = content + doc.$t("Notice.Success");
-				            doc.$refs.popup.open();
-				            doc.refreshState(item.WorkOrderId)
-				          } else {
-				            doc.type = 'error';
-				            doc.message = doc.$errorMsg(doc.$getApiBody(res))
-				            doc.$refs.popup.open()
-				          }
-				        })
-				        .catch(err => {});
+      })
+    },
+    //点击列表每一行
+    clickList(item) {
+      if (this.clickSwipe) {
+        return
+      }
+      uni.navigateTo({
+        url: '/pages/product/workOrderDetail?id=' + item.WorkOrderId
+      });
+    },
+    //点击右侧滑出的按钮
+    clickBtn(item1, item, index) {
+      this.clickSwipe = true //防止误点进入详情页
+      setTimeout(() => {
+        this.clickSwipe = false
+      }, 500)
+      //item是列表的每一项，item1是按钮的每一项
+      var doc = this;
+      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+        setTimeout(() => {
+          uni.navigateTo({
+            url: '/pages/product/workOrderAdd?id=' + item.WorkOrderId + '&type=编辑'
+          });
+        }, 100)
+        return;
+      }
+      if (item1.content.text == "报工" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+        uni.navigateTo({
+          url: '/pages/product/workOrderOpRcd?WorkOrderId=' + item.WorkOrderId
+        });
+        return;
+      }
+      let content;
+      if (item1.content.text == "删除" && !this.DisabledBtn('WOM.WorkOrder.Delete')) {
+        content = "删除"
+      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkOrder.Audit')) {
+        content = "审核"
+      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkOrder.Audit')) {
+        content = "撤审"
+      } else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+        content = "启动"
+      } else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+        content = "挂起"
+      } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+        content = "恢复"
+      } else if (item1.content.text == "关闭" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+        content = "关闭"
+      }
+      if (!content) {
+        return;
+      }
+      this.actionMemo = ''
+      this.$refs.popupDialog.open()
+      this.title = "提示"
+      this.content = "确定" + content + "吗？"
+      this.actionType = content
+      this.actionItem = item
+      this.actionIndex = index
+      /* uni.showModal({
+        title: doc.$t("Notice.Modal_Title"),
+        content: "确定" + content + "吗？",
+        success: function(res) {
+          if (res.confirm) {
+            doc.$http
+              .get(url)
+              .then(res => {
+                if (this.$isApiSuccess(res)) {
+                  doc.type = "success";
+                  doc.message = content + doc.$t("Notice.Success");
+                  doc.$refs.popup.open();
+                  doc.refreshState(item.WorkOrderId)
+                } else {
+                  doc.type = 'error';
+                  doc.message = doc.$errorMsg(doc.$getApiBody(res))
+                  doc.$refs.popup.open()
+                }
+              })
+              .catch(err => {});
 
-				    } else if (res.cancel) {}
-				  }
-				}); */
-			},
-			confirmPopupDialog() {
-				let url;
-				if (this.actionType == "删除") {
-					url = '/api/OrderMgmt/DeleteWorkOrderById?id=' + this.actionItem.WorkOrderId
-				} else if (this.actionType == "审核") {
-					url = '/api/OrderMgmt/CheckWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				} else if (this.actionType == "撤审") {
-					url = '/api/OrderMgmt/unCheckWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				} else if (this.actionType == "启动") {
-					url = '/api/OrderMgmt/StartWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				} else if (this.actionType == "挂起") {
-					let bool = this.currentRadio == '1' ? true : false
-					url = '/api/OrderMgmt/SuspendWorkOrder?id=' + this.actionItem.WorkOrderId + "&isRelease=" + bool +
-						"&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				} else if (this.actionType == "完成") {
-					url = '/api/OrderMgmt/cpltWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				} else if (this.actionType == "关闭") {
-					url = '/api/OrderMgmt/CloseWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + uni
-						.getStorageSync(
-							"UserId");
-				}
-				this.$http
-					.get(url)
-					.then(res => {
-						if (this.$isApiSuccess(res)) {
-							this.type = "success";
-							this.message = this.actionType + this.$t("Notice.Success");
-							this.$refs.popup.open();
-							this.refresh()
-							// this.$refs.swipeAction.closeAll()
-							// this.refreshState(this.actionItem.WorkOrderId, this.actionType)
-						} else {
-							this.type = 'error';
-							this.message = this.$errorMsg(this.$getApiBody(res))
-							this.$refs.popup.open()
-						}
-					})
-					.catch(err => {});
-			}
-		}
-	};
+          } else if (res.cancel) {}
+        }
+      }); */
+    },
+    confirmPopupDialog() {
+      let url;
+      const userId = uni.getStorageSync("UserId");
+      const memoParam = this.actionMemo ? '&memo=' + encodeURIComponent(this.actionMemo) : '';
+      if (this.actionType == "删除") {
+        url = '/api/OrderMgmt/DeleteWorkOrderById?id=' + this.actionItem.WorkOrderId
+      } else if (this.actionType == "审核") {
+        url = '/api/OrderMgmt/CheckWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId;
+      } else if (this.actionType == "撤审") {
+        url = '/api/OrderMgmt/unCheckWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId;
+      } else if (this.actionType == "启动") {
+        url = '/api/OrderMgmt/StartWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
+      } else if (this.actionType == "挂起") {
+        url = '/api/OrderMgmt/SuspendWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
+      } else if (this.actionType == "恢复") {
+        url = '/api/OrderMgmt/ResumeWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
+      } else if (this.actionType == "关闭") {
+        url = '/api/OrderMgmt/CloseWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
+      }
+      if (!url) {
+        return;
+      }
+      this.$http
+        .get(url)
+        .then(res => {
+          if (this.$isApiSuccess(res)) {
+            this.type = "success";
+            this.message = this.actionType + this.$t("Notice.Success");
+            this.$refs.popup.open();
+            this.refresh()
+            // this.$refs.swipeAction.closeAll()
+            // this.refreshState(this.actionItem.WorkOrderId, this.actionType)
+          } else {
+            this.type = 'error';
+            this.message = this.$errorMsg(this.$getApiBody(res))
+            this.$refs.popup.open()
+          }
+        })
+        .catch(err => { });
+    }
+  }
+};
 </script>
 
 <style>
@@ -982,6 +901,32 @@
 		width: 100%;
 		/* height: 100%; */
 		overflow: auto;
+	}
+
+	.action-memo-wrap {
+		width: 260px;
+		box-sizing: border-box;
+	}
+
+	.action-memo-tip {
+		margin-bottom: 12px;
+		font-size: 14px;
+		color: #6C6C6C;
+		line-height: 1.5;
+		word-break: break-all;
+	}
+
+	.action-memo-input {
+		display: block;
+		width: 100%;
+		height: 120px;
+		border: 1px solid #ddd;
+		padding: 10px;
+		box-sizing: border-box;
+		font-size: 14px;
+		line-height: 1.5;
+		border-radius: 4px;
+		background-color: #fff;
 	}
 
 	.item-line {

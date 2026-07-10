@@ -160,13 +160,6 @@ export default {
           Operator: 'equals'
         });
       }
-      if (this.InspType != null && this.InspType !== '') {
-        sortFilter.FilterConditions.push({
-          FieldName: 'InspType',
-          FieldValues: [this.InspType],
-          Operator: 'equals'
-        });
-      }
       if (this.searchRoleInputIn) {
         sortFilter.FilterConditions.push({
           FieldName: 'SipName',
@@ -174,9 +167,16 @@ export default {
           Operator: 'Contains'
         });
       }
+      if (this.InspType != null && this.InspType !== '') {
+        sortFilter.FilterConditions.push({
+          FieldName: 'InspType',
+          FieldValues: [this.InspType],
+          Operator: 'equals'
+        });
+      }
       sortFilter.FilterConditions.push({
         FieldName: 'SipStatus',
-        FieldValues: [200],
+        FieldValues: ['300'],
         Operator: 'Equals'
       });
       this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then(res => {

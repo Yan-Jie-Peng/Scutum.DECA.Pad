@@ -1,6 +1,6 @@
 <template>
 	<view class="out"
-		:style="{ paddingBottom: orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus!=100&&orderDetail.WorkOrderStatus!=300?'calc(100px + env(safe-area-inset-bottom))':'calc(env(safe-area-inset-bottom))' }">
+		:style="{ paddingBottom: showActionBar?'calc(100px + env(safe-area-inset-bottom))':'calc(env(safe-area-inset-bottom))' }">
 		<!-- <view :style="{top:barHeight+'px'}" class="top-state" :state="orderDetail.WorkOrderStatus">
 			<view>{{orderDetail.WorkOrderNo}}</view>
 		</view> -->
@@ -69,7 +69,7 @@
 					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">状态</view>
 					<view class="content-item2">
 						<view class="state-item" :state="orderDetail.WorkOrderStatus">
-							{{orderDetail.WorkOrderStatus==100?"等待中":orderDetail.WorkOrderStatus==200?"待发布":orderDetail.WorkOrderStatus==210?"进行中":orderDetail.WorkOrderStatus==220?'已挂起':orderDetail.WorkOrderStatus==300?"已完成":""}}
+							{{getWorkOrderStatusText(orderDetail.WorkOrderStatus)}}
 						</view>
 					</view>
 				</view>
@@ -129,7 +129,7 @@
           </view>
         </view> -->
 				<view class="data-out">
-					<view class="content-title">作业指导书
+					<view class="content-title">标准作业规程
 						<i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandWi"
 							@click="expandWi = false"></i>
 						<i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandWi = true"></i>
@@ -137,11 +137,11 @@
 					<view class="table-out" style="background:inherit;" v-show="expandWi">
 						<uni-swipe-action class="swipe-action-container">
 							<uni-list :border="false">
-								<uni-swipe-action-item class="item-container" v-for="item,index in OperationStepList"
+								<uni-swipe-action-item class="item-container" v-for="item,index in SopList"
 									:key="index" :threshold="0" :right-options="item.btnList">
 									<view>
 										<view style="display:flex;padding:10px;align-items: center">
-											<view style="min-width: 120px;line-height: 24px;">{{item.StepName}} </view>
+											<view style="min-width: 120px;line-height: 24px;">{{item.SopName}}{{item.SopVersion ? ' (' + item.SopVersion + ')' : ''}}</view>
 											<view
 												style="display:flex;align-items: center;line-height: 24px;flex-wrap: wrap;">
 												<view v-for="item2,index2 in item.WorkInstruction" :key="index2"
@@ -156,7 +156,7 @@
 								</uni-swipe-action-item>
 							</uni-list>
 						</uni-swipe-action>
-						<view v-show="OperationStepList.length==0" class="no-data-out">
+						<view v-show="SopList.length==0" class="no-data-out">
 							<no-data></no-data>
 						</view>
 
@@ -191,7 +191,7 @@
 
           </view>
         </view> -->
-				<view class="data-out" v-if="false"
+				<view class="data-out" 
 					v-show="orderDetail.WorkOrderStatus != 100 && orderDetail.WorkOrderStatus != 200">
 					<view class="content-title">完工汇报
 						<i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandCplt"
@@ -233,7 +233,7 @@
 												v-for="item2,index2 in item.details" :key="index2+'-'">
 												<view class="table-row">
 													<view class="table-col" style="width:25%;">
-														{{$moment(item2.WorkCpltOrderDate).format("YYYY-MM-DD")}}
+														{{$moment(item2.OpDateTime).format("YYYY-MM-DD HH:mm")}}
 													</view>
 													<view class="table-col" style="width:25%">{{item2.Qty}}</view>
 													<view class="table-col" style="width:25%">{{item2.BadQty}}</view>
@@ -297,32 +297,20 @@
 											style="display:flex;padding:10px;justify-content: space-between;align-items: center">
 											<view>{{getInspTypeName(item)}}</view>
 											<view>{{item.InspOrderNo}}</view>
-											<!-- 	100（预留状态）：创建，可以启动检验，可删除
-									200：检验，可检验，可提交，可关闭（暂用删除替代）
-									300：评审，可撤销，可评审
-									400：完成
-									500：关闭 -->
-											<view class="state-item state-item-purple" v-if="item.InspOrderStatus==200"
-												style="margin: initial;">检验 </view>
-											<view class="state-item state-item-blue" v-if="item.InspOrderStatus==300"
-												style="margin: initial;">评审 </view>
-											<view class="state-item state-item-gray"
-												v-else-if="item.InspOrderStatus==500" style="margin: initial;">关闭
-											</view>
-											<view class="state-item state-item-green" style="margin: initial;"
-												v-else-if="item.InspOrderStatus==400&&item.QualifiedQty>=item.Qty">合格
-											</view>
-											<view class="state-item state-item-red" style="margin: initial;"
-												v-else-if="item.InspOrderStatus==400&&item.QualifiedQty<item.Qty">不合格
-											</view>
+											<view class="state-item state-item-orange"
+												v-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
+												style="margin: initial;">创建</view>
+											<view class="state-item state-item-blue"
+												v-else-if="item.InspOrderStatus==200||item.InspOrderStatus=='200'"
+												style="margin: initial;">审核</view>
 											<view style="min-width: 45px;">{{item.OpUserName}}</view>
 											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD")}}</view>
 											<view class="action-items">
 												<image :src="require('@/common/images/edit.png')"
-													:class="DisabledBtn('QCM.InspOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!=100)?'action-icon action-icon-disabled':'action-icon'"
+													:class="DisabledBtn('QCM.InspOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
 													style="width: 24px;height: 24px;" @click.stop="editInspOrder(item)">
 													<image :src="require('@/common/images/delete.png')"
-														:class="DisabledBtn('QCM.InspOrder.Delete')||item.InspOrderStatus!=100?'action-icon action-icon-disabled':'action-icon'"
+														:class="DisabledBtn('QCM.InspOrder.Delete')||(item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
 														style="width: 24px;height: 24px;"
 														@click.stop="deleteInspOrder(item)">
 											</view>
@@ -343,22 +331,33 @@
 				</view>
 			</view>
 		</view>
-		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)"
-			v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus!=100&&orderDetail.WorkOrderStatus!=300">
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showActionBar">
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
-				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220&&orderDetail.WorkOrderStatus!=230||DisabledBtn('WOM.WorkOrder.Exec')||(orderDetail.WorkOrderStatus==220&&!orderDetail.WorkCenterName))?1:''"
-				@click="doAction('startup')">
-				{{$t('Message.Operator_Start')}}
+				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220||(orderDetail.WorkOrderStatus==200&&(!orderDetail.WorkCenterId||DisabledBtn('WOM.WorkOrder.Exec')))||(orderDetail.WorkOrderStatus==220&&DisabledBtn('WOM.WorkOrder.Exec')))?1:''"
+				@click="doAction(orderDetail.WorkOrderStatus==220?'resume':'startup')">
+				{{orderDetail.WorkOrderStatus==220?'恢复':$t('Message.Operator_Start')}}
 			</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
 				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrder.Exec')?1:''"
 				@click="doAction('stop')">{{$t('Message.Operator_Stop')}}</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-gray);"
-				:disabled="(orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220||DisabledBtn('WOM.WorkOrder.Exec'))?1:''"
-				@click="doAction('complete')">
-				{{$t('Message.Operator_Complete')}}
+				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220||DisabledBtn('WOM.WorkOrder.Edit'))?1:''"
+				@click="doAction('close')">
+				关闭
 			</view>
 		</view>
+		<uni-popup ref="popupDialog" type="dialog">
+			<uni-popup-dialog :title="dialogTitle" :content="dialogContent" :cancelText="$t('Notice.Modal_CancelText')"
+				:confirmText="$t('Notice.Modal_ConfirmText')" @confirm="confirmActionDialog">
+				<view v-if="needMemoAction" class="action-memo-wrap">
+					<view class="action-memo-tip">{{ dialogContent }}</view>
+					<textarea v-model="actionMemo" class="action-memo-input" placeholder="请输入备注" />
+				</view>
+				<view v-else>
+					<text>{{ dialogContent }}</text>
+				</view>
+			</uni-popup-dialog>
+		</uni-popup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
@@ -366,931 +365,934 @@
 </template>
 
 <script>
-	import * as echarts from 'echarts'
-	import moment from '@/common/js/moment.js'
-	// import alarmCard from "../alarm/alarmCard.vue"
-	export default {
-		data() {
-			return {
-				num1: 0,
-				num2: 0,
-				num3: 0,
-				clickSwipe: false,
-				showValue4: false,
-				showValue5: false,
-				choosedEquipmentList0: [],
-				choosedMoldList0: [],
-				loadingOutPut: false,
-				// noDataImg: require("@/common/images/noData.png"),
-				shows: false,
-				CompletionPercent: 0,
-				visibleGongDan: true,
-				visibleChanpin: false,
-				visibleWanGong: true,
-				WorkOrderDetail: [],
-				ProductPropDetail: [],
-				EquipmentList: [],
-				MoldList: [],
-				completeList: [],
-				InspOrderList: [],
-				sortDate: -1,
-				sortNum: 1,
-				chartbarH: 55,
-				alarmList: [],
-				processList: [],
-				orderDetail: {
-					ActualCostTime: 0,
-					PlanCostTime: 0,
-				},
-				message: "",
-				type: '',
-				workOrderId: "",
-				tabIndex: "1",
-				barHeight: 0,
-				safeAreaInsets_bottom: 0,
-				chartsAllList: [],
-				chartList: [],
-				from: "",
-				workOrderIDs: [],
-				showType: 1, //1 汇总；2 详情
-				InspTypeList: [],
-				showInspc: false,
-				expandOR: false,
-				expandCplt: false,
-				expandInsp: false,
-				expandWi: false,
-				expandTool: false,
-				OperationStepList: [],
-				// OperationRecordList: [],
-				OperationRecordList: [{
-					OpUserName: "张三",
-					OpDateTime: "2026-04-16 10:00:00",
-					WorkOrderStatus: 200
-				}, {
-					OpUserName: "李四",
-					OpDateTime: "2026-04-16 10:00:00",
-					WorkOrderStatus: 210
-				}, {
-					OpUserName: "王五",
-					OpDateTime: "2026-04-16 10:00:00",
-					WorkOrderStatus: 220
-				}, {
-					OpUserName: "赵六",
-					OpDateTime: "2026-04-16 10:00:00",
-					WorkOrderStatus: 300
-				}],
-			}
-		},
-		components: {
-			// alarmCard,
-		},
-		computed: {
-			i18n() {
-				return this.$t('Service')
-			}
-		},
-		onReady() {
-			uni.setNavigationBarTitle({
-				title: this.$t('Bar.WorkOrderDetail_Title')
-			})
-		},
-		onLoad(option) {
-			this.workOrderId = option.id
-			this.from = option.from
-			this.getDetail()
-			this.getWorkOrderCpltOrder()
-			// this.getProcess() //进度
-		},
-		mounted() {
-			this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
-			let barHeight = 0
-			// #ifdef H5
-			barHeight = this.$store.state.sysCustomBar
-			// #endif
-			this.barHeight = barHeight
-			uni.$on("refreshWorkCpltOrder", e => {
-				this.getWorkOrderCpltOrder()
-			})
-			uni.$on('refreshQualityList', e => {
-				if (this.showInspc) {
-					this.getInspOrder()
-				}
-			})
-		},
-		onUnload() {
-			uni.$off("refreshCompletion")
-			uni.$off("refreshQualityList")
-		},
-		methods: {
+import * as echarts from 'echarts'
+import moment from '@/common/js/moment.js'
+// import alarmCard from "../alarm/alarmCard.vue"
+export default {
+  data() {
+    return {
+      num1: 0,
+      num2: 0,
+      num3: 0,
+      clickSwipe: false,
+      showValue4: false,
+      showValue5: false,
+      choosedEquipmentList0: [],
+      choosedMoldList0: [],
+      loadingOutPut: false,
+      // noDataImg: require("@/common/images/noData.png"),
+      shows: false,
+      CompletionPercent: 0,
+      visibleGongDan: true,
+      visibleChanpin: false,
+      visibleWanGong: true,
+      WorkOrderDetail: [],
+      ProductPropDetail: [],
+      EquipmentList: [],
+      MoldList: [],
+      completeList: [],
+      InspOrderList: [],
+      sortDate: -1,
+      sortNum: 1,
+      chartbarH: 55,
+      alarmList: [],
+      processList: [],
+      orderDetail: {
+        ActualCostTime: 0,
+        PlanCostTime: 0,
+      },
+      message: "",
+      type: '',
+      workOrderId: "",
+      tabIndex: "1",
+      barHeight: 0,
+      safeAreaInsets_bottom: 0,
+      chartsAllList: [],
+      chartList: [],
+      from: "",
+      workOrderIDs: [],
+      showType: 1, //1 汇总；2 详情
+      InspTypeList: [],
+      showInspc: false,
+      expandOR: false,
+      expandCplt: false,
+      expandInsp: false,
+      expandWi: false,
+      expandTool: false,
+      SopList: [],
+      pendingActionType: '',
+      actionMemo: '',
+      dialogTitle: '',
+      dialogContent: '',
+      // OperationRecordList: [],
+      OperationRecordList: [{
+        OpUserName: "张三",
+        OpDateTime: "2026-04-16 10:00:00",
+        WorkOrderStatus: 200
+      }, {
+        OpUserName: "李四",
+        OpDateTime: "2026-04-16 10:00:00",
+        WorkOrderStatus: 210
+      }, {
+        OpUserName: "王五",
+        OpDateTime: "2026-04-16 10:00:00",
+        WorkOrderStatus: 220
+      }, {
+        OpUserName: "赵六",
+        OpDateTime: "2026-04-16 10:00:00",
+        WorkOrderStatus: 300
+      }],
+    }
+  },
+  components: {
+    // alarmCard,
+  },
+  computed: {
+    i18n() {
+      return this.$t('Service')
+    },
+    showActionBar() {
+      const status = this.orderDetail.WorkOrderStatus
+      return status && status != 100 && status != 400
+    },
+    needMemoAction() {
+      return ['startup', 'stop', 'resume', 'close'].indexOf(this.pendingActionType) > -1
+    }
+  },
+  onReady() {
+    uni.setNavigationBarTitle({
+      title: this.$t('Bar.WorkOrderDetail_Title')
+    })
+  },
+  onLoad(option) {
+    this.workOrderId = option.id
+    this.from = option.from
+    this.getDetail()
+    this.getWorkOrderCpltOrder()
+    // this.getProcess() //进度
+  },
+  mounted() {
+    this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom
+    let barHeight = 0
+    // #ifdef H5
+    barHeight = this.$store.state.sysCustomBar
+    // #endif
+    this.barHeight = barHeight
+    uni.$on("refreshWorkCpltOrder", e => {
+      this.getWorkOrderCpltOrder()
+      this.getDetail()
+      if (this.workOrderId) {
+        uni.$emit('refreshWorkOrder', this.workOrderId)
+      }
+    })
+    uni.$on('refreshQualityList', e => {
+      if (this.showInspc) {
+        this.getInspOrder()
+      }
+    })
+  },
+  onUnload() {
+    uni.$off("refreshCompletion")
+    uni.$off("refreshQualityList")
+  },
+  methods: {
 
-			//下拉刷新
-			onPullDownRefresh() {
-				this.getDetail()
-				this.getWorkOrderCpltOrder()
-				setTimeout(() => {
-					uni.stopPullDownRefresh();
-				}, 500)
-			},
-			showWorkInstruction(item) {
-				if (item.WiType == 1000) {
-					uni.showModal({
-						title: '内容',
-						content: item.WiContent,
-						showCancel: false
-					});
-				} else if (item.WiType == 2000) {
-					// #ifdef APP-PLUS
-					uni.downloadFile({
-						url: this.$getPathByServerPath(item.WiFilePath),
-						success: (res) => {
-							if (res.statusCode === 200) {
-								const tempFilePath = res.tempFilePath;
+    //下拉刷新
+    onPullDownRefresh() {
+      this.getDetail()
+      this.getWorkOrderCpltOrder()
+      setTimeout(() => {
+        uni.stopPullDownRefresh();
+      }, 500)
+    },
+    showWorkInstruction(item) {
+      if (item.WiType == 1000) {
+        uni.showModal({
+          title: '内容',
+          content: item.WiContent,
+          showCancel: false
+        });
+      } else if (item.WiType == 2000) {
+        // #ifdef APP-PLUS
+        uni.downloadFile({
+          url: this.$getPathByServerPath(item.WiFilePath),
+          success: (res) => {
+            if (res.statusCode === 200) {
+              const tempFilePath = res.tempFilePath;
 
-								// 打开文档
-								uni.openDocument({
-									filePath: tempFilePath,
-									fileType: 'pdf', // pdf/doc/xls/ppt等
-									success: () => {
-										console.log('打开文档成功');
-									}
-								});
-							}
-						}
-					});
-					plus.runtime.openFile(this.$getPathByServerPath(item.WiFilePath), (e) => {
-						if (e.code === 0) {
-							resolve();
-						} else {
-							reject(e);
-						}
-					});
-					// #endif
-					// #ifdef H5
-					window.open(this.$getPathByServerPath(item.WiFilePath), '_blank');
-					// #endif
-				} else {
-					// 验证 URL
-					if (!item.WiFileUrl) return;
-					// 添加协议前缀
-					if (!item.WiFileUrl.startsWith('http://') && !item.WiFileUrl.startsWith('https://')) {
-						item.WiFileUrl = 'https://' + item.WiFileUrl;
-					}
-					// 根据不同平台处理
-					// #ifdef APP-PLUS
-					plus.runtime.openURL(item.WiFileUrl, (err) => {
-						if (err) {
-							uni.showModal({
-								content: '打开链接失败，请检查链接是否正确',
-								showCancel: false
-							});
-						}
-					});
-					// #endif
-					// #ifdef H5
-					window.open(item.WiFileUrl, '_blank');
-					// #endif
-				}
+              // 打开文档
+              uni.openDocument({
+                filePath: tempFilePath,
+                fileType: 'pdf', // pdf/doc/xls/ppt等
+                success: () => {
+                  console.log('打开文档成功');
+                }
+              });
+            }
+          }
+        });
+        plus.runtime.openFile(this.$getPathByServerPath(item.WiFilePath), (e) => {
+          if (e.code === 0) {
+            resolve();
+          } else {
+            reject(e);
+          }
+        });
+        // #endif
+        // #ifdef H5
+        window.open(this.$getPathByServerPath(item.WiFilePath), '_blank');
+        // #endif
+      } else {
+        // 验证 URL
+        if (!item.WiFileUrl) return;
+        // 添加协议前缀
+        if (!item.WiFileUrl.startsWith('http://') && !item.WiFileUrl.startsWith('https://')) {
+          item.WiFileUrl = 'https://' + item.WiFileUrl;
+        }
+        // 根据不同平台处理
+        // #ifdef APP-PLUS
+        plus.runtime.openURL(item.WiFileUrl, (err) => {
+          if (err) {
+            uni.showModal({
+              content: '打开链接失败，请检查链接是否正确',
+              showCancel: false
+            });
+          }
+        });
+        // #endif
+        // #ifdef H5
+        window.open(item.WiFileUrl, '_blank');
+        // #endif
+      }
 
-			},
-			showCompleteDetail(item) {
-				if (item.showDetail) {
-					item.showDetail = false
-				} else {
-					this.$set(item, "showDetail", true)
-				}
-			},
-			toChangeShow() {
-				if (this.showType == 1) {
-					this.showType = 2
-					this.loadingOutPut = true
-					this.getWorkOrderCpltOrder()
-				} else if (this.showType == 2) {
-					this.showType = 1
-				}
-			},
-			//报产
-			getWorkOrderCpltOrder() {
-				return
-				var doc = this;
-				var sortFilter = {};
-				sortFilter.SortConditions = [{
-					FieldName: 'WorkCpltOrderDate',
-					Operator: 'DESC'
-				}]
-				var filters = [];
-				filters.push({
-					FieldName: 'WorkOrderId',
-					FieldValues: [this.workOrderId],
-					Operator: 'Equals'
-				});
-				filters.push({
-					FieldName: 'WorkCpltOrderStatus',
-					FieldValues: [200],
-					Operator: 'Equals'
-				});
+    },
+    showCompleteDetail(item) {
+      if (item.showDetail) {
+        item.showDetail = false
+      } else {
+        this.$set(item, "showDetail", true)
+      }
+    },
+    toChangeShow() {
+      if (this.showType == 1) {
+        this.showType = 2
+        this.loadingOutPut = true
+        this.getWorkOrderCpltOrder()
+      } else if (this.showType == 2) {
+        this.showType = 1
+      }
+    },
+    //报产
+    getWorkOrderCpltOrder() {
+      var doc = this;
+      var sortFilter = {};
+      sortFilter.SortConditions = [{
+        FieldName: 'WorkCpltOrderDate',
+        Operator: 'DESC'
+      }]
+      var filters = [];
+      filters.push({
+        FieldName: 'WorkOrderId',
+        FieldValues: [this.workOrderId],
+        Operator: 'Equals'
+      });
 
-				sortFilter.FilterConditions = filters;
+      sortFilter.FilterConditions = filters;
 
-				this.$http
-					.post('/api/OrderMgmt/GetWorkCpltOrderList', JSON.stringify(sortFilter))
-					.then(res => {
-						this.loadingOutPut = false
-						if (this.$isApiSuccess(res)) {
-							let result = (this.$getApiData(res) || {}).Collection
-							// console.log(result)
-							let data = this.$groupArr(result, 'WorkCenterId')
-							let num1 = 0
-							let num2 = 0
-							let num3 = 0
-							let arr = []
-							for (let n in data) {
-								let totalQty = 0
-								let totalBadQty = 0
-								let totalNum = 0
-								let details = []
-								let obj = {
-									WorkCenterName: data[n][0].WorkCenterName,
-									totalQty: 0,
-									totalBadQty: 0,
-									totalNum: 0,
-									details: []
-								}
-								data[n].forEach(item => {
-									num1 = num1 + item.Qty
-									num2 = num2 + item.BadQty
-									totalQty = totalQty + item.Qty
-									totalBadQty = totalBadQty + item.BadQty
-									totalNum = totalNum + item.Qty + item.BadQty
-									details.push({
-										WorkCpltOrderId: item.WorkCpltOrderId,
-										WorkCpltOrderStatus: item.WorkCpltOrderStatus,
-										WorkCpltOrderDate: item.WorkCpltOrderDate,
-										Qty: item.Qty,
-										BadQty: item.BadQty,
-										Num: parseFloat((item.Qty + item.BadQty).toFixed(0))
-									})
-								})
-								obj.totalQty = parseFloat(totalQty.toFixed(0))
-								obj.totalBadQty = parseFloat(totalBadQty.toFixed(0))
-								obj.totalNum = parseFloat(totalNum.toFixed(0))
-								obj.details = details
-								arr.push(obj)
-							}
-							this.completeList = arr
-							this.num1 = parseFloat(num1.toFixed(0))
-							this.num2 = parseFloat(num2.toFixed(0))
-							this.num3 = parseFloat((num1 + num2).toFixed(0))
-						} else {
-							this.type = "error";
-							var _selft = this;
-							this.message = this.$errorMsg(this.$getApiBody(res))
-							_selft.$refs.popup.open()
-						}
-					})
-					.catch(err => {});
-			},
+      this.$http
+        .post('/api/OrderMgmt/GetWorkCpltOrderList', JSON.stringify(sortFilter))
+        .then(res => {
+          this.loadingOutPut = false
+          if (this.$isApiSuccess(res)) {
+            let result = (this.$getApiData(res) || {}).Collection
+            // console.log(result)
+            let data = this.$groupArr(result, 'WorkCenterId')
+            let num1 = 0
+            let num2 = 0
+            let num3 = 0
+            let arr = []
+            for (let n in data) {
+              let totalQty = 0
+              let totalBadQty = 0
+              let totalNum = 0
+              let details = []
+              let obj = {
+                WorkCenterName: data[n][0].WorkCenterName,
+                totalQty: 0,
+                totalBadQty: 0,
+                totalNum: 0,
+                details: []
+              }
+              data[n].forEach(item => {
+                num1 = num1 + item.Qty
+                num2 = num2 + item.BadQty
+                totalQty = totalQty + item.Qty
+                totalBadQty = totalBadQty + item.BadQty
+                totalNum = totalNum + item.Qty + item.BadQty
+                details.push({
+                  WorkCpltOrderId: item.WorkCpltOrderId,
+                  WorkCpltOrderStatus: item.WorkCpltOrderStatus,
+                  WorkCpltOrderDate: item.WorkCpltOrderDate,
+                  OpDateTime: item.OpDateTime,
+                  Qty: item.Qty,
+                  BadQty: item.BadQty,
+                  Num: parseFloat((item.Qty + item.BadQty).toFixed(0))
+                })
+              })
+              obj.totalQty = parseFloat(totalQty.toFixed(0))
+              obj.totalBadQty = parseFloat(totalBadQty.toFixed(0))
+              obj.totalNum = parseFloat(totalNum.toFixed(0))
+              obj.details = details
+              arr.push(obj)
+            }
+            this.completeList = arr
+            this.num1 = parseFloat(num1.toFixed(0))
+            this.num2 = parseFloat(num2.toFixed(0))
+            this.num3 = parseFloat((num1 + num2).toFixed(0))
+          } else {
+            this.type = "error";
+            var _selft = this;
+            this.message = this.$errorMsg(this.$getApiBody(res))
+            _selft.$refs.popup.open()
+          }
+        })
+        .catch(err => { });
+    },
 
-			addWorkOrderCplt() {
-				uni.navigateTo({
-					url: "/pages/product/mfgCpltOrder?WorkOrderId=" + this.orderDetail.WorkOrderId
-				})
-			},
-			toEditWorkCpltOrder(item) {
-				uni.navigateTo({
-					url: "/pages/product/mfgCpltOrder?WorkOrderId=" + this.orderDetail.WorkOrderId + "&id=" + item
-						.WorkCpltOrderId + "&type=编辑"
-				})
-			},
-			swipeClick(e, item) {
-				this.clickBtn(item, e.content.text)
-			},
-			clickList(item) {
-				uni.navigateTo({
-					url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId +
-						"&WorkOrderOpRcdId=" +
-						item.WorkOrderOpRcdId + "&type=查看"
-				})
-			},
-			clickBtn(item, text) {
-				if (text == this.$t("Message.Operator_Edit")) {
-					uni.navigateTo({
-						url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId +
-							"&WorkOrderOpRcdId=" +
-							item.WorkOrderOpRcdId + "&type=修改"
-					})
-				} else if (text == this.$t("Message.Operator_Delete")) {
-					let doc = this
-					uni.showModal({
-						title: doc.$t("Notice.Modal_Title"),
-						content: doc.$t("Notice.Sure_Delete"),
-						success: function(res) {
-							if (res.confirm) {
-								var url = '/Api/workOrderOpRcd/DeleteById?id=' + item.WorkOrderOpRcdId;
-								doc.$http
-									.get(url)
-									.then(res => {
-										if (this.$isApiSuccess(res)) {
-											doc.type = "success";
-											doc.message = doc.$t("Message.Operator_Delete") + doc.$t(
-												"Notice.Success");
-											doc.$refs.popup.open();
-											doc.getWorkOrderCpltOrder()
+    addWorkOrderCplt() {
+      uni.navigateTo({
+        url: "/pages/product/mfgCpltOrder?WorkOrderId=" + this.orderDetail.WorkOrderId
+      })
+    },
+    toEditWorkCpltOrder(item) {
+      uni.navigateTo({
+        url: "/pages/product/mfgCpltOrder?WorkOrderId=" + this.orderDetail.WorkOrderId + "&id=" + item
+          .WorkCpltOrderId + "&type=编辑"
+      })
+    },
+    swipeClick(e, item) {
+      this.clickBtn(item, e.content.text)
+    },
+    clickList(item) {
+      uni.navigateTo({
+        url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId +
+          "&WorkOrderOpRcdId=" +
+          item.WorkOrderOpRcdId + "&type=查看"
+      })
+    },
+    clickBtn(item, text) {
+      if (text == this.$t("Message.Operator_Edit")) {
+        uni.navigateTo({
+          url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId +
+            "&WorkOrderOpRcdId=" +
+            item.WorkOrderOpRcdId + "&type=修改"
+        })
+      } else if (text == this.$t("Message.Operator_Delete")) {
+        let doc = this
+        uni.showModal({
+          title: doc.$t("Notice.Modal_Title"),
+          content: doc.$t("Notice.Sure_Delete"),
+          success: function (res) {
+            if (res.confirm) {
+              var url = '/Api/workOrderOpRcd/DeleteById?id=' + item.WorkOrderOpRcdId;
+              doc.$http
+                .get(url)
+                .then(res => {
+                  if (doc.$isApiSuccess(res)) {
+                    doc.type = "success";
+                    doc.message = doc.$t("Message.Operator_Delete") + doc.$t(
+                      "Notice.Success");
+                    doc.$refs.popup.open();
+                    doc.getWorkOrderCpltOrder()
 
-										} else {
-											doc.type = 'error';
-											doc.message = doc.$errorMsg(doc.$getApiBody(res))
-											doc.$refs.popup.open()
-										}
-									})
-									.catch(err => {});
+                  } else {
+                    doc.type = 'error';
+                    doc.message = doc.$errorMsg(doc.$getApiBody(res))
+                    doc.$refs.popup.open()
+                  }
+                })
+                .catch(err => { });
 
-							} else if (res.cancel) {}
-						}
-					});
-				}
-			},
-			doAction(type) {
-				if (!type) {
-					return
-				}
-				if (type == 'check' && this.orderDetail.WorkOrderStatus != 100 || this.DisabledBtn(
-					'WOM.WorkOrder.Audit')) {
-					return
-				}
-				if (type == 'uncheck' && this.orderDetail.WorkOrderStatus != 200 || this.DisabledBtn(
-					'WOM.WorkOrder.Audit')) {
-					return
-				}
-				if (type == 'startup' && this.orderDetail.WorkOrderStatus != 200 && this.orderDetail.WorkOrderStatus !=
-					220 || this.DisabledBtn('WOM.WorkOrder.Exec') || (this.orderDetail.WorkOrderStatus == 220 && !this
-						.orderDetail.WorkCenterName)) {
-					return
-				}
-				if (type == 'complete' && this.orderDetail.WorkOrderStatus != 210 && this.orderDetail.WorkOrderStatus !=
-					220 ||
-					this.DisabledBtn('WOM.WorkOrder.Exec')) {
-					return
-				}
-				if (type == 'stop' && this.orderDetail.WorkOrderStatus != 210 || this.DisabledBtn('WOM.WorkOrder.Exec')) {
-					return
-				}
-				let url;
-				let text;
-				let newStatus;
-				switch (type) {
-					case "check":
-						url = "/api/OrderMgmt/CheckWorkOrder?id=" + this.workOrderId + "&userId=" + uni.getStorageSync(
-							"UserId")
-						text = this.$t("Message.Operator_Check")
-						newStatus = 200
-						break;
-					case "uncheck":
-						url = "/api/OrderMgmt/unCheckWorkOrder?id=" + this.workOrderId + "&userId=" + uni.getStorageSync(
-							"UserId")
-						text = this.$t("Message.Operator_UnCheck")
-						newStatus = 100
-						break;
-					case "startup":
-						url = "/api/OrderMgmt/StartWorkOrder?id=" + this.workOrderId + "&userId=" + uni.getStorageSync(
-							"UserId")
-						text = this.$t("Message.Operator_Start")
-						newStatus = 210
-						break;
-					case "stop":
-						url = "/api/OrderMgmt/SuspendWorkOrder?id=" + this.workOrderId + "&userId=" + uni.getStorageSync(
-							"UserId")
-						text = this.$t("Message.Operator_Stop")
-						newStatus = 220
-						break;
-					case "complete":
-						url = "/api/OrderMgmt/cpltWorkOrder?id=" + this.workOrderId + "&userId=" + uni.getStorageSync(
-							"UserId")
-						text = this.$t("Message.Operator_Complete")
-						newStatus = 300
-						break;
-				}
-				let doc = this
-				uni.showModal({
-					title: doc.$t("Notice.Modal_Title"),
-					content: doc.$t("Notice.Modal_Content_Confirm") + text + doc.$t("Notice.Modal_Content_Last"),
-					success: function(res) {
-						if (res.confirm) {
-							doc.$http
-								.get(url)
-								.then(res => {
-									if (this.$isApiSuccess(res)) {
-										doc.type = "success";
-										doc.message = text + doc.$t("Notice.Success");
-										doc.$refs.popup.open();
-										doc.getDetail()
-										uni.$emit("refreshWorkOrder", doc.workOrderId)
-									} else {
-										doc.type = 'error';
-										doc.message = doc.$errorMsg(doc.$getApiBody(res))
-										doc.$refs.popup.open()
-									}
-								})
-								.catch(err => {});
+            } else if (res.cancel) { }
+          }
+        });
+      }
+    },
+    getWorkOrderStatusText(status) {
+      if (status == 100) return '等待中'
+      if (status == 200) return '待生产'
+      if (status == 210) return '进行中'
+      if (status == 220) return '已挂起'
+      if (status == 400) return '已关闭'
+      return ''
+    },
+    getActionText(type) {
+      switch (type) {
+        case 'check':
+          return this.$t('Message.Operator_Check')
+        case 'uncheck':
+          return this.$t('Message.Operator_UnCheck')
+        case 'startup':
+          return this.$t('Message.Operator_Start')
+        case 'stop':
+          return this.$t('Message.Operator_Stop')
+        case 'resume':
+          return '恢复'
+        case 'close':
+          return '关闭'
+        default:
+          return ''
+      }
+    },
+    buildActionUrl(type, memo) {
+      const userId = uni.getStorageSync('UserId')
+      const memoParam = memo ? '&memo=' + encodeURIComponent(memo) : ''
+      switch (type) {
+        case 'check':
+          return '/api/OrderMgmt/CheckWorkOrder?id=' + this.workOrderId + '&userId=' + userId
+        case 'uncheck':
+          return '/api/OrderMgmt/unCheckWorkOrder?id=' + this.workOrderId + '&userId=' + userId
+        case 'startup':
+          return '/api/OrderMgmt/StartWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
+        case 'stop':
+          return '/api/OrderMgmt/SuspendWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
+        case 'resume':
+          return '/api/OrderMgmt/ResumeWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
+        case 'close':
+          return '/api/OrderMgmt/CloseWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
+        default:
+          return ''
+      }
+    },
+    doAction(type) {
+      if (!type) return
+      const status = this.orderDetail.WorkOrderStatus
+      if (type == 'check' && (status != 100 || this.DisabledBtn('WOM.WorkOrder.Audit'))) return
+      if (type == 'uncheck' && (status != 200 || this.DisabledBtn('WOM.WorkOrder.Audit'))) return
+      if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
+      if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
+      if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
+      if (type == 'close' && ((status != 200 && status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrder.Edit'))) return
+      const text = this.getActionText(type)
+      if (!text) return
+      this.pendingActionType = type
+      this.actionMemo = ''
+      this.dialogTitle = this.$t('Notice.Modal_Title')
+      this.dialogContent = this.$t('Notice.Modal_Content_Confirm') + text + this.$t('Notice.Modal_Content_Last')
+      if (this.$refs.popupDialog) {
+        this.$refs.popupDialog.open()
+      }
+    },
+    confirmActionDialog() {
+      const type = this.pendingActionType
+      const text = this.getActionText(type)
+      const url = this.buildActionUrl(type, this.actionMemo)
+      if (!url) return
+      const doc = this
+      doc.$http.get(url).then(res => {
+        if (doc.$isApiSuccess(res)) {
+          doc.type = 'success'
+          doc.message = text + doc.$t('Notice.Success')
+          doc.$refs.popup.open()
+          doc.getDetail()
+          uni.$emit('refreshWorkOrder', doc.workOrderId)
+        } else {
+          doc.type = 'error'
+          doc.message = doc.$errorMsg(doc.$getApiBody(res))
+          doc.$refs.popup.open()
+        }
+      }).catch(() => { })
+    },
+    toComplete() {
+      uni.navigateTo({
+        url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId
 
-						} else if (res.cancel) {}
-					}
-				});
-			},
-			toComplete() {
-				uni.navigateTo({
-					url: "/pages/product/workOrderOpRcd?WorkOrderId=" + this.orderDetail.WorkOrderId
+      })
+    },
+    moment1(val) {
+      return moment(val).format('YYYY-MM-DD HH:mm:ss')
+    },
+    moment2(val) {
+      return moment(val).format('YYYY-MM-DD HH:mm')
+    },
+    getPercent(n1, n2) {
+      if (n2 == 0) {
+        return '0%'
+      } else if (n2) {
+        let p = n1 / n2 * 100
+        return p.toFixed(2) + '%'
+      }
+    },
+    getDetail() {
 
-				})
-			},
-			moment1(val) {
-				return moment(val).format('YYYY-MM-DD HH:mm:ss')
-			},
-			moment2(val) {
-				return moment(val).format('YYYY-MM-DD HH:mm')
-			},
-			getPercent(n1, n2) {
-				if (n2 == 0) {
-					return '0%'
-				} else if (n2) {
-					let p = n1 / n2 * 100
-					return p.toFixed(2) + '%'
-				}
-			},
-			getDetail() {
+      uni.showLoading({
+        mask: false //显示透明蒙层，防止触摸穿透
+      });
+      this.$http.get("/api/OrderMgmt/getWorkorderbyid?id=" + this.workOrderId).then(res => {
+        uni.hideLoading();
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
+          if (result.WorkOrderEquipment && result.WorkOrderEquipment.length > 0) {
+            result.EquipmentId = result.WorkOrderEquipment[0].EquipmentId
+            result.EquipmentName = result.WorkOrderEquipment[0].EquipmentName
+            result.EquipmentCode = result.WorkOrderEquipment[0].EquipmentCode
+          }
+          if (result.WorkOrderMold && result.WorkOrderMold.length > 0) {
+            result.MoldId = result.WorkOrderMold[0].MoldId
+            result.MoldName = result.WorkOrderMold[0].MoldName
+            result.MoldCode = result.WorkOrderMold[0].MoldCode
+          }
+          this.orderDetail = result
+          if (result.WorkOrderStatus != 100 && result.WorkOrderStatus != 200) {
+            this.$getDictionary("/api/QualityMgmt/GetInspTypeList", 2).then(result => {
+              this.InspTypeList = result
+            })
+            this.getSipInventory().then(res => {
+              this.getInspOrder()
+            })
+          }
+          this.getSopList()
+          // let arr = []
+          // let WorkOrderDetail = result.BindingWorkOrder ? result.BindingWorkOrder : []
+          // WorkOrderDetail.forEach(a => {
+          // 	arr.push(a.WorkOrderId)
+          // })
+          // this.workOrderIDs = arr
+          // if (result.BindingWorkOrder && WorkOrderDetail.length > 0) {}
+          // let percent = result.Quantity == 0 ? 0 : parseFloat(((result.CompletionQuantity /
+          // 	result.Quantity) * 100).toFixed(1))
+          // this.CompletionPercent = percent > 100 ? 100 : percent
+          // result.WorkOrderDetail = WorkOrderDetail
+          // this.WorkOrderDetail = result.WorkOrderDetail
+          // this.getProductDetail()
+        } else {
+          this.type = "error";
+          var _selft = this;
+          this.message = this.$errorMsg(this.$getApiBody(res))
+          _selft.$refs.popup.open()
+        }
+      })
+    },
+    getSopList() {
+      if (!this.orderDetail.ProductId) {
+        this.SopList = []
+        return
+      }
+      var sortFilter = {
+        SortConditions: [{
+          FieldName: 'SopId',
+          Operator: 'ASC'
+        }],
+        FilterConditions: [{
+          FieldName: 'ProductId',
+          FieldValues: [this.orderDetail.ProductId],
+          Operator: 'Equals'
+        }, {
+          FieldName: 'SopStatus',
+          FieldValues: ['200'],
+          Operator: 'Equals'
+        }]
+      }
+      this.$http.post('/api/ProcessMgmt/GetSopList', JSON.stringify(sortFilter)).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          this.SopList = []
+          return
+        }
+        var list = (this.$getApiData(res) || {}).Collection || []
+        if (list.length === 0) {
+          this.SopList = []
+          return
+        }
+        Promise.all(list.map(item => {
+          return new Promise(resolve => {
+            this.$http.get('/api/ProcessMgmt/GetSopById?id=' + item.SopId).then(res2 => {
+              if (this.$isApiSuccess(res2)) {
+                var detail = this.$getApiData(res2) || {}
+                if (!detail.WorkInstruction) {
+                  detail.WorkInstruction = []
+                }
+                resolve(detail)
+              } else {
+                resolve(Object.assign({}, item, {
+                  WorkInstruction: []
+                }))
+              }
+            }).catch(() => {
+              resolve(Object.assign({}, item, {
+                WorkInstruction: []
+              }))
+            })
+          })
+        })).then(results => {
+          this.SopList = results
+        })
+      })
+    },
+    getInspTypeName(item) {
+      let obj = this.InspTypeList.find(a => {
+        return a.value == item.InspType
+      })
+      if (obj) {
+        return obj.text
+      }
+    },
+    getSipInventory() {
+      return new Promise(resolve => {
+        if (!this.orderDetail.ProductId) {
+          this.showInspc = false
+          resolve()
+          return
+        }
+        var sortFilter = {
+          FilterConditions: [{
+            FieldName: 'InventoryId',
+            FieldValues: [this.orderDetail.ProductId],
+            Operator: 'Equals'
+          }, {
+            FieldName: 'SipStatus',
+            FieldValues: ['300'],
+            Operator: 'Equals'
+          }]
+        }
+        this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then(res => {
+          if (this.$isApiSuccess(res)) {
+            var result = (this.$getApiData(res) || {}).Collection || []
+            this.showInspc = result.length > 0
+          } else {
+            this.showInspc = false
+          }
+          resolve()
+        }).catch(() => {
+          this.showInspc = false
+          resolve()
+        })
+      })
+    },
+    addInspOrder() {
+      var url = '/pages/quality/add?from=workOrderDetail&controlPlanStage=2000'
+      if (this.orderDetail.WorkOrderId) {
+        url += '&WorkOrderId=' + this.orderDetail.WorkOrderId
+      }
+      if (this.orderDetail.WorkOrderNo) {
+        url += '&WorkOrderNo=' + encodeURIComponent(this.orderDetail.WorkOrderNo)
+      }
+      if (this.orderDetail.MfgOrderId) {
+        url += '&MfgOrderId=' + this.orderDetail.MfgOrderId
+      }
+      if (this.orderDetail.MfgOrderNo) {
+        url += '&MfgOrderNo=' + encodeURIComponent(this.orderDetail.MfgOrderNo)
+      }
+      if (this.orderDetail.ProductId) {
+        url += '&ProductId=' + this.orderDetail.ProductId
+      }
+      if (this.orderDetail.AreaId) {
+        url += '&AreaId=' + this.orderDetail.AreaId
+      }
+      uni.navigateTo({
+        url: url
+      })
+    },
+    getInspOrder() {
+      var filters = [{
+        FieldName: 'ControlPlanStage',
+        FieldValues: ['2000'],
+        Operator: 'Equals'
+      }]
+      if (this.orderDetail.MfgOrderId) {
+        filters.push({
+          FieldName: 'SourceId',
+          FieldValues: [this.orderDetail.MfgOrderId],
+          Operator: 'Equals'
+        })
+      } else if (this.orderDetail.WorkOrderId) {
+        filters.push({
+          FieldName: 'WorkOrderId',
+          FieldValues: [this.orderDetail.WorkOrderId],
+          Operator: 'Equals'
+        })
+      } else {
+        this.InspOrderList = []
+        return
+      }
+      var sortFilter = {
+        SortConditions: [{
+          FieldName: 'InspOrderDate',
+          Operator: 'DESC'
+        }],
+        FilterConditions: filters
+      }
+      this.InspOrderList = []
+      this.$http.post('/api/QualityMgmt/GetInspOrderList', JSON.stringify(sortFilter)).then(res => {
+        if (this.$isApiSuccess(res)) {
+          this.InspOrderList = (this.$getApiData(res) || {}).Collection || []
+        }
+      })
+    },
+    editInspOrder(item) {
+      if (this.DisabledBtn('QCM.InspOrder.Edit') || (item.InspOrderStatus != 200 && item.InspOrderStatus != '200' && item.InspOrderStatus != 100 && item.InspOrderStatus != '100')) {
+        return;
+      }
+      setTimeout(() => {
+        uni.navigateTo({
+          url: '/pages/quality/add?id=' + item.InspOrderId + '&type=编辑&from=workOrderDetail&controlPlanStage=2000'
+        });
+      }, 100);
+    },
+    deleteInspOrder(item) {
+      if (this.DisabledBtn('QCM.InspOrder.Delete') || (item.InspOrderStatus != 100 && item.InspOrderStatus != '100')) {
+        return;
+      }
+      let doc = this
+      let url = '/api/QualityMgmt/DeleteInspOrderById?id=' + item.InspOrderId;
+      uni.showModal({
+        title: doc.$t("Notice.Modal_Title"),
+        content: "确定删除吗？",
+        success: function (res) {
+          if (res.confirm) {
+            doc.$http
+              .get(url)
+              .then(res => {
+                if (doc.$isApiSuccess(res)) {
+                  doc.type = "success";
+                  doc.message = "删除成功";
+                  doc.$refs.popup.open();
+                  doc.getInspOrder()
+                } else {
+                  doc.type = 'error';
+                  doc.message = doc.$errorMsg(doc.$getApiBody(res))
+                  doc.$refs.popup.open()
+                }
+              })
+              .catch(err => { });
 
-				uni.showLoading({
-					mask: false //显示透明蒙层，防止触摸穿透
-				});
-				this.$http.get("/api/OrderMgmt/getWorkorderbyid?id=" + this.workOrderId).then(res => {
-					uni.hideLoading();
-					if (this.$isApiSuccess(res)) {
-						let result = this.$getApiData(res)
-						if (result.WorkOrderEquipment && result.WorkOrderEquipment.length > 0) {
-							result.EquipmentId = result.WorkOrderEquipment[0].EquipmentId
-							result.EquipmentName = result.WorkOrderEquipment[0].EquipmentName
-							result.EquipmentCode = result.WorkOrderEquipment[0].EquipmentCode
-						}
-						if (result.WorkOrderMold && result.WorkOrderMold.length > 0) {
-							result.MoldId = result.WorkOrderMold[0].MoldId
-							result.MoldName = result.WorkOrderMold[0].MoldName
-							result.MoldCode = result.WorkOrderMold[0].MoldCode
-						}
-						this.orderDetail = result
-						if (result.WorkOrderStatus != 100 && result.WorkOrderStatus != 200) {
-							this.$getDictionary("/api/QualityMgmt/GetInspTypeList", 2).then(result => {
-								this.InspTypeList = result
-							})
-							this.getSipInventory().then(res => {
-								this.getInspOrder()
-							})
-						}
-						this.getOperationStep()
-						// let arr = []
-						// let WorkOrderDetail = result.BindingWorkOrder ? result.BindingWorkOrder : []
-						// WorkOrderDetail.forEach(a => {
-						// 	arr.push(a.WorkOrderId)
-						// })
-						// this.workOrderIDs = arr
-						// if (result.BindingWorkOrder && WorkOrderDetail.length > 0) {}
-						// let percent = result.Quantity == 0 ? 0 : parseFloat(((result.CompletionQuantity /
-						// 	result.Quantity) * 100).toFixed(1))
-						// this.CompletionPercent = percent > 100 ? 100 : percent
-						// result.WorkOrderDetail = WorkOrderDetail
-						// this.WorkOrderDetail = result.WorkOrderDetail
-						// this.getProductDetail()
-					} else {
-						this.type = "error";
-						var _selft = this;
-						this.message = this.$errorMsg(this.$getApiBody(res))
-						_selft.$refs.popup.open()
-					}
-				})
-			},
-			getOperationStep() {
-				if (!this.orderDetail.OperationId) {
-					return
-				}
-				this.$http.get("/api/ProcessMgmt/GetRoutingOperationById?id=" + this.orderDetail.OperationId).then(res => {
-					if (this.$isApiSuccess(res)) {
-						let result = this.$getApiData(res)
-						this.$http.get("/api/ProcessMgmt/GetRoutingById?id=" + result.RoutingId).then(res => {
-							if (this.$isApiSuccess(res)) {
-								let result2 = this.$getApiData(res)
-								let operation = result2.RoutingOperation.find(a => {
-									return a.OperationId == this.orderDetail.OperationId
-								})
-								if (operation) {
-									this.OperationStepList = operation.OperationStep
-								}
-							}
-						})
-					}
-				})
-			},
-			getInspTypeName(item) {
-				let obj = this.InspTypeList.find(a => {
-					return a.value == item.InspType
-				})
-				if (obj) {
-					return obj.text
-				}
-			},
-			getSipInventory() {
-				return new Promise(resolve => {
-					let doc = this
-					let filter = {
-						filterConditions: [{
-							"fieldName": "InventoryId",
-							"fieldValues": [
-								this.orderDetail.ProductId
-							],
-							"operator": "Equals"
-						}, {
-							"fieldName": "SipType",
-							"fieldValues": [
-								2000 //过程检
-							],
-							"operator": "Equals"
-						}]
-					}
-					let url = "/api/QualityMgmt/GetSipList"
-					this.$http.post(url, JSON.stringify(filter)).then(res => {
-						if (this.$isApiSuccess(res)) {
-							let result = (this.$getApiData(res) || {}).Collection
-							if (result.length > 0) {
-								this.showInspc = true
-								resolve()
-							} else {
-								this.showInspc = false
-							}
-						}
-					})
-				})
-			},
-			addInspOrder() {
-				uni.navigateTo({
-					url: "/pages/quality/add?WorkOrderId=" + this.orderDetail.WorkOrderId + "&WorkOrderNo=" + this
-						.orderDetail.WorkOrderNo + "&from=workOrderDetail"
-				})
-			},
-			//获取过程检单
-			getInspOrder() {
-				let doc = this
-				let filter = {
-					filterConditions: [{
-						"fieldName": "WorkOrderId",
-						"fieldValues": [
-							this.orderDetail.WorkOrderId
-						],
-						"operator": "Equals"
-					}]
-				}
-				let url = "/api/QualityMgmt/GetInspOrderList"
-				this.InspOrderList = []
-				this.$http.post(url, JSON.stringify(filter)).then(res => {
-					if (this.$isApiSuccess(res)) {
-						let result = (this.$getApiData(res) || {}).Collection
-						this.InspOrderList = result
-						// this.InspOrderList.forEach((it) => {
-						//   let btnList = [];
-						//   if (it.InspOrderStatus == '100') {
-						//     btnList.push({
-						//       text: '编辑',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Edit') ?
-						//           'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-						//       },
-						//     });
-						//     btnList.push({
-						//       text: '启动',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Audit') ?
-						//           'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
-						//       },
-						//     });
-						//     btnList.push({
-						//       text: '删除',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Delete') ?
-						//           'rgba(247, 81, 74,0.5)' : 'rgba(247, 81, 74,1)',
-						//       },
-						//     });
-						//   }
-						//   if (it.InspOrderStatus == '200') {
-						//     btnList.push({
-						//       text: '编辑',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Edit') ?
-						//           'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-						//       },
-						//     });
-						//     btnList.push({
-						//       text: '提交',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Audit') ?
-						//           'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-						//       },
-						//     });
-						//     btnList.push({
-						//       text: '关闭',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Audit') ?
-						//           'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
-						//       },
-						//     });
-						//   }
-						//   if (it.InspOrderStatus == '300') {
-						//     btnList.push({
-						//       text: '撤销',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Audit') ?
-						//           'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
-						//       },
-						//     });
-						//     btnList.push({
-						//       text: '评审',
-						//       style: {
-						//         backgroundColor: this.DisabledBtn(
-						//           'QCM.InspOrder.Audit') ?
-						//           'rgba(68, 95, 237,0.5)' : 'rgba(68, 95, 237,1)',
-						//       },
-						//     });
-						//   }
-						//   if (this.orderDetail.WorkOrderStatus && this.orderDetail.WorkOrderStatus == 210) {
-						//     this.$set(it, 'btnList', btnList);
-						//   }
-						// });
-					}
-				})
-			},
-			editInspOrder(item) {
-				if (this.DisabledBtn('QCM.InspOrder.Edit') || (item.InspOrderStatus != 200 && item.InspOrderStatus !=
-					100)) {
-					return;
-				}
-				setTimeout(() => {
-					uni.navigateTo({
-						url: '/pages/quality/add?id=' + item.InspOrderId + '&type=编辑&from=workOrderDetail'
-					});
-				}, 100);
-			},
-			deleteInspOrder(item) {
-				if (this.DisabledBtn('QCM.InspOrder.Delete') || item.InspOrderStatus != 100) {
-					return;
-				}
-				let url = '/api/QualityMgmt/DeleteInspOrder?id=' + item.InspOrderId;
-				uni.showModal({
-					title: doc.$t("Notice.Modal_Title"),
-					content: "确定删除吗？",
-					success: function(res) {
-						if (res.confirm) {
-							doc.$http
-								.get(url)
-								.then(res => {
-									if (this.$isApiSuccess(res)) {
-										doc.type = "success";
-										doc.message = "删除成功";
-										doc.$refs.popup.open();
-										doc.getInspOrder()
-									} else {
-										doc.type = 'error';
-										doc.message = doc.$errorMsg(doc.$getApiBody(res))
-										doc.$refs.popup.open()
-									}
-								})
-								.catch(err => {});
+          } else if (res.cancel) { }
+        }
+      });
+    },
+    clickInspOrderBtn(item1, item) {
+      this.clickSwipe = true;
+      setTimeout(() => {
+        this.clickSwipe = false;
+      }, 500);
+      var doc = this;
+      if (item1.content.text === '编辑' && !this.DisabledBtn('QCM.InspOrder.Edit')) {
+        setTimeout(() => {
+          uni.navigateTo({
+            url: '/pages/quality/add?id=' + item.InspOrderId +
+              '&type=编辑&from=workOrderDetail'
+          });
+        }, 100);
+        return;
+      }
+      let url;
+      let content;
+      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn(
+        'QCM.InspOrder.Delete')) {
+        url = '/api/QualityMgmt/DeleteInspOrder?id=' + item.InspOrderId;
+        content = "删除";
+      }
+      if (item1.content.text == "启动" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+        url = '/api/QualityMgmt/StartInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
+          'UserId');
+        content = "启动";
+      }
+      if (item1.content.text == "提交" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+        url = '/api/QualityMgmt/SubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
+          'UserId');
+        content = "提交";
+      }
+      if (item1.content.text == "撤销" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+        url = '/api/QualityMgmt/UnSubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
+          'UserId');
+        content = "撤销";
+      }
+      if (item1.content.text == "评审" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+        url = '/api/QualityMgmt/ReviewInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
+          'UserId');
+        content = "评审";
+      }
+      if (item1.content.text == "关闭" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+        url = '/api/QualityMgmt/CloseInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
+          'UserId');
+        content = "关闭";
+      }
+      uni.showModal({
+        title: doc.$t("Notice.Modal_Title"),
+        content: "确定" + content + "吗？",
+        success: function (res) {
+          if (res.confirm) {
+            doc.$http
+              .get(url)
+              .then(res => {
+                if (doc.$isApiSuccess(res)) {
+                  doc.type = "success";
+                  doc.message = content + doc.$t("Notice.Success");
+                  doc.$refs.popup.open();
+                  doc.getInspOrder()
+                } else {
+                  doc.type = 'error';
+                  doc.message = doc.$errorMsg(doc.$getApiBody(res))
+                  doc.$refs.popup.open()
+                }
+              })
+              .catch(err => { });
 
-						} else if (res.cancel) {}
-					}
-				});
-			},
-			clickInspOrderBtn(item1, item) {
-				this.clickSwipe = true;
-				setTimeout(() => {
-					this.clickSwipe = false;
-				}, 500);
-				var doc = this;
-				if (item1.content.text === '编辑' && !this.DisabledBtn('QCM.InspOrder.Edit')) {
-					setTimeout(() => {
-						uni.navigateTo({
-							url: '/pages/quality/add?id=' + item.InspOrderId +
-								'&type=编辑&from=workOrderDetail'
-						});
-					}, 100);
-					return;
-				}
-				let url;
-				let content;
-				if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn(
-						'QCM.InspOrder.Delete')) {
-					url = '/api/QualityMgmt/DeleteInspOrder?id=' + item.InspOrderId;
-					content = "删除";
-				}
-				if (item1.content.text == "启动" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-					url = '/api/QualityMgmt/StartInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-						'UserId');
-					content = "启动";
-				}
-				if (item1.content.text == "提交" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-					url = '/api/QualityMgmt/SubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-						'UserId');
-					content = "提交";
-				}
-				if (item1.content.text == "撤销" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-					url = '/api/QualityMgmt/UnSubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-						'UserId');
-					content = "撤销";
-				}
-				if (item1.content.text == "评审" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-					url = '/api/QualityMgmt/ReviewInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-						'UserId');
-					content = "评审";
-				}
-				if (item1.content.text == "关闭" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-					url = '/api/QualityMgmt/CloseInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-						'UserId');
-					content = "关闭";
-				}
-				uni.showModal({
-					title: doc.$t("Notice.Modal_Title"),
-					content: "确定" + content + "吗？",
-					success: function(res) {
-						if (res.confirm) {
-							doc.$http
-								.get(url)
-								.then(res => {
-									if (this.$isApiSuccess(res)) {
-										doc.type = "success";
-										doc.message = content + doc.$t("Notice.Success");
-										doc.$refs.popup.open();
-										doc.getInspOrder()
-									} else {
-										doc.type = 'error';
-										doc.message = doc.$errorMsg(doc.$getApiBody(res))
-										doc.$refs.popup.open()
-									}
-								})
-								.catch(err => {});
+          } else if (res.cancel) { }
+        }
+      });
+    },
+    clickInspOrderList(item) {
+      if (this.clickSwipe) return;
+      const id = item && (item.InspOrderId || item.Id);
+      if (!id) return;
+      uni.navigateTo({
+        url: '/pages/quality/add?id=' + id + '&type=查看&from=workOrderDetail&controlPlanStage=2000'
+      });
+    },
+    toDeleteWorkCpltOrder(item) {
+      let doc = this
+      uni.showModal({
+        title: doc.$t("Notice.Modal_Title"),
+        content: "确定删除吗？",
+        success: function (res) {
+          if (res.confirm) {
+            doc.$http
+              .get("/api/OrderMgmt/DeleteWorkCpltOrderById?id=" + item.WorkCpltOrderId)
+              .then(res => {
+                if (doc.$isApiSuccess(res)) {
+                  doc.type = "success";
+                  doc.message = "删除成功";
+                  doc.getWorkOrderCpltOrder()
+                  doc.getDetail()
+                  if (doc.workOrderId) {
+                    uni.$emit('refreshWorkOrder', doc.workOrderId)
+                  }
+                  doc.$refs.popup.open();
+                } else {
+                  doc.type = 'error';
+                  doc.message = doc.$errorMsg(doc.$getApiBody(res))
+                  doc.$refs.popup.open()
+                }
+              })
+              .catch(err => { });
 
-						} else if (res.cancel) {}
-					}
-				});
-			},
-			clickInspOrderList(item) {
-				if (this.clickSwipe) return;
-				const id = item && (item.InspOrderId || item.Id);
-				if (!id) return;
-				uni.navigateTo({
-					url: '/pages/quality/add?id=' + id + '&type=查看&from=workOrderDetail'
-				});
-			},
-			toDeleteWorkCpltOrder(item) {
-				let doc = this
-				uni.showModal({
-					title: doc.$t("Notice.Modal_Title"),
-					content: "确定删除吗？",
-					success: function(res) {
-						if (res.confirm) {
-							doc.$http
-								.get("/api/OrderMgmt/DeleteWorkCpltOrderById?id=" + item.WorkCpltOrderId)
-								.then(res => {
-									if (this.$isApiSuccess(res)) {
-										doc.type = "success";
-										doc.message = "删除成功";
-										doc.getWorkOrderCpltOrder()
-										doc.$refs.popup.open();
-									} else {
-										doc.type = 'error';
-										doc.message = doc.$errorMsg(doc.$getApiBody(res))
-										doc.$refs.popup.open()
-									}
-								})
-								.catch(err => {});
+          } else if (res.cancel) { }
+        }
+      });
+    },
+    getCompletionPercent() {
+      if (this.completeList.length > 0 && this.orderDetail.Qty) {
+        let percent = this.orderDetail.Qty == 0 ? '0%' : parseFloat((this.completeList[0].totalQty / this
+          .orderDetail.Qty * 100).toFixed(2)) + '%'
+        return percent
+      } else {
+        return "0%"
+      }
+    },
+    // getProductDetail() {
+    // 	if (this.orderDetail.ProductId) {
+    // 		this.$http.get("/api/MasterData/getbyid?id=" + this.orderDetail.ProductId).then(res => {
+    // 			if (this.$isApiSuccess(res)) {
+    // 				let result = this.$getApiData(res)
+    // 				this.ProductPropDetail = result.InventoryPropItem
+    // 			}
+    // 		})
+    // 	}
+    // },
+    // getCompletion() {
+    // 	let doc = this
+    // 	let filter = {
+    // 		filterConditions: [{
+    // 			"fieldName": "WorkOrderId",
+    // 			"fieldValues": [
+    // 				this.workOrderId
+    // 			],
+    // 			"operator": "Equals"
+    // 		}]
+    // 	}
+    // 	let url = "/api/workorderOpRcd/GetList"
+    // 	this.$http.post(url, JSON.stringify(filter)).then(res => {
+    // 		if (this.$isApiSuccess(res)) {
+    // 			let result = (this.$getApiData(res) || {}).Collection
+    // 			//完工明细
+    // 			const fields = ['ProductId'];
+    // 			let arr = result
 
-						} else if (res.cancel) {}
-					}
-				});
-			},
-			getCompletionPercent() {
-				if (this.completeList.length > 0 && this.orderDetail.Qty) {
-					let percent = this.orderDetail.Qty == 0 ? '0%' : parseFloat((this.completeList[0].totalQty / this
-						.orderDetail.Qty * 100).toFixed(2)) + '%'
-					return percent
-				} else {
-					return "0%"
-				}
-			},
-			// getProductDetail() {
-			// 	if (this.orderDetail.ProductId) {
-			// 		this.$http.get("/api/MasterData/getbyid?id=" + this.orderDetail.ProductId).then(res => {
-			// 			if (this.$isApiSuccess(res)) {
-			// 				let result = this.$getApiData(res)
-			// 				this.ProductPropDetail = result.InventoryPropItem
-			// 			}
-			// 		})
-			// 	}
-			// },
-			// getCompletion() {
-			// 	let doc = this
-			// 	let filter = {
-			// 		filterConditions: [{
-			// 			"fieldName": "WorkOrderId",
-			// 			"fieldValues": [
-			// 				this.workOrderId
-			// 			],
-			// 			"operator": "Equals"
-			// 		}]
-			// 	}
-			// 	let url = "/api/workorderOpRcd/GetList"
-			// 	this.$http.post(url, JSON.stringify(filter)).then(res => {
-			// 		if (this.$isApiSuccess(res)) {
-			// 			let result = (this.$getApiData(res) || {}).Collection
-			// 			//完工明细
-			// 			const fields = ['ProductId'];
-			// 			let arr = result
+    // 			// 根据多个字段合并
+    // 			const mergedArr = arr.reduce((acc, cur) => {
+    // 				const key = fields.map(field => cur[field]).join('_');
+    // 				const existItem = acc.find(item => item.key === key);
+    // 				if (existItem) {
+    // 					existItem.data.push(cur);
+    // 				} else {
+    // 					acc.push({
+    // 						key,
+    // 						data: [cur]
+    // 					});
+    // 				}
+    // 				return acc;
+    // 			}, []).map(item => item.data);
+    // 			let arr1 = []
+    // 			let allQualifiedQty = 0
+    // 			let allUnQualifiedQty = 0
+    // 			let allQuantity = 0
+    // 			mergedArr.forEach(m => {
+    // 				let QualifiedQty = 0
+    // 				let UnQualifiedQty = 0
+    // 				let Quantity = 0
+    // 				m.forEach(item => {
+    // 					QualifiedQty = QualifiedQty + item.QualifiedQty
+    // 					UnQualifiedQty = UnQualifiedQty + item.UnQualifiedQty
+    // 					Quantity = Quantity + item.Quantity
+    // 					allQualifiedQty = allQualifiedQty + item.QualifiedQty
+    // 					allUnQualifiedQty = allUnQualifiedQty + item.UnQualifiedQty
+    // 					allQuantity = allQuantity + item.Quantity
+    // 				})
+    // 				let obj = {
+    // 					ProductId: m[0].ProductId,
+    // 					ProductName: m[0].ProductName,
+    // 					ProductCode: m[0].ProductCode,
+    // 					QualifiedQty: QualifiedQty,
+    // 					UnQualifiedQty: UnQualifiedQty,
+    // 					Quantity: Quantity,
+    // 				}
+    // 				arr1.push(obj)
+    // 			})
+    // 			if (result.length > 0) {
+    // 				arr1.push({
+    // 					ProductName: doc.$t('Message.WorkOrder_TotalQty'),
+    // 					QualifiedQty: allQualifiedQty,
+    // 					UnQualifiedQty: allUnQualifiedQty,
+    // 					Quantity: allQuantity,
 
-			// 			// 根据多个字段合并
-			// 			const mergedArr = arr.reduce((acc, cur) => {
-			// 				const key = fields.map(field => cur[field]).join('_');
-			// 				const existItem = acc.find(item => item.key === key);
-			// 				if (existItem) {
-			// 					existItem.data.push(cur);
-			// 				} else {
-			// 					acc.push({
-			// 						key,
-			// 						data: [cur]
-			// 					});
-			// 				}
-			// 				return acc;
-			// 			}, []).map(item => item.data);
-			// 			let arr1 = []
-			// 			let allQualifiedQty = 0
-			// 			let allUnQualifiedQty = 0
-			// 			let allQuantity = 0
-			// 			mergedArr.forEach(m => {
-			// 				let QualifiedQty = 0
-			// 				let UnQualifiedQty = 0
-			// 				let Quantity = 0
-			// 				m.forEach(item => {
-			// 					QualifiedQty = QualifiedQty + item.QualifiedQty
-			// 					UnQualifiedQty = UnQualifiedQty + item.UnQualifiedQty
-			// 					Quantity = Quantity + item.Quantity
-			// 					allQualifiedQty = allQualifiedQty + item.QualifiedQty
-			// 					allUnQualifiedQty = allUnQualifiedQty + item.UnQualifiedQty
-			// 					allQuantity = allQuantity + item.Quantity
-			// 				})
-			// 				let obj = {
-			// 					ProductId: m[0].ProductId,
-			// 					ProductName: m[0].ProductName,
-			// 					ProductCode: m[0].ProductCode,
-			// 					QualifiedQty: QualifiedQty,
-			// 					UnQualifiedQty: UnQualifiedQty,
-			// 					Quantity: Quantity,
-			// 				}
-			// 				arr1.push(obj)
-			// 			})
-			// 			if (result.length > 0) {
-			// 				arr1.push({
-			// 					ProductName: doc.$t('Message.WorkOrder_TotalQty'),
-			// 					QualifiedQty: allQualifiedQty,
-			// 					UnQualifiedQty: allUnQualifiedQty,
-			// 					Quantity: allQuantity,
+    // 				})
+    // 			}
+    // 			this.completeList = arr1
+    // 		}
+    // 	})
+    // },
 
-			// 				})
-			// 			}
-			// 			this.completeList = arr1
-			// 		}
-			// 	})
-			// },
-
-			getProcess() {
-				let doc = this
-				this.$http.post("/api/OrderMgmt/getProcessById?id=" + this.workOrderId).then(res => {
-					if (this.$isApiSuccess(res)) {
-						let result = this.$getApiData(res)
-						this.processList = result.sort(function(a, b) {
-							return doc.moment1(a.ProcessDateTime) < doc.moment1(b.ProcessDateTime) ? -1 : 1
-						})
-					} else {
-						this.type = "error";
-						var _selft = this;
-						this.message = this.$errorMsg(this.$getApiBody(res))
-						_selft.$refs.popup.open()
-					}
-				})
-			},
-			changeTab(n) {
-				this.tabIndex = n
-			}
-		}
-	}
+    getProcess() {
+      let doc = this
+      this.$http.post("/api/OrderMgmt/getProcessById?id=" + this.workOrderId).then(res => {
+        if (this.$isApiSuccess(res)) {
+          let result = this.$getApiData(res)
+          this.processList = result.sort(function (a, b) {
+            return doc.moment1(a.ProcessDateTime) < doc.moment1(b.ProcessDateTime) ? -1 : 1
+          })
+        } else {
+          this.type = "error";
+          var _selft = this;
+          this.message = this.$errorMsg(this.$getApiBody(res))
+          _selft.$refs.popup.open()
+        }
+      })
+    },
+    changeTab(n) {
+      this.tabIndex = n
+    }
+  }
+}
 </script>
 
 <style scoped>
@@ -1356,12 +1358,8 @@
 		background-color: var(--color-status-yellow);
 	}
 
-	/* //完成 */
-	.state-item[state|="300"] {
-		background-color: var(--color-status-blue);
-	}
-
 	/* //已关闭 */
+	.state-item[state|="400"],
 	.top-state[state|="400"],
 	.state-item-gray {
 		background-color: var(--color-status-gray);
@@ -1397,7 +1395,7 @@
 	}
 
 	.content-item1 {
-		min-width: 30px;
+		min-width: 60px;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1582,6 +1580,32 @@
 		/* opacity: 0.4; */
 		background-color: #e4e4e4 !important;
 		cursor: not-allowed;
+	}
+
+	.action-memo-wrap {
+		width: 260px;
+		box-sizing: border-box;
+	}
+
+	.action-memo-tip {
+		margin-bottom: 12px;
+		font-size: 14px;
+		color: #6C6C6C;
+		line-height: 1.5;
+		word-break: break-all;
+	}
+
+	.action-memo-input {
+		display: block;
+		width: 100%;
+		height: 120px;
+		border: 1px solid #ddd;
+		padding: 10px;
+		box-sizing: border-box;
+		font-size: 14px;
+		line-height: 1.5;
+		border-radius: 4px;
+		background-color: #fff;
 	}
 
 	.text-row {

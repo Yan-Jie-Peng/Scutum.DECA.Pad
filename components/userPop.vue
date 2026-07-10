@@ -1,5 +1,5 @@
 <template>
-  <view class="inventory-out" :style="{top:barHeight+'px'}" @click="hidden(0)" v-show="showValueIn" @touchmove.prevent>
+  <view class="inventory-out" :style="{top:barHeight+'px', zIndex: zIndex}" @click="hidden(0)" v-show="showValueIn" @touchmove.prevent>
     <view class="inventory-container" :style="{top:pageType==1?inventoryTop +'px':inventoryTop+'px'}" @click.stop="clickContainer">
       <!-- 选择产品 -->
       <template v-if="pageType==1">
@@ -139,6 +139,10 @@ export default {
     IsSingle: { //是否是单选，默认多选
       type: Boolean,
       default: false
+    },
+    zIndex: {
+      type: Number,
+      default: 10
     },
   },
   watch: {
