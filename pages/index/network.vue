@@ -312,6 +312,7 @@ export default {
           uni.setStorageSync("IsIpConfigHttpIP", -1);
           this.$store.commit('setBaseURL', ConfigHttpIP)
           this.$store.commit('setBaseURLSignalr', ConfigHttpIP)
+          this.$store.commit('setHotUpdateUrls', ConfigHttpIP)
           uni.setStorageSync("signalUrl", ConfigHttpIP);
 
           this.type = "success";

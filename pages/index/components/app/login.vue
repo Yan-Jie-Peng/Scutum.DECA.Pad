@@ -381,6 +381,7 @@ export default {
       uni.setStorageSync("IsIpConfigHttpIP", IsIpConfigHttpIP);
       doc.$store.commit('setBaseURL', defaultURL)
       doc.$store.commit('setBaseURLSignalr', defaultURL_Signalr)
+      doc.$store.commit('setHotUpdateUrls', defaultURL)
       uni.setStorageSync("signalUrl", defaultURL_Signalr);
       uni.hideLoading()
       doc.type = 'success';

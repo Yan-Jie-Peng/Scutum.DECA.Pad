@@ -100,6 +100,7 @@ export default {
 
 		"Setting_AboutScutum": "关于数腾",
 		"Setting_CheckUpdate": "检查更新",
+		"Setting_OnlineUpdate": "在线更新",
 		"Setting_ChangePwd": "修改密码",
 		"Setting_QRCode": "分享二维码",
 		"Setting_NetWork": "网络设置",
@@ -564,6 +565,7 @@ export default {
 		"Access_Port_": "请输入数据监控端口号",
 		"Access_IPAddressPort": "请输入访问IP或域名",
 		"Version_Latest": "当前已经是最新版本",
+		"Version_NoInfo": "未获取到版本信息",
 		"Version_Wgt": "下载wgt失败！",
 		"Version_Loading": "正在更新...",
 		"Version_Install": "安装更新文件...",

@@ -227,6 +227,7 @@ export default {
       uni.setStorageSync("ConfigWebsocketIP", doc.formData.ConfigHttpIP);
       doc.$store.commit('setBaseURL', defaultURL)
       doc.$store.commit('setBaseURLSignalr', defaultURL_Signalr)
+      doc.$store.commit('setHotUpdateUrls', defaultURL)
       uni.setStorageSync("signalUrl", defaultURL_Signalr);
       doc.type = 'success';
       doc.message = doc.$t("Notice.Success_Save");

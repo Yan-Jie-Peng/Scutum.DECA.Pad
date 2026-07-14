@@ -8,6 +8,13 @@
 			<view class="content-out">
 				<view class="content-item">
 					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
+						ERP工单号
+					</view>
+					<view class="content-item2">{{orderDetail.MfgOrderNo}}
+					</view>
+				</view>
+				<view class="content-item">
+					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
 						工单号
 					</view>
 					<view class="content-item2" style="display:flex">
@@ -15,10 +22,15 @@
 					</view>
 				</view>
 				<view class="content-item">
-					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
-						订单号
-					</view>
-					<view class="content-item2">{{orderDetail.MfgOrderNo}}
+					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">生产中心</view>
+					<view class="content-item2">{{orderDetail.WorkCenterName}}</view>
+				</view>
+				<view class="content-item">
+					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">状态</view>
+					<view class="content-item2">
+						<view class="state-item" :state="orderDetail.WorkOrderStatus">
+							{{getWorkOrderStatusText(orderDetail.WorkOrderStatus)}}
+						</view>
 					</view>
 				</view>
 				<view class="content-item">
@@ -61,18 +73,6 @@
 					</view>
 					<view class="content-item2">{{orderDetail.Qty}}</view>
 				</view>
-				<view class="content-item">
-					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">生产中心</view>
-					<view class="content-item2">{{orderDetail.AreaName}} / {{orderDetail.WorkCenterName}}</view>
-				</view>
-				<view class="content-item">
-					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">状态</view>
-					<view class="content-item2">
-						<view class="state-item" :state="orderDetail.WorkOrderStatus">
-							{{getWorkOrderStatusText(orderDetail.WorkOrderStatus)}}
-						</view>
-					</view>
-				</view>
 				<!-- 
 			<view class="table-out" v-show="visibleChanpin">
 				<view class="table-head">
@@ -95,13 +95,13 @@
 					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
 						开始时间
 					</view>
-					<view class="content-item2">{{moment2(orderDetail.StartDateTime)}}</view>
+					<view class="content-item2">{{moment2(orderDetail.PlanStartAt)}}</view>
 				</view>
 				<view class="content-item">
 					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
 						结束时间
 					</view>
-					<view class="content-item2">{{moment2(orderDetail.EndDateTime)}}</view>
+					<view class="content-item2">{{moment2(orderDetail.PlanEndAt)}}</view>
 				</view>
 				<view class="content-item">
 					<view class="content-item1">{{$t("Message.Memo")}}</view>
@@ -219,14 +219,14 @@
 									</view>
 									<!-- 展开报工明细 -->
 									<view v-if="item.showDetail"
-										style="padding:5px;background:var(--back-gray);width: calc(100% - 20px);box-sizing: border-box;    margin: auto;">
+										style="padding:5px 0;background:var(--back-gray);width: calc(100%);box-sizing: border-box;    margin: auto;">
 										<view class="table-row">
 											<view class="table-col" style="width:25%;">
 												报工时间
 											</view>
 											<view class="table-col" style="width:25%">合格量</view>
 											<view class="table-col" style="width:25%">不合格量</view>
-											<view class="table-col" style="width:25%">总量</view>
+											<view class="table-col" style="width:25%">数量</view>
 										</view>
 										<uni-swipe-action v-if="item.showDetail">
 											<uni-swipe-action-item class="swipe-action-item" :threshold="0"
@@ -1385,7 +1385,7 @@ export default {
 	.content-item {
 		display: flex;
 		justify-content: space-between;
-		line-height: 27px;
+		line-height: 32px;
 		align-items: center;
 		width: calc(50% - 10px);
 	}
@@ -1401,6 +1401,7 @@ export default {
 		text-overflow: ellipsis;
 		color: #333;
 		font-size: 14px;
+    font-weight: bold;
 	}
 
 	.content-item2 {
@@ -1540,7 +1541,7 @@ export default {
 	}
 
 	.table-col {
-		padding: 15px 2px;
+		padding: 8px 2px;
 		color: #333;
 		font-size: 15px;
 		text-align: center;
@@ -1701,7 +1702,7 @@ export default {
 	}
 
 	.swipe-action-container {
-		background: var(--back-gray);
+		/* background: var(--back-gray); */
 		padding: 10px;
 	}
 
@@ -1745,7 +1746,7 @@ export default {
 	}
 
 	.no-data-out {
-		background-color: var(--back-gray);
+		/* background-color: var(--back-gray); */
 		padding: 10px 0;
 	}
 </style>

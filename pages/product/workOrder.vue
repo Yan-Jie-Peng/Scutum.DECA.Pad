@@ -55,11 +55,29 @@
 											</view>
 											<view class="text-row">
 												<view class="text-title" style="width:90px;">
+													ERP工单号
+												</view>
+												<view class="text-normal  text-right"
+													style="overflow: hidden;text-overflow: ellipsis;">
+													{{item.MfgOrderNo}}
+												</view>
+											</view>
+											<view class="text-row">
+												<view class="text-title" style="width:90px;">
 													工单号
 												</view>
 												<view class="text-normal  text-right"
 													style="overflow: hidden;text-overflow: ellipsis;">
 													{{item.WorkOrderNo}}
+												</view>
+											</view>
+											<view class="text-row">
+												<view class="text-title" style="width:90px;">
+													产品编码
+												</view>
+												<view class="text-normal  text-right"
+													style="overflow: hidden;text-overflow: ellipsis;">
+													{{item.ProductCode}}
 												</view>
 											</view>
 											<view class="text-row">
@@ -91,11 +109,11 @@
 											</view>
 											<view class="text-row">
 												<view class="text-title" style="width:90px;">
-													数量
+													计划开始
 												</view>
 												<view class="text-normal  text-right"
 													style="overflow: hidden;text-overflow: ellipsis;">
-													{{item.Qty}}
+													{{$moment(item.PlanStartAt).format("YYYY-MM-DD HH:mm")}}
 												</view>
 											</view>
 											<view class="text-row">
@@ -154,7 +172,7 @@
 
 		</scroll-view>
 		<!-- 筛选的弹出层 -->
-		<screenPopup ref="screenPopupSearch" :height="300" :screenPopupDataList.sync="screenPopupDataList"
+		<screenPopup ref="screenPopupSearch" :height="350" :screenPopupDataList.sync="screenPopupDataList"
 			@reset="reset" @confirm="confirm" @changeSelect="changeSelect"></screenPopup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
@@ -230,7 +248,7 @@ export default {
       selectWorkCenterName: {},
       screenPopupData: [{
         key: 'WorkOrderStatus',
-        value: '210',
+        value: '200,210,220',
         name: "工单状态",
         type: 'checkbox',
         array: [{
@@ -254,9 +272,24 @@ export default {
         // type: 'select',
         // array: [],
       }, {
+        key: 'ProductCode',
+        value: '',
+        name: "产品编码",
+        type: 'input',
+      }, {
         key: 'ProductName',
         value: '',
         name: "产品名称",
+        type: 'input',
+      }, {
+        key: 'MfgOrderNo',
+        value: '',
+        name: "ERP工单号",
+        type: 'input',
+      }, {
+        key: 'WorkOrderNo',
+        value: '',
+        name: "工单号",
         type: 'input',
       }, {
         key: 'StartDateTime',
@@ -686,10 +719,31 @@ export default {
           Operator: 'Contains'
         });
       }
+      if (this.searchData0.ProductCode) {
+        filters.push({
+          FieldName: 'ProductCode',
+          FieldValues: [this.searchData0.ProductCode],
+          Operator: 'Contains'
+        });
+      }
       if (this.searchData0.ProductName) {
         filters.push({
           FieldName: 'ProductName',
           FieldValues: [this.searchData0.ProductName],
+          Operator: 'Contains'
+        });
+      }
+      if (this.searchData0.MfgOrderNo) {
+        filters.push({
+          FieldName: 'MfgOrderNo',
+          FieldValues: [this.searchData0.MfgOrderNo],
+          Operator: 'Contains'
+        });
+      }
+      if (this.searchData0.WorkOrderNo) {
+        filters.push({
+          FieldName: 'WorkOrderNo',
+          FieldValues: [this.searchData0.WorkOrderNo],
           Operator: 'Contains'
         });
       }

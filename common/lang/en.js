@@ -100,6 +100,7 @@ export default {
 
 		"Setting_AboutScutum": "About Scutum",
 		"Setting_CheckUpdate": "Check for updates",
+		"Setting_OnlineUpdate": "Online Update",
 		"Setting_ChangePwd": "Change PassWord",
 		"Setting_QRCode": "Share QR code",
 		"Setting_NetWork": "NetWork",
@@ -565,6 +566,8 @@ export default {
 		"Access_Port_": "Please enter Data Monitor Port",
 		"Access_IPAddressPort": "Please enter Data Monitor IP Address Or Domain Name",
 		"Version_Latest": "It is the latest version",
+		"Version_NoInfo": "Version information is not available",
+		"Version_Wgt": "Failed to download wgt.",
 		"Version_WgtFail": "Failed to download wgt.",
 		"Version_Loading": "Updating...",
 		"Version_Install": "Installing update file...",

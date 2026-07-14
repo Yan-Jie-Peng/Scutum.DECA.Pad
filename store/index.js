@@ -62,9 +62,9 @@ const store = new Vuex.Store({
     SKIN: uni.getStorageSync('skin') ? uni.getStorageSync('skin') : 'default', //主题色
     iosURL: "https://apps.apple.com/cn/app/%E6%95%B0%E8%85%BE/id6753126756", //苹果应用市场地址
     andriodURL: "https://api.scutum.cloud/api/ProductVersion/DownloadApk?fileName=Scutum.apk", //安卓下载包地址
-    WgtUrl: "https://api.scutum.cloud/api/ProductVersion/DownloadWgt?fileName=hot_update.wgt", //热更新地址（ios和安卓）
+    WgtUrl: "", // 热更新 wgt：{ConfigHttpIP}/Packages/Update.wgt
     downLoadAppUrl: "https://scutum.cloud/#/downLoadApp", //下载app的地址(ios会跳转苹果应用市场；安卓会下载apk安装包)
-    versionUrl: "", //版本更新的文件地址
+    versionUrl: "", // 热更新版本：{ConfigHttpIP}/Packages/version.json
     findChecked: uni.getStorageSync('findChecked') ? uni.getStorageSync('findChecked') : 1, //是否开启tab页的发现,1显示，-1不显示
     IsTest: false, //演示还是正式数据。用来设置图表数据是从测试json读取还是从接口读取。true 测试数据，从测试json读取。false 调接口的真实数据
     signalURL: uni.getStorageSync('signalUrl') ? uni.getStorageSync('signalUrl') : '',
@@ -74,6 +74,15 @@ const store = new Vuex.Store({
     MsgNum: 0,
     // SystemSettingArgs: uni.getStorageSync('SystemSettingArgs') ? uni.getStorageSync('SystemSettingArgs') : {}, //系统设置项
     AclPermission: uni.getStorageSync('AclPermission') ? uni.getStorageSync('AclPermission') : {}, //功能权限
+    // 生产数据域区域权限（与 Web orderMgmtAreaIds 对齐；Admin 为空数组表示不限制）
+    orderMgmtAreaIds: (() => {
+      try {
+        const raw = uni.getStorageSync('OrderMgmtAreaIds')
+        return raw ? JSON.parse(raw) : []
+      } catch (e) {
+        return []
+      }
+    })(),
     SheDingParentId: "Setting", //设定点位参数//20000000
     SheDingParentTypeId: "20000000",//设定点位参数
     GuanJianParentId: "Summary", //关键点位参数(概览)//10000000
@@ -206,6 +215,17 @@ const store = new Vuex.Store({
     setShowHomeNotice: (state, showHomeNotice) => {
       state.showHomeNotice = showHomeNotice
     },
+    // 按访问地址拼装本地 Packages 热更新 URL（对齐 Burley）
+    setHotUpdateUrls: (state, baseUrl) => {
+      const base = String(baseUrl || '').replace(/\/+$/, '')
+      if (!base) {
+        state.WgtUrl = ''
+        state.versionUrl = ''
+        return
+      }
+      state.WgtUrl = base + '/Pad/Update.wgt'
+      state.versionUrl = base + '/Pad/version.json'
+    },
     //热更新地址
     setWgtUrl: (state, WgtUrl) => {
       state.WgtUrl = WgtUrl
@@ -249,6 +269,12 @@ const store = new Vuex.Store({
     setAclPermission(state, data) {
       state.AclPermission = data
       uni.setStorageSync('AclPermission', data)
+    },
+    // 生产数据域区域权限
+    setDataAreaPermission(state, data) {
+      const orderMgmtAreaIds = (data && data.orderMgmtAreaIds) || []
+      state.orderMgmtAreaIds = orderMgmtAreaIds
+      uni.setStorageSync('OrderMgmtAreaIds', JSON.stringify(orderMgmtAreaIds))
     },
     getSysInfo() {
       uni.getSystemInfo({
@@ -405,7 +431,7 @@ const store = new Vuex.Store({
       state.pushMessage = message || {};
     },
     //退出登录的时候清空用户信息
-    clearLogin() {
+    clearLogin(state) {
       // uni.setStorageSync("defaultSiteName", null);
       // uni.setStorageSync("defaultSiteId", null);
       // uni.setStorageSync("defaultSiteCode", null);
@@ -430,6 +456,10 @@ const store = new Vuex.Store({
       uni.setStorageSync("AccountCode", null);
       uni.setStorageSync("guide", null);
       uni.setStorageSync("OwnerCode", null);
+      uni.setStorageSync('OrderMgmtAreaIds', '[]');
+      if (state) {
+        state.orderMgmtAreaIds = []
+      }
     },
 
   },
@@ -476,8 +506,11 @@ const store = new Vuex.Store({
               })
               context.dispatch("getOwner")
                 .then(res1 => {
-                  if (res1) { context.dispatch("getAcl")
-                    resolve()
+                  if (res1) {
+                    context.dispatch("getAcl")
+                    context.dispatch("getDataPermission")
+                      .then(() => resolve())
+                      .catch(() => resolve())
                   } else {
                     resolve("noEnterPrise")
                   }
@@ -632,6 +665,42 @@ const store = new Vuex.Store({
           // console.log(err)
         });
 
+    },
+    // 获取生产数据域区域权限（对齐 Web GetDataPermissionByUserId）
+    getDataPermission() {
+      const DATA_SCOPE_TYPE_AREA = 1
+      const DATA_ENTITY_ORDER = 0
+      return new Promise((resolve, reject) => {
+        const userCode = uni.getStorageSync('UserCode') || ''
+        const accountCodeAdmin = Vue.prototype.$store.state.accountCodeAdmin || 'admin'
+        if (userCode === accountCodeAdmin || userCode.toUpperCase() === String(accountCodeAdmin).toUpperCase()) {
+          Vue.prototype.$store.commit('setDataAreaPermission', { orderMgmtAreaIds: [] })
+          resolve()
+          return
+        }
+        const userId = uni.getStorageSync('UserId')
+        Vue.prototype.$http
+          .post('/api/SystemMgmt/GetDataPermissionByUserId?userId=' + userId, '{}')
+          .then(res => {
+            if (Vue.prototype.$isApiSuccess(res)) {
+              const data = Vue.prototype.$getApiData(res)
+              const rights = Array.isArray(data) ? data : []
+              const areaRights = rights.filter(r => r.DataScopeType === DATA_SCOPE_TYPE_AREA)
+              const orderMgmtAreaIds = [...new Set(
+                areaRights
+                  .filter(r => r.DataEntityType === DATA_ENTITY_ORDER)
+                  .map(r => r.DataScopeId)
+              )]
+              Vue.prototype.$store.commit('setDataAreaPermission', { orderMgmtAreaIds })
+              resolve()
+            } else {
+              reject(res)
+            }
+          })
+          .catch(err => {
+            reject(err)
+          })
+      })
     }
   }
 })

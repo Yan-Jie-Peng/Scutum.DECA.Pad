@@ -116,6 +116,9 @@ if (uni.getStorageSync("ConfigWebsocketIP")) {
 	defaultURL_Signalr = uni.getStorageSync('ConfigWebsocketIP') 
 }
 store.commit('setBaseURL', defaultURL)
+if (defaultURL) {
+	store.commit('setHotUpdateUrls', defaultURL)
+}
 store.commit('setIsTest', false) //演示还是正式数据。用来设置图表数据是从测试json读取还是从接口读取。true 测试数据，从测试json读取。false 调接口的真实数据
 Vue.prototype.$onLaunched = new Promise(resolve => {
 	Vue.prototype.$isResolve = resolve

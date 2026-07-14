@@ -152,7 +152,11 @@ export default {
     plus.navigator.setStatusBarBackground("#1d2025") //设置顶部状态栏颜色
     // #endif
     // this.loadTrue = true
-    // await this.$refs.version.getVersion()
+    this.$nextTick(() => {
+      if (this.$refs.version) {
+        this.$refs.version.getVersion(false)
+      }
+    })
     this.currentTab = "workOrder"
     this.showHeader = false
     let self = this

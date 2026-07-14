@@ -63,6 +63,9 @@
 					<switch :checked="findChecked" @change="switch1Change"  color="#B1A1EA"/>
 			</view>
 		</view> -->
+    <view class="list_button" @click="check()" style="border-bottom:none;">
+        {{$t('Message.Setting_OnlineUpdate')}}
+    </view>
     <view class="list_button" @click="changeAcount()" style="border-bottom:none;">
       {{$t('Message.Setting_SwitchAccount')}}
     </view>
@@ -140,9 +143,11 @@ export default {
         url: '/pages/index/index'
       });
     },
-    //检查更新
+    // 在线更新（本地 Packages 热更新）
     check() {
-      this.$refs.version.check()
+      if (this.$refs.version) {
+        this.$refs.version.getVersion(true)
+      }
     },
     set() {
       uni.navigateTo({

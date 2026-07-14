@@ -1157,7 +1157,7 @@ export default {
 	}
 
 	.no-data-out {
-		background-color: var(--back-gray);
+		/* background-color: var(--back-gray); */
 		padding: 10px 0;
 	}
 
@@ -1204,7 +1204,7 @@ export default {
 	}
 
 	.swipe-action-container {
-		background: var(--back-gray);
+		/* background: var(--back-gray); */
 		padding: 10px;
 	}
 
