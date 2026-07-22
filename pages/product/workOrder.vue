@@ -576,21 +576,21 @@ export default {
         btnList.push({
           text: '编辑',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Edit') ?
               'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
           },
         });
         btnList.push({
           text: '审核',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Audit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Audit') ?
               'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
           },
         });
         btnList.push({
           text: '删除',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Delete') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Delete') ?
               'rgba(247, 81, 74,0.5)' : '#F7514A',
           },
         });
@@ -599,7 +599,7 @@ export default {
         btnList.push({
           text: '撤审',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Audit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Audit') ?
               'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
           },
         });
@@ -607,7 +607,7 @@ export default {
           btnList.push({
             text: '启动',
             style: {
-              backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+              backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
                 'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
             },
           });
@@ -617,14 +617,14 @@ export default {
         btnList.push({
           text: '挂起',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
               'rgba(239, 211, 37,0.5)' : 'rgba(239, 211, 37,1)',
           },
         });
         btnList.push({
           text: '关闭',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Edit') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -633,14 +633,14 @@ export default {
         btnList.push({
           text: '恢复',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
               'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
           },
         });
         btnList.push({
           text: '关闭',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrder.Edit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Edit') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -840,7 +840,7 @@ export default {
       }, 500)
       //item是列表的每一项，item1是按钮的每一项
       var doc = this;
-      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.WorkOrderMgmt.Edit')) {
         setTimeout(() => {
           uni.navigateTo({
             url: '/pages/product/workOrderAdd?id=' + item.WorkOrderId + '&type=编辑'
@@ -848,26 +848,26 @@ export default {
         }, 100)
         return;
       }
-      if (item1.content.text == "报工" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+      if (item1.content.text == "报工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Edit')) {
         uni.navigateTo({
           url: '/pages/product/workOrderOpRcd?WorkOrderId=' + item.WorkOrderId
         });
         return;
       }
       let content;
-      if (item1.content.text == "删除" && !this.DisabledBtn('WOM.WorkOrder.Delete')) {
+      if (item1.content.text == "删除" && !this.DisabledBtn('WOM.WorkOrderMgmt.Delete')) {
         content = "删除"
-      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkOrder.Audit')) {
+      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkOrderMgmt.Audit')) {
         content = "审核"
-      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkOrder.Audit')) {
+      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkOrderMgmt.Audit')) {
         content = "撤审"
-      } else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+      } else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
         content = "启动"
-      } else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+      } else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
         content = "挂起"
-      } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrder.Exec')) {
+      } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
         content = "恢复"
-      } else if (item1.content.text == "关闭" && !this.DisabledBtn('WOM.WorkOrder.Edit')) {
+      } else if (item1.content.text == "关闭" && !this.DisabledBtn('WOM.WorkOrderMgmt.Edit')) {
         content = "关闭"
       }
       if (!content) {

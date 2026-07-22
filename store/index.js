@@ -656,7 +656,7 @@ const store = new Vuex.Store({
             var result = Vue.prototype.$getApiData(res);
             let obj = {}
             result.forEach(item => {
-              obj[item.SystemModuleCode + "." + item.SystemFunctionCode + "." + item.SystemFunctionRightCode] = true
+              obj[item.SystemModuleCode + "." + item.SystemFunctionCode + "." + item.SystemRightCode] = true
             })
             Vue.prototype.$store.commit("setAclPermission", obj)
           }

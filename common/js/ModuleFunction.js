@@ -76,12 +76,12 @@ let ModuleFunctionJson = {
   "WOM.MfgOrder.Delete": "WOM.MfgOrder." + Delete,
   "WOM.MfgOrder.View": "WOM.MfgOrder." + View,
 
-  "WOM.WorkOrder.Add": "WOM.WorkOrder." + Add,
-  "WOM.WorkOrder.Edit": "WOM.WorkOrder." + Edit,
-  "WOM.WorkOrder.Audit": "WOM.WorkOrder." + Audit,
-  "WOM.WorkOrder.Exec": "WOM.WorkOrder." + Exec,
-  "WOM.WorkOrder.Delete": "WOM.WorkOrder." + Delete,
-  "WOM.WorkOrder.View": "WOM.WorkOrder." + View,
+  "WOM.WorkOrderMgmt.Add": "WOM.WorkOrderMgmt." + Add,
+  "WOM.WorkOrderMgmt.Edit": "WOM.WorkOrderMgmt." + Edit,
+  "WOM.WorkOrderMgmt.Audit": "WOM.WorkOrderMgmt." + Audit,
+  "WOM.WorkOrderMgmt.Exec": "WOM.WorkOrderMgmt." + Exec,
+  "WOM.WorkOrderMgmt.Delete": "WOM.WorkOrderMgmt." + Delete,
+  "WOM.WorkOrderMgmt.View": "WOM.WorkOrderMgmt." + View,
 
   "WOM.MfgCpltOrder.Add": "WOM.MfgCpltOrder." + Add,
   "WOM.MfgCpltOrder.Edit": "WOM.MfgCpltOrder." + Edit,

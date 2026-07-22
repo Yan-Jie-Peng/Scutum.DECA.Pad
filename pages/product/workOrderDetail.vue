@@ -275,7 +275,7 @@
 						</view>
 						<view class="data-btn-out"
 							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-							<view class="data-btn" @click="addWorkOrderCplt">报工</view>
+							<view class="data-btn" v-if="DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
 						</view>
 					</view>
 				</view>
@@ -324,7 +324,7 @@
 						</view>
 						<view class="data-btn-out"
 							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-							<view class="data-btn" @click="addInspOrder">检验</view>
+							<view class="data-btn" v-if="!DisabledBtn('QCM.InspOrder.Add')" @click="addInspOrder">检验</view>
 						</view>
 
 					</view>
@@ -333,15 +333,15 @@
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showActionBar">
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
-				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220||(orderDetail.WorkOrderStatus==200&&(!orderDetail.WorkCenterId||DisabledBtn('WOM.WorkOrder.Exec')))||(orderDetail.WorkOrderStatus==220&&DisabledBtn('WOM.WorkOrder.Exec')))?1:''"
+				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220||(orderDetail.WorkOrderStatus==200&&(!orderDetail.WorkCenterId||DisabledBtn('WOM.WorkOrderMgmt.Exec')))||(orderDetail.WorkOrderStatus==220&&DisabledBtn('WOM.WorkOrderMgmt.Exec')))?1:''"
 				@click="doAction(orderDetail.WorkOrderStatus==220?'resume':'startup')">
 				{{orderDetail.WorkOrderStatus==220?'恢复':$t('Message.Operator_Start')}}
 			</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrder.Exec')?1:''"
+				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrderMgmt.Exec')?1:''"
 				@click="doAction('stop')">{{$t('Message.Operator_Stop')}}</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-gray);"
-				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220||DisabledBtn('WOM.WorkOrder.Edit'))?1:''"
+				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220||DisabledBtn('WOM.WorkOrderMgmt.Exec'))?1:''"
 				@click="doAction('close')">
 				关闭
 			</view>
@@ -767,12 +767,12 @@ export default {
     doAction(type) {
       if (!type) return
       const status = this.orderDetail.WorkOrderStatus
-      if (type == 'check' && (status != 100 || this.DisabledBtn('WOM.WorkOrder.Audit'))) return
-      if (type == 'uncheck' && (status != 200 || this.DisabledBtn('WOM.WorkOrder.Audit'))) return
-      if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
-      if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
-      if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrder.Exec'))) return
-      if (type == 'close' && ((status != 200 && status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrder.Edit'))) return
+      if (type == 'check' && (status != 100 || this.DisabledBtn('WOM.WorkOrderMgmt.Audit'))) return
+      if (type == 'uncheck' && (status != 200 || this.DisabledBtn('WOM.WorkOrderMgmt.Audit'))) return
+      if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
+      if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
+      if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
+      if (type == 'close' && ((status != 200 && status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Edit'))) return
       const text = this.getActionText(type)
       if (!text) return
       this.pendingActionType = type
