@@ -202,9 +202,10 @@
 						<view class="table-out" v-show="completeList.length>0">
 							<view class="table-head" style="font-weight:bold">
 								<view class="table-col" style="width:25%">生产中心</view>
-								<view class="table-col" style="width:25%">合格量</view>
-								<view class="table-col" style="width:25%">不合格量</view>
-								<view class="table-col" style="width:25%">总量</view>
+								<view class="table-col" style="width:20%">合格量</view>
+								<view class="table-col" style="width:20%">不合格量</view>
+								<view class="table-col" style="width:20%">总量</view>
+                <view class="table-col" style="width:15%"></view>
 							</view>
 							<view class="table-body">
 								<view v-for="item,index in completeList" :key="index">
@@ -213,9 +214,10 @@
 											@click="showCompleteDetail(item)">
 											{{item.WorkCenterName}}
 										</view>
-										<view class="table-col" style="width:25%">{{item.totalQty}}</view>
-										<view class="table-col" style="width:25%">{{item.totalBadQty}}</view>
-										<view class="table-col" style="width:25%">{{item.totalNum}}</view>
+										<view class="table-col" style="width:20%">{{item.totalQty}}</view>
+										<view class="table-col" style="width:20%">{{item.totalBadQty}}</view>
+										<view class="table-col" style="width:20%">{{item.totalNum}}</view>
+										<view class="table-col" style="width:15%"></view>
 									</view>
 									<!-- 展开报工明细 -->
 									<view v-if="item.showDetail"
@@ -224,9 +226,10 @@
 											<view class="table-col" style="width:25%;">
 												报工时间
 											</view>
-											<view class="table-col" style="width:25%">合格量</view>
-											<view class="table-col" style="width:25%">不合格量</view>
-											<view class="table-col" style="width:25%">数量</view>
+											<view class="table-col" style="width:20%">合格量</view>
+											<view class="table-col" style="width:20%">不合格量</view>
+											<view class="table-col" style="width:20%">数量</view>
+											<view class="table-col" style="width:15%">状态</view>
 										</view>
 										<uni-swipe-action v-if="item.showDetail">
 											<uni-swipe-action-item class="swipe-action-item" :threshold="0"
@@ -235,9 +238,10 @@
 													<view class="table-col" style="width:25%;">
 														{{$moment(item2.OpDateTime).format("YYYY-MM-DD HH:mm")}}
 													</view>
-													<view class="table-col" style="width:25%">{{item2.Qty}}</view>
-													<view class="table-col" style="width:25%">{{item2.BadQty}}</view>
-													<view class="table-col" style="width:25%">{{item2.Num}}</view>
+													<view class="table-col" style="width:20%">{{item2.Qty}}</view>
+													<view class="table-col" style="width:20%">{{item2.BadQty}}</view>
+													<view class="table-col" style="width:20%">{{item2.Num}}</view>
+													<view class="table-col" style="width:15%"><view class="state-item state-item-purple" style="width: 70px;margin: auto;" v-if="item2.ReviewedBy">已审核</view><view class="state-item state-item-orange" style="width: 80px;margin: 0 auto;" v-else>未审核</view></view>
 												</view>
 												<template v-slot:right>
 													<view style="display: flex;"
@@ -264,9 +268,10 @@
 								</view>
 								<view class="table-row" style="font-weight:bold">
 									<view class="table-col" style="width:25%">汇总</view>
-									<view class="table-col" style="width:25%">{{num1}}</view>
-									<view class="table-col" style="width:25%">{{num2}}</view>
-									<view class="table-col" style="width:25%">{{num3}}</view>
+									<view class="table-col" style="width:20%">{{num1}}</view>
+									<view class="table-col" style="width:20%">{{num2}}</view>
+									<view class="table-col" style="width:20%">{{num3}}</view>
+									<view class="table-col" style="width:15%"></view>
 								</view>
 							</view>
 						</view>
@@ -275,7 +280,7 @@
 						</view>
 						<view class="data-btn-out"
 							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-							<view class="data-btn" v-if="DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
+							<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
 						</view>
 					</view>
 				</view>
@@ -633,6 +638,7 @@ export default {
                   WorkCpltOrderId: item.WorkCpltOrderId,
                   WorkCpltOrderStatus: item.WorkCpltOrderStatus,
                   WorkCpltOrderDate: item.WorkCpltOrderDate,
+                  ReviewedBy: item.ReviewedBy,
                   OpDateTime: item.OpDateTime,
                   Qty: item.Qty,
                   BadQty: item.BadQty,
