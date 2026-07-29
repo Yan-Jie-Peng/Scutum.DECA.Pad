@@ -171,6 +171,14 @@
 			</view>
 
 		</scroll-view>
+		<view class="batch-cplt-bar">
+			<view class="batch-cplt-bar-out">
+				<view class="batch-cplt-item" @click="goBatchMfgCplt">
+					<i class="scutumfont scutum-gongdan"></i>
+					<view class="batch-cplt-item-text">批量报工</view>
+				</view>
+			</view>
+		</view>
 		<!-- 筛选的弹出层 -->
 		<screenPopup ref="screenPopupSearch" :height="350" :screenPopupDataList.sync="screenPopupDataList"
 			@reset="reset" @confirm="confirm" @changeSelect="changeSelect"></screenPopup>
@@ -397,13 +405,29 @@ export default {
         success: (res) => {
           const searchHeight = 30
           const margin = 10
+          const batchBar = 65
           if (this.hideAreaTab) {
-            this.scrollHeight = res.windowHeight - searchHeight - margin
+            this.scrollHeight = res.windowHeight - searchHeight - margin - batchBar
           } else {
-            this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - searchHeight - margin
+            this.scrollHeight = res.windowHeight - res.statusBarHeight - 52 - 65 - searchHeight - margin - batchBar
           }
         }
       });
+    },
+    goBatchMfgCplt() {
+      const areaId = this.getActiveAreaId()
+      if (!areaId) {
+        this.type = 'warn'
+        this.message = '请先选择区域'
+        this.$refs.popup.open()
+        return
+      }
+      let url = '/pages/product/batchMfgCpltOrder?AreaId=' + areaId
+      const areaName = this.hideAreaTab ? this.fixedAreaName : ((this.AreaList[this.tabIndex] || {}).AreaName || '')
+      if (areaName) {
+        url += '&AreaName=' + encodeURIComponent(areaName)
+      }
+      uni.navigateTo({ url })
     },
     getActiveAreaId() {
       if (this.hideAreaTab && this.fixedAreaId) {
@@ -1180,5 +1204,55 @@ export default {
 
 	>>>.uni-progress-bar {
 		background-color: #fff;
+	}
+
+	.batch-cplt-bar {
+		position: fixed;
+		left: 0;
+		bottom: 0;
+		width: 100%;
+		height: 65px;
+		padding-bottom: env(safe-area-inset-bottom);
+		background-color: #fff;
+		border-top: 1px solid var(--line-gray);
+		z-index: 20;
+		box-sizing: content-box;
+	}
+
+	.batch-cplt-bar-out {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		display: flex;
+		justify-content: space-around;
+		align-items: center;
+	}
+
+	.batch-cplt-item {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		padding: 10px 0;
+		box-sizing: border-box;
+		min-width: 80px;
+	}
+
+	.batch-cplt-item .scutumfont {
+		font-size: 25px;
+		color: #000;
+		width: 100%;
+		text-align: center;
+		line-height: 1;
+	}
+
+	.batch-cplt-item-text {
+		width: 100%;
+		text-align: center;
+		font-size: 13px;
+		line-height: 24px;
+		white-space: nowrap;
+		color: #000;
 	}
 </style>

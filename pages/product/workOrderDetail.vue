@@ -109,32 +109,185 @@
 				</view>
 			</view>
 			<view style="margin-top: 10px;">
-				<!--      <view class="data-out">
-          <view class="content-title">操作记录
-            <i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandOR" @click="expandOR = false"></i>
-            <i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandOR = true"></i>
-          </view>
-          <view class="table-out" style="background:inherit;" v-show="expandOR">
-            <view class="item-container" v-for="item,index in OperationRecordList" :key="index">
-              <view style="display:flex;padding:0 10px;justify-content: space-between;align-items: center;line-height: 24px;">
-                <view>{{moment1(item.OpDateTime)}}</view>
-                <view>{{ item.WorkOrderStatus==100 ? '撤审' : item.WorkOrderStatus==200 ? '审核' : item.WorkOrderStatus==210 ? '启动' : item.WorkOrderStatus==220 ? '挂起' : item.WorkOrderStatus==300 ? '完成' : '-' }}工单</view>
-                <view>{{item.OpUserName}}</view>
-              </view>
-            </view>
-            <view v-show="OperationRecordList.length==0" class="no-data-out">
-              <no-data></no-data>
-            </view>
+				<view class="detail-tab-bar">
+					<view class="detail-tab-item" :class="{ 'detail-tab-active': detailTab === 'cplt' }"
+						@click="switchDetailTab('cplt')">报工</view>
+					<view class="detail-tab-item" :class="{ 'detail-tab-active': detailTab === 'tool' }"
+						@click="switchDetailTab('tool')">工具</view>
+					<view class="detail-tab-item" :class="{ 'detail-tab-active': detailTab === 'ipqc' }"
+						@click="switchDetailTab('ipqc')">IPQC</view>
+					<view class="detail-tab-item" :class="{ 'detail-tab-active': detailTab === 'sop' }"
+						@click="switchDetailTab('sop')">SOP指导书</view>
+				</view>
 
-          </view>
-        </view> -->
-				<view class="data-out">
-					<view class="content-title">标准作业规程
-						<i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandWi"
-							@click="expandWi = false"></i>
-						<i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandWi = true"></i>
+				<!-- 报工 -->
+				<view class="data-out" v-show="detailTab === 'cplt'">
+					<view class="table-out" v-show="completeList.length>0">
+						<view class="table-head" style="font-weight:bold">
+							<view class="table-col" style="width:25%">生产中心</view>
+							<view class="table-col" style="width:20%">合格量</view>
+							<view class="table-col" style="width:20%">不合格量</view>
+							<view class="table-col" style="width:20%">总量</view>
+							<view class="table-col" style="width:15%"></view>
+						</view>
+						<view class="table-body">
+							<view v-for="item,index in completeList" :key="index">
+								<view class="table-row">
+									<view class="table-col" style="width:25%;text-decoration: underline;"
+										@click="showCompleteDetail(item)">
+										{{item.WorkCenterName}}
+									</view>
+									<view class="table-col" style="width:20%">{{item.totalQty}}</view>
+									<view class="table-col" style="width:20%">{{item.totalBadQty}}</view>
+									<view class="table-col" style="width:20%">{{item.totalNum}}</view>
+									<view class="table-col" style="width:15%"></view>
+								</view>
+								<view v-if="item.showDetail"
+									style="padding:5px 0;background:var(--back-gray);width: calc(100%);box-sizing: border-box;    margin: auto;">
+									<view class="table-row">
+										<view class="table-col" style="width:25%;">报工时间</view>
+										<view class="table-col" style="width:20%">合格量</view>
+										<view class="table-col" style="width:20%">不合格量</view>
+										<view class="table-col" style="width:20%">数量</view>
+										<view class="table-col" style="width:15%">状态</view>
+									</view>
+									<uni-swipe-action v-if="item.showDetail">
+										<uni-swipe-action-item class="swipe-action-item" :threshold="0"
+											v-for="item2,index2 in item.details" :key="index2+'-'">
+											<view class="table-row">
+												<view class="table-col" style="width:25%;">
+													{{$moment(item2.OpDateTime).format("YYYY-MM-DD HH:mm")}}
+												</view>
+												<view class="table-col" style="width:20%">{{item2.Qty}}</view>
+												<view class="table-col" style="width:20%">{{item2.BadQty}}</view>
+												<view class="table-col" style="width:20%">{{item2.Num}}</view>
+												<view class="table-col" style="width:15%">
+													<view class="state-item state-item-purple" style="width: 70px;margin: auto;" v-if="item2.ReviewedBy">已审核</view>
+													<view class="state-item state-item-orange" style="width: 80px;margin: 0 auto;" v-else>未审核</view>
+												</view>
+											</view>
+											<template v-slot:right>
+												<view style="display: flex;"
+													v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
+													<view class="action-items" v-if="item2.WorkCpltOrderStatus==100"
+														@click="toEditWorkCpltOrder(item2)"
+														style="background-color: var(--color-orange);">
+														<view class="action-items-in">
+															<view class="action-items-text">编辑</view>
+														</view>
+													</view>
+													<view class="action-items" v-if="item2.WorkCpltOrderStatus==100"
+														@click="toDeleteWorkCpltOrder(item2)"
+														style="background-color: var(--color-red);">
+														<view class="action-items-in">
+															<view class="action-items-text">删除</view>
+														</view>
+													</view>
+												</view>
+											</template>
+										</uni-swipe-action-item>
+									</uni-swipe-action>
+								</view>
+							</view>
+							<view class="table-row" style="font-weight:bold">
+								<view class="table-col" style="width:25%">汇总</view>
+								<view class="table-col" style="width:20%">{{num1}}</view>
+								<view class="table-col" style="width:20%">{{num2}}</view>
+								<view class="table-col" style="width:20%">{{num3}}</view>
+								<view class="table-col" style="width:15%"></view>
+							</view>
+						</view>
 					</view>
-					<view class="table-out" style="background:inherit;" v-show="expandWi">
+					<view v-show="completeList.length==0" style="margin-top:10px" class="no-data-out">
+						<no-data></no-data>
+					</view>
+					<view class="data-btn-out"
+						v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
+						<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
+					</view>
+				</view>
+
+				<!-- 工具 -->
+				<view class="data-out" v-show="detailTab === 'tool'">
+					<view class="table-out" v-show="toolList.length>0">
+						<view class="table-head" style="font-weight:bold">
+							<view class="table-col" style="width:22%">类型</view>
+							<view class="table-col" style="width:22%">编码</view>
+							<view class="table-col" style="width:28%">名称</view>
+							<view class="table-col" style="width:28%">操作</view>
+						</view>
+						<view class="table-body">
+							<view class="table-row" v-for="item in toolList" :key="item.ToolingId">
+								<view class="table-col" style="width:22%">{{item.ToolingTypeName || '-'}}</view>
+								<view class="table-col" style="width:22%">{{item.ToolingCode || '-'}}</view>
+								<view class="table-col" style="width:28%">{{item.ToolingName || '-'}}</view>
+								<view class="table-col" style="width:28%">
+									<view v-if="canShowInstall(item)" class="tool-action-btn tool-action-install"
+										@click.stop="onToolAction(item, 'install')">安装</view>
+									<view v-if="canShowUninstall(item)" class="tool-action-btn tool-action-uninstall"
+										@click.stop="onToolAction(item, 'uninstall')">卸装</view>
+								</view>
+							</view>
+						</view>
+					</view>
+					<view v-show="toolList.length==0" class="no-data-out">
+						<no-data></no-data>
+					</view>
+					<view class="data-btn-out" v-show="targetEq">
+						<view class="data-btn" @click="scanToolCode">扫码</view>
+					</view>
+				</view>
+
+				<!-- IPQC -->
+				<view class="data-out" v-show="detailTab === 'ipqc'">
+					<view class="table-out" style="background:inherit;">
+						<uni-swipe-action class="swipe-action-container">
+							<uni-list :border="false">
+								<uni-swipe-action-item class="item-container" v-for="item,index in InspOrderList"
+									:key="index" :threshold="0" :right-options="item.btnList"
+									@click="clickInspOrderBtn($event, item)">
+									<view @click="clickInspOrderList(item)">
+										<view
+											style="display:flex;padding:10px;justify-content: space-between;align-items: center">
+											<view>{{getInspTypeName(item)}}</view>
+											<view>{{item.InspOrderNo}}</view>
+											<view class="state-item state-item-orange"
+												v-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
+												style="margin: initial;">创建</view>
+											<view class="state-item state-item-blue"
+												v-else-if="item.InspOrderStatus==200||item.InspOrderStatus=='200'"
+												style="margin: initial;">审核</view>
+											<view style="min-width: 45px;">{{item.OpUserName}}</view>
+											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD")}}</view>
+											<view class="action-items">
+												<image :src="require('@/common/images/edit.png')"
+													:class="DisabledBtn('QCM.InspOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
+													style="width: 24px;height: 24px;" @click.stop="editInspOrder(item)">
+												</image>
+												<image :src="require('@/common/images/delete.png')"
+													:class="DisabledBtn('QCM.InspOrder.Delete')||(item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
+													style="width: 24px;height: 24px;"
+													@click.stop="deleteInspOrder(item)">
+												</image>
+											</view>
+										</view>
+									</view>
+								</uni-swipe-action-item>
+							</uni-list>
+						</uni-swipe-action>
+						<view v-show="InspOrderList.length==0" class="no-data-out">
+							<no-data></no-data>
+						</view>
+						<view class="data-btn-out"
+							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
+							<view class="data-btn" v-if="!DisabledBtn('QCM.InspOrder.Add')" @click="addInspOrder">检验</view>
+						</view>
+					</view>
+				</view>
+
+				<!-- SOP -->
+				<view class="data-out" v-show="detailTab === 'sop'">
+					<view class="table-out" style="background:inherit;">
 						<uni-swipe-action class="swipe-action-container">
 							<uni-list :border="false">
 								<uni-swipe-action-item class="item-container" v-for="item,index in SopList"
@@ -159,179 +312,6 @@
 						<view v-show="SopList.length==0" class="no-data-out">
 							<no-data></no-data>
 						</view>
-
-					</view>
-				</view>
-				<!--   <view class="data-out" v-show="orderDetail.WorkOrderStatus != 100 && orderDetail.WorkOrderStatus != 200">
-          <view class="content-title">装卸工具
-            <i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandTool" @click="expandTool = false"></i>
-            <i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandTool = true"></i>
-          </view>
-          <view class="table-out" style="background:inherit;" v-show="expandTool">
-            <uni-swipe-action class="swipe-action-container">
-              <uni-list :border="false">
-                <uni-swipe-action-item class="item-container" v-for="item,index in InspOrderList" :key="index" :threshold="0" :right-options="item.btnList" @click="clickInspOrderBtn($event, item)">
-                  <view @click="clickInspOrderList(item)">
-                    <view style="display:flex;padding:10px;justify-content: space-between;align-items: center">
-                      <text style="font-weight: bold;">模具：*******{{item.ToolingName}}</text>
-                      <view class="state-item state-item-orange" style="margin: initial;">拆卸 </view>
-                      <view>张三</view>
-                      <view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD HH:mm:ss")}}</view>
-                    </view>
-                  </view>
-                </uni-swipe-action-item>
-              </uni-list>
-            </uni-swipe-action>
-            <view v-show="InspOrderList.length==0" class="no-data-out">
-              <no-data></no-data>
-            </view>
-            <view class="data-btn-out" v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-              <view class="data-btn" @click="addInspOrder">检验</view>
-            </view>
-
-          </view>
-        </view> -->
-				<view class="data-out" 
-					v-show="orderDetail.WorkOrderStatus != 100 && orderDetail.WorkOrderStatus != 200">
-					<view class="content-title">完工汇报
-						<i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandCplt"
-							@click="expandCplt = false"></i>
-						<i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandCplt = true"></i>
-					</view>
-					<view v-show="expandCplt">
-						<view class="table-out" v-show="completeList.length>0">
-							<view class="table-head" style="font-weight:bold">
-								<view class="table-col" style="width:25%">生产中心</view>
-								<view class="table-col" style="width:20%">合格量</view>
-								<view class="table-col" style="width:20%">不合格量</view>
-								<view class="table-col" style="width:20%">总量</view>
-                <view class="table-col" style="width:15%"></view>
-							</view>
-							<view class="table-body">
-								<view v-for="item,index in completeList" :key="index">
-									<view class="table-row">
-										<view class="table-col" style="width:25%;text-decoration: underline;"
-											@click="showCompleteDetail(item)">
-											{{item.WorkCenterName}}
-										</view>
-										<view class="table-col" style="width:20%">{{item.totalQty}}</view>
-										<view class="table-col" style="width:20%">{{item.totalBadQty}}</view>
-										<view class="table-col" style="width:20%">{{item.totalNum}}</view>
-										<view class="table-col" style="width:15%"></view>
-									</view>
-									<!-- 展开报工明细 -->
-									<view v-if="item.showDetail"
-										style="padding:5px 0;background:var(--back-gray);width: calc(100%);box-sizing: border-box;    margin: auto;">
-										<view class="table-row">
-											<view class="table-col" style="width:25%;">
-												报工时间
-											</view>
-											<view class="table-col" style="width:20%">合格量</view>
-											<view class="table-col" style="width:20%">不合格量</view>
-											<view class="table-col" style="width:20%">数量</view>
-											<view class="table-col" style="width:15%">状态</view>
-										</view>
-										<uni-swipe-action v-if="item.showDetail">
-											<uni-swipe-action-item class="swipe-action-item" :threshold="0"
-												v-for="item2,index2 in item.details" :key="index2+'-'">
-												<view class="table-row">
-													<view class="table-col" style="width:25%;">
-														{{$moment(item2.OpDateTime).format("YYYY-MM-DD HH:mm")}}
-													</view>
-													<view class="table-col" style="width:20%">{{item2.Qty}}</view>
-													<view class="table-col" style="width:20%">{{item2.BadQty}}</view>
-													<view class="table-col" style="width:20%">{{item2.Num}}</view>
-													<view class="table-col" style="width:15%"><view class="state-item state-item-purple" style="width: 70px;margin: auto;" v-if="item2.ReviewedBy">已审核</view><view class="state-item state-item-orange" style="width: 80px;margin: 0 auto;" v-else>未审核</view></view>
-												</view>
-												<template v-slot:right>
-													<view style="display: flex;"
-														v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-														<view class="action-items" v-if="item2.WorkCpltOrderStatus==100"
-															@click="toEditWorkCpltOrder(item2)"
-															style="background-color: var(--color-orange);">
-															<view class="action-items-in">
-																<view class="action-items-text">编辑</view>
-															</view>
-														</view>
-														<view class="action-items" v-if="item2.WorkCpltOrderStatus==100"
-															@click="toDeleteWorkCpltOrder(item2)"
-															style="background-color: var(--color-red);">
-															<view class="action-items-in">
-																<view class="action-items-text">删除</view>
-															</view>
-														</view>
-													</view>
-												</template>
-											</uni-swipe-action-item>
-										</uni-swipe-action>
-									</view>
-								</view>
-								<view class="table-row" style="font-weight:bold">
-									<view class="table-col" style="width:25%">汇总</view>
-									<view class="table-col" style="width:20%">{{num1}}</view>
-									<view class="table-col" style="width:20%">{{num2}}</view>
-									<view class="table-col" style="width:20%">{{num3}}</view>
-									<view class="table-col" style="width:15%"></view>
-								</view>
-							</view>
-						</view>
-						<view v-show="completeList.length==0 && expandCplt" style="margin-top:10px" class="no-data-out">
-							<no-data></no-data>
-						</view>
-						<view class="data-btn-out"
-							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-							<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
-						</view>
-					</view>
-				</view>
-				<view class="data-out" v-if="showInspc"
-					v-show="orderDetail.WorkOrderStatus != 100 && orderDetail.WorkOrderStatus != 200">
-					<view class="content-title">质量检测
-						<i class="scutumfont scutum-a-2-shujushousuo icon-add" v-if="expandInsp"
-							@click="expandInsp = false"></i>
-						<i class="scutumfont scutum-a-2-shujudankai icon-add" v-else @click="expandInsp = true"></i>
-					</view>
-					<view class="table-out" style="background:inherit;" v-show="expandInsp">
-						<uni-swipe-action class="swipe-action-container">
-							<uni-list :border="false">
-								<uni-swipe-action-item class="item-container" v-for="item,index in InspOrderList"
-									:key="index" :threshold="0" :right-options="item.btnList"
-									@click="clickInspOrderBtn($event, item)">
-									<view @click="clickInspOrderList(item)">
-										<view
-											style="display:flex;padding:10px;justify-content: space-between;align-items: center">
-											<view>{{getInspTypeName(item)}}</view>
-											<view>{{item.InspOrderNo}}</view>
-											<view class="state-item state-item-orange"
-												v-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
-												style="margin: initial;">创建</view>
-											<view class="state-item state-item-blue"
-												v-else-if="item.InspOrderStatus==200||item.InspOrderStatus=='200'"
-												style="margin: initial;">审核</view>
-											<view style="min-width: 45px;">{{item.OpUserName}}</view>
-											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD")}}</view>
-											<view class="action-items">
-												<image :src="require('@/common/images/edit.png')"
-													:class="DisabledBtn('QCM.InspOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
-													style="width: 24px;height: 24px;" @click.stop="editInspOrder(item)">
-													<image :src="require('@/common/images/delete.png')"
-														:class="DisabledBtn('QCM.InspOrder.Delete')||(item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
-														style="width: 24px;height: 24px;"
-														@click.stop="deleteInspOrder(item)">
-											</view>
-										</view>
-									</view>
-								</uni-swipe-action-item>
-							</uni-list>
-						</uni-swipe-action>
-						<view v-show="InspOrderList.length==0" class="no-data-out">
-							<no-data></no-data>
-						</view>
-						<view class="data-btn-out"
-							v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
-							<view class="data-btn" v-if="!DisabledBtn('QCM.InspOrder.Add')" @click="addInspOrder">检验</view>
-						</view>
-
 					</view>
 				</view>
 			</view>
@@ -419,11 +399,13 @@ export default {
       showType: 1, //1 汇总；2 详情
       InspTypeList: [],
       showInspc: false,
-      expandOR: false,
-      expandCplt: false,
-      expandInsp: false,
-      expandWi: false,
-      expandTool: false,
+      detailTab: 'cplt',
+      toolList: [],
+      targetEq: null,
+      toolingTypeMap: {},
+      toolLoading: false,
+      TOOLING_SETUP: 1,
+      TOOLING_TEARDOWN: 2,
       SopList: [],
       pendingActionType: '',
       actionMemo: '',
@@ -462,6 +444,9 @@ export default {
     },
     needMemoAction() {
       return ['startup', 'stop', 'resume', 'close'].indexOf(this.pendingActionType) > -1
+    },
+    hasMoldInstalledOnTarget() {
+      return (this.toolList || []).some(item => item.isInjectionMold && item.installedOnTarget)
     }
   },
   onReady() {
@@ -506,9 +491,339 @@ export default {
     onPullDownRefresh() {
       this.getDetail()
       this.getWorkOrderCpltOrder()
+      this.loadToolList()
       setTimeout(() => {
         uni.stopPullDownRefresh();
       }, 500)
+    },
+    switchDetailTab(tab) {
+      this.detailTab = tab
+      if (tab === 'tool') {
+        this.loadToolList()
+      }
+    },
+    canShowInstall(item) {
+      if (!this.targetEq || !item) return false
+      if (item.installedOnTarget) return false
+      if (item.isInjectionMold && this.hasMoldInstalledOnTarget) return false
+      return true
+    },
+    canShowUninstall(item) {
+      return !!(this.targetEq && item && item.installedOnTarget)
+    },
+    showToastMsg(type, message) {
+      this.type = type
+      this.message = message
+      if (this.$refs.popup) this.$refs.popup.open()
+    },
+    showAlertDialog(message, title) {
+      uni.showModal({
+        title: title || '提示',
+        content: message || '',
+        showCancel: false,
+        confirmText: '确定'
+      })
+    },
+    loadToolingTypeMap() {
+      if (this.toolingTypeMap && Object.keys(this.toolingTypeMap).length > 0) {
+        return Promise.resolve(this.toolingTypeMap)
+      }
+      return this.$http.post('/api/ToolingMgmt/GetToolingTypeList', JSON.stringify({})).then(res => {
+        const map = {}
+        if (this.$isApiSuccess(res)) {
+          const list = (this.$getApiData(res) || {}).Collection || this.$getApiData(res) || []
+            ; (Array.isArray(list) ? list : []).forEach(item => {
+              map[item.ToolingTypeId] = item
+            })
+        }
+        this.toolingTypeMap = map
+        return map
+      }).catch(() => {
+        this.toolingTypeMap = {}
+        return {}
+      })
+    },
+    resolveTargetEq() {
+      const workCenterId = this.orderDetail.WorkCenterId
+      if (!workCenterId) {
+        this.targetEq = null
+        return Promise.resolve(null)
+      }
+      const sortFilter = {
+        SortConditions: [{
+          FieldName: 'WorkUnitCode',
+          Operator: 'ASC'
+        }],
+        PageCondition: {
+          PageIndex: 1,
+          PageSize: 1
+        },
+        FilterConditions: [{
+          FieldName: 'WorkCenterId',
+          FieldValues: [workCenterId],
+          Operator: 'Equals'
+        }]
+      }
+      return this.$http.post('/api/FactoryModel/GetWorkUnitList', JSON.stringify(sortFilter)).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          this.targetEq = null
+          return null
+        }
+        const units = (this.$getApiData(res) || {}).Collection || []
+        if (!units.length) {
+          this.targetEq = null
+          return null
+        }
+        const workUnitId = units[0].WorkUnitId
+        return this.$http.post('/api/FactoryModel/GetWorkUnitEqList?workUnitId=' + workUnitId).then(res2 => {
+          if (!this.$isApiSuccess(res2)) {
+            this.targetEq = null
+            return null
+          }
+          let eqs = this.$getApiData(res2) || []
+          if (!Array.isArray(eqs)) eqs = []
+          let eq = eqs.find(a => a.IsHost) || null
+          if (!eq && eqs.length) {
+            eqs = eqs.slice().sort((a, b) => String(a.EqCode || '').localeCompare(String(b.EqCode || '')))
+            eq = eqs[0]
+          }
+          this.targetEq = eq || null
+          return this.targetEq
+        })
+      }).catch(() => {
+        this.targetEq = null
+        return null
+      })
+    },
+    fetchLatestSetupByToolingId(toolingId) {
+      const sortFilter = {
+        SortConditions: [{
+          FieldName: 'OperatedAt',
+          Operator: 'DESC'
+        }],
+        PageCondition: {
+          PageIndex: 1,
+          PageSize: 1
+        },
+        FilterConditions: [{
+          FieldName: 'ToolingId',
+          FieldValues: [toolingId],
+          Operator: 'Equals'
+        }]
+      }
+      return this.$http.post('/api/ToolingMgmt/GetToolingSetupRecordList', JSON.stringify(sortFilter)).then(res => {
+        if (!this.$isApiSuccess(res)) return null
+        const list = (this.$getApiData(res) || {}).Collection || []
+        return list.length ? list[0] : null
+      }).catch(() => null)
+    },
+    loadToolList() {
+      if (this.toolLoading) return Promise.resolve()
+      this.toolLoading = true
+      const operationId = this.orderDetail.OperationId
+      if (!operationId) {
+        this.toolList = []
+        this.targetEq = null
+        this.toolLoading = false
+        return Promise.resolve()
+      }
+      return Promise.all([
+        this.resolveTargetEq(),
+        this.loadToolingTypeMap(),
+        this.$http.post('/api/ProcessMgmt/GetOperationStepList', JSON.stringify({
+          FilterConditions: [{
+            FieldName: 'OperationId',
+            FieldValues: [operationId],
+            Operator: 'Equals'
+          }]
+        }))
+      ]).then(([, typeMap, stepRes]) => {
+        if (!this.$isApiSuccess(stepRes)) {
+          this.toolList = []
+          return
+        }
+        const steps = (this.$getApiData(stepRes) || {}).Collection || []
+        if (!steps.length) {
+          this.toolList = []
+          return
+        }
+        return Promise.all(steps.map(step => {
+          return this.$http.post('/api/ProcessMgmt/GetRoutingToolingAsgmtList', JSON.stringify({
+            FilterConditions: [{
+              FieldName: 'StepId',
+              FieldValues: [step.StepId],
+              Operator: 'Equals'
+            }]
+          })).then(res => {
+            if (!this.$isApiSuccess(res)) return []
+            return (this.$getApiData(res) || {}).Collection || []
+          }).catch(() => [])
+        })).then(asgmtGroups => {
+          const mapById = {}
+          asgmtGroups.forEach(list => {
+            ; (list || []).forEach(row => {
+              if (row.ToolingId && !mapById[row.ToolingId]) {
+                mapById[row.ToolingId] = {
+                  ToolingId: row.ToolingId,
+                  ToolingName: row.ToolingName || '',
+                  ToolingTypeId: row.ToolingTypeId,
+                  ToolingTypeName: row.ToolingTypeName || '',
+                  ToolingCode: '',
+                  ToolingTypeCode: '',
+                  isInjectionMold: false,
+                  installedOnTarget: false,
+                  latestSetup: null
+                }
+              }
+            })
+          })
+          const toolingIds = Object.keys(mapById)
+          if (!toolingIds.length) {
+            this.toolList = []
+            return
+          }
+          return Promise.all(toolingIds.map(id => {
+            return this.$http.get('/api/ToolingMgmt/GetToolingById?id=' + id).then(res => {
+              if (this.$isApiSuccess(res)) {
+                const detail = this.$getApiData(res) || {}
+                const item = mapById[id]
+                item.ToolingCode = detail.ToolingCode || ''
+                item.ToolingName = detail.ToolingName || item.ToolingName
+                item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
+                item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
+                const typeInfo = typeMap[item.ToolingTypeId] || {}
+                item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
+                item.isInjectionMold = item.ToolingTypeCode === 'InjectionMold' || !!detail.InjectionMold
+              }
+              return this.fetchLatestSetupByToolingId(id).then(latest => {
+                const item = mapById[id]
+                item.latestSetup = latest
+                const targetEqId = this.targetEq ? this.targetEq.EqId : null
+                item.installedOnTarget = !!(latest && latest.ToolingSetupType == this.TOOLING_SETUP && targetEqId && latest.EqId == targetEqId)
+                return item
+              })
+            }).catch(() => mapById[id])
+          })).then(list => {
+            this.toolList = (list || []).filter(Boolean)
+          })
+        })
+      }).catch(() => {
+        this.toolList = []
+        this.toolLoading = false
+      }).then(() => {
+        this.toolLoading = false
+      })
+    },
+    onToolAction(item, action) {
+      if (!item || !this.targetEq) {
+        this.showAlertDialog('暂无可用设备')
+        return
+      }
+      const isInstall = action === 'install'
+      const actionText = isInstall ? '安装' : '卸装'
+      const name = item.ToolingName || item.ToolingCode || ''
+      uni.showModal({
+        title: '提示',
+        content: '确认要' + actionText + '工具[' + name + ']吗?',
+        success: (res) => {
+          if (res.confirm) {
+            this.submitToolSetup(item, isInstall)
+          }
+        }
+      })
+    },
+    submitToolSetup(item, isInstall) {
+      const doc = this
+      const runCreate = () => {
+        const payload = {
+          ToolingId: item.ToolingId,
+          ToolingSetupType: isInstall ? doc.TOOLING_SETUP : doc.TOOLING_TEARDOWN,
+          EqId: doc.targetEq.EqId,
+          OperatedBy: uni.getStorageSync('UserId'),
+          OperatedAt: moment().format('YYYY-MM-DD HH:mm:ss'),
+          Memo: ''
+        }
+        uni.showLoading({ mask: true })
+        doc.$http.post('/api/ToolingMgmt/CreateToolingSetupRecord', JSON.stringify(payload)).then(res => {
+          uni.hideLoading()
+          if (doc.$isApiSuccess(res)) {
+            doc.showToastMsg('success', (isInstall ? '安装' : '卸装') + '成功')
+            doc.loadToolList()
+          } else {
+            doc.showToastMsg('error', doc.$errorMsg(doc.$getApiBody(res)) || '操作失败')
+          }
+        }).catch(() => {
+          uni.hideLoading()
+        })
+      }
+      if (!isInstall) {
+        runCreate()
+        return
+      }
+      this.fetchLatestSetupByToolingId(item.ToolingId).then(latest => {
+        if (latest && latest.ToolingSetupType == this.TOOLING_SETUP) {
+          if (this.targetEq && latest.EqId == this.targetEq.EqId) {
+            this.showAlertDialog('该工具已在本机台上，请先卸装')
+            return
+          }
+          const eqLabel = latest.EqName || latest.EqCode || latest.EqId
+          const toolLabel = item.ToolingName || item.ToolingCode || item.ToolingId
+          this.showAlertDialog('工具[' + toolLabel + ']仍在机台[' + eqLabel + ']上，需卸装后再安装。')
+          return
+        }
+        runCreate()
+      })
+    },
+    scanToolCode() {
+      if (!this.targetEq) {
+        this.showAlertDialog('暂无可用设备')
+        return
+      }
+      if (!this.toolList.length) {
+        this.showAlertDialog('当前扫描的二维码不在工具列表内')
+        return
+      }
+      // #ifdef APP-PLUS
+      uni.scanCode({
+        success: (res) => {
+          const code = String((res && res.result) || '').trim()
+          this.handleScannedToolCode(code)
+        }
+      })
+      // #endif
+      // #ifndef APP-PLUS
+      this.showAlertDialog('请在App中扫码')
+      // #endif
+    },
+    handleScannedToolCode(code) {
+      if (!code) {
+        this.showAlertDialog('当前扫描的二维码不在工具列表内')
+        return
+      }
+      const item = (this.toolList || []).find(a => String(a.ToolingCode || '') === code)
+      if (!item) {
+        this.showAlertDialog('当前扫描的二维码不在工具列表内')
+        return
+      }
+      if (this.canShowUninstall(item)) {
+        this.onToolAction(item, 'uninstall')
+        return
+      }
+      if (this.canShowInstall(item)) {
+        this.onToolAction(item, 'install')
+        return
+      }
+      if (item.isInjectionMold && this.hasMoldInstalledOnTarget) {
+        this.showAlertDialog('已有模具安装，请先卸装后再安装其他模具')
+        return
+      }
+      this.showAlertDialog('当前工具不可操作')
+    },
+    validateMoldInstalledForStart() {
+      const molds = (this.toolList || []).filter(a => a.isInjectionMold)
+      if (!molds.length) return true
+      const installedCount = molds.filter(a => a.installedOnTarget).length
+      return installedCount === 1
     },
     showWorkInstruction(item) {
       if (item.WiType == 1000) {
@@ -779,15 +1094,33 @@ export default {
       if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
       if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
       if (type == 'close' && ((status != 200 && status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Edit'))) return
-      const text = this.getActionText(type)
-      if (!text) return
-      this.pendingActionType = type
-      this.actionMemo = ''
-      this.dialogTitle = this.$t('Notice.Modal_Title')
-      this.dialogContent = this.$t('Notice.Modal_Content_Confirm') + text + this.$t('Notice.Modal_Content_Last')
-      if (this.$refs.popupDialog) {
-        this.$refs.popupDialog.open()
+      const openDialog = () => {
+        const text = this.getActionText(type)
+        if (!text) return
+        this.pendingActionType = type
+        this.actionMemo = ''
+        this.dialogTitle = this.$t('Notice.Modal_Title')
+        this.dialogContent = this.$t('Notice.Modal_Content_Confirm') + text + this.$t('Notice.Modal_Content_Last')
+        if (this.$refs.popupDialog) {
+          this.$refs.popupDialog.open()
+        }
       }
+      if (type == 'startup') {
+        uni.showLoading({ mask: true })
+        this.loadToolList().then(() => {
+          uni.hideLoading()
+          if (!this.validateMoldInstalledForStart()) {
+            this.showAlertDialog('工单启动前，请先安装模具')
+            return
+          }
+          openDialog()
+        }).catch(() => {
+          uni.hideLoading()
+          openDialog()
+        })
+        return
+      }
+      openDialog()
     },
     confirmActionDialog() {
       const type = this.pendingActionType
@@ -849,15 +1182,14 @@ export default {
             result.MoldCode = result.WorkOrderMold[0].MoldCode
           }
           this.orderDetail = result
-          if (result.WorkOrderStatus != 100 && result.WorkOrderStatus != 200) {
-            this.$getDictionary("/api/QualityMgmt/GetInspTypeList", 2).then(result => {
-              this.InspTypeList = result
-            })
-            this.getSipInventory().then(res => {
-              this.getInspOrder()
-            })
-          }
+          this.$getDictionary("/api/QualityMgmt/GetInspTypeList", 2).then(inspTypes => {
+            this.InspTypeList = inspTypes
+          }).catch(() => { })
+          this.getSipInventory().then(() => {
+            this.getInspOrder()
+          })
           this.getSopList()
+          this.loadToolList()
           // let arr = []
           // let WorkOrderDetail = result.BindingWorkOrder ? result.BindingWorkOrder : []
           // WorkOrderDetail.forEach(a => {
@@ -1630,6 +1962,56 @@ export default {
 		box-sizing: border-box;
 		padding: 10px 0;
 		/* margin-bottom: 10px; */
+	}
+
+	.detail-tab-bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		background: #eceff3;
+		border-radius: 999px;
+		padding: 4px;
+		margin-bottom: 8px;
+		box-sizing: border-box;
+	}
+
+	.detail-tab-item {
+		flex: 1;
+		text-align: center;
+		font-size: 13px;
+		color: #1f2937;
+		line-height: 32px;
+		border-radius: 999px;
+		font-weight: 600;
+		padding: 0 6px;
+	}
+
+	.detail-tab-active {
+		background: #fff;
+		color: #1f2937;
+		font-weight: 600;
+		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+	}
+
+	.tool-action-btn {
+		display: inline-block;
+		min-width: 52px;
+		padding: 0 10px;
+		height: 26px;
+		line-height: 26px;
+		text-align: center;
+		border-radius: 4px;
+		color: #fff;
+		font-size: 12px;
+		margin: 0 2px;
+	}
+
+	.tool-action-install {
+		background-color: var(--color-status-green);
+	}
+
+	.tool-action-uninstall {
+		background-color: var(--color-status-orange);
 	}
 
 	.content-title {

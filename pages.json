@@ -237,6 +237,13 @@
 			}
 		},
 		{
+			"path": "pages/product/batchMfgCpltOrder",
+			"style": {
+				"navigationBarTitleText": "批量报工",
+				"app-plus": {}
+			}
+		},
+		{
 			"path": "pages/product/mfgCpltOrderList",
 			"style": {
 				"navigationBarTitleText": "", //生产订单报产列表

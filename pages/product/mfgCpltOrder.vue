@@ -51,6 +51,11 @@
           <uni-forms-item label="不合格数量" name="BadQty">
             <uni-easyinput :disabled="pageDisabled" type="number" v-model="formData.BadQty" :placeholder="$t('Placeholder.WorkOrder_Qty')" />
           </uni-forms-item>
+          <uni-forms-item required label="报工人" name="OpUserName">
+            <uni-easyinput :class="pageDisabled ? '' : 'input-readonly input-readonly-suffix'" type="text"
+              suffixIcon="search" @iconClick="openUserPop" v-model="formData.OpUserName" placeholder="请选择报工人"
+              disabled />
+          </uni-forms-item>
           <uni-forms-item label="备注" name="Memo">
             <uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注" :disabled="pageDisabled" />
           </uni-forms-item>
@@ -67,6 +72,8 @@
     <!-- 选择关联产品 -->
     <!-- <product-pop :showValue2.sync="showValue0" :listData="OutPutInventory" :hasList="true" @chooseInventory="chooseInventory" :choosedInventoryList="choosedInventoryList"></product-pop> -->
     <work-order-pop :showValue2.sync="showWorkOrderPop" @chooseData="onWorkOrderChoose" :choosedDataList="choosedWorkOrderList"></work-order-pop>
+    <user-pop :showValue2.sync="showUserPop" @chooseUser="onUserChoose" :choosedUserList="choosedUserList"
+      :IsSingle="true"></user-pop>
 
   </view>
 </template>
@@ -124,6 +131,8 @@ export default {
       pageDisabled: false,
       showWorkOrderPop: false,
       choosedWorkOrderList: [],
+      showUserPop: false,
+      choosedUserList: [],
       rules: {
         WorkOrderNo: {
           rules: [{
@@ -141,6 +150,12 @@ export default {
           rules: [{
             required: true,
             errorMessage: '请填写报工时间',
+          },],
+        },
+        OpUserName: {
+          rules: [{
+            required: true,
+            errorMessage: '请选择报工人',
           },],
         },
       }
@@ -194,6 +209,7 @@ export default {
         this.loadWorkOrderInfo(option.WorkOrderId);
       }
       this.$set(this.formData, "WorkCpltOrderDate", this.$moment().format("YYYY-MM-DD"))
+      this.initDefaultOpUser()
     }
   },
   watch: {
@@ -209,7 +225,31 @@ export default {
     // this.getWoOutputType()
   },
   methods: {
-
+    initDefaultOpUser() {
+      const userId = uni.getStorageSync('UserId')
+      const userName = uni.getStorageSync('UserName') || ''
+      if (!userId) return
+      this.$set(this.formData, 'OpUserId', userId)
+      this.$set(this.formData, 'OpUserName', userName)
+      this.choosedUserList = [{
+        UserId: userId,
+        UserName: userName
+      }]
+    },
+    openUserPop() {
+      if (this.pageDisabled) return
+      this.choosedUserList = this.formData.OpUserId ? [{
+        UserId: this.formData.OpUserId,
+        UserName: this.formData.OpUserName
+      }] : []
+      this.showUserPop = true
+    },
+    onUserChoose(list) {
+      if (!list || list.length === 0) return
+      this.$set(this.formData, 'OpUserId', list[0].UserId)
+      this.$set(this.formData, 'OpUserName', list[0].UserName)
+      this.choosedUserList = list
+    },
     loadWorkOrderInfo(workOrderId) {
       if (!workOrderId) return;
       this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then(res => {
@@ -253,7 +293,12 @@ export default {
         if (this.$isApiSuccess(res)) {
           let result = this.$getApiData(res)
           this.formData = result
-          console.log(result)
+          if (result.OpUserId) {
+            this.choosedUserList = [{
+              UserId: result.OpUserId,
+              UserName: result.OpUserName || ''
+            }]
+          }
         }
       })
     },
@@ -398,7 +443,12 @@ export default {
       this.$refs.form.validate().then(res => {
         this.formData.Qty = this.formData.Qty ? parseFloat(this.formData.Qty) : 0
         this.formData.BadQty = this.formData.BadQty ? parseFloat(this.formData.BadQty) : 0
-        this.formData.OpUserId = uni.getStorageSync("UserId")
+        if (!this.formData.OpUserId) {
+          this.type = 'warn'
+          this.message = '请选择报工人'
+          this.$refs.popup.open()
+          return
+        }
         this.formData.OpDateTime = this.$moment().format("YYYY-MM-DD HH:mm:ss")
 
         this.canEdit = false
