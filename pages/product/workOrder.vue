@@ -123,7 +123,9 @@
 												<view class="text-normal  text-right"
 													style="overflow: hidden;text-overflow: ellipsis;display: flex; align-items: center;width: calc(100% - 110px);">
 													<progress :percent="getPercent(item.CpltQty,item.Qty)"
-														stroke-width="7" />
+														stroke-width="7"
+														:activeColor="getProgressColor(item.CpltQty, item.Qty)"
+														backgroundColor="#e5e7eb" :show-info="false" />
 													<text style="white-space: nowrap;">{{item.CpltQty}} /
 														{{item.Qty}}</text>
 												</view>
@@ -442,6 +444,11 @@ export default {
       let n = num2 == 0 ? 0 : (num1 / num2) * 100
       return n
     },
+    getProgressColor(cpltQty, qty) {
+      const n1 = Number(cpltQty) || 0
+      const n2 = Number(qty) || 0
+      return n1 >= n2 ? '#f0001a' : '#32ce7b'
+    },
     getEqImg(item) {
       // if (item.EqImage) {
       //   return this.$getPathByServerPath(item.EqImage)
@@ -731,7 +738,7 @@ export default {
         PageIndex: this.PageIndex
       }
       sortFilter.SortConditions = [{
-        FieldName: 'PlanStartAt',
+        FieldName: 'WorkCenterName',
         Operator: 'ASC'
       }]
       var filters = [];
@@ -1203,7 +1210,13 @@ export default {
 	}
 
 	>>>.uni-progress-bar {
-		background-color: #fff;
+		background-color: #e5e7eb;
+		border-radius: 8px;
+		overflow: hidden;
+	}
+
+	>>>.uni-progress-inner-bar {
+		border-radius: 8px;
 	}
 
 	.batch-cplt-bar {

@@ -3,42 +3,42 @@
 		<scroll-view scroll-x scroll-y class="batch-table-scroll form-container-has-btn" :style="{ height: scrollHeight + 'px' }">
 			<view class="batch-table" v-if="rowList.length > 0">
 				<view class="batch-table-head">
-					<view class="col" style="flex:1.1;min-width:56px">生产中心</view>
-					<view class="col" style="flex:1.6;min-width:130px">ERP工单号</view>
-					<view class="col" style="flex:2;min-width:140px">产品名称</view>
+					<view class="col" style="flex:1.1;min-width:56px;text-align:left;padding-left:8px">生产中心</view>
+					<view class="col" style="flex:1.6;min-width:130px;text-align:left;padding-left:8px">ERP工单号</view>
+					<view class="col" style="flex:2;min-width:140px;text-align:left;padding-left:8px">产品名称</view>
 					<view class="col" style="flex:1;min-width:52px">状态</view>
-					<view class="col" style="flex:1.1;min-width:64px">工单数量</view>
-					<view class="col" style="flex:1.5;min-width:120px;text-align:left;padding-left:8px">进度</view>
-					<view class="col col-edit-head" style="flex:1.3;min-width:80px">合格数量</view>
-					<view class="col col-edit-head" style="flex:1.3;min-width:80px">不合格数量</view>
-					<view class="col col-edit-head" style="flex:1.3;min-width:80px">报工人</view>
+					<view class="col" style="flex:1.1;min-width:64px;text-align:right;padding-right:8px">工单数量</view>
+					<view class="col" style="flex:1.6;min-width:150px;padding-left:8px;padding-right:8px">进度</view>
+					<view class="col col-edit-head" style="flex:1.2;min-width:80px">合格数量</view>
+					<view class="col col-edit-head" style="flex:1.2;min-width:80px">不合格数量</view>
+					<view class="col col-edit-head" style="flex:1.2;min-width:80px">报工人</view>
 					<view class="col" style="flex:0 0 28px;min-width:28px;padding:4px 0"></view>
 				</view>
 				<view class="batch-table-row" v-for="(item, index) in rowList" :key="item.WorkOrderId"
 					:class="{ 'row-disabled': item.submitStatus === 'success' }">
-					<view class="col" style="flex:1.1;min-width:56px">{{ item.WorkCenterName || '-' }}</view>
-					<view class="col" style="flex:1.6;min-width:130px">{{ item.MfgOrderNo || '-' }}</view>
-					<view class="col" style="flex:2;min-width:140px">{{ item.ProductName || '-' }}</view>
+					<view class="col" style="flex:1.1;min-width:56px;text-align:left;padding-left:8px">{{ item.WorkCenterName || '-' }}</view>
+					<view class="col" style="flex:1.6;min-width:130px;text-align:left;padding-left:8px">{{ item.MfgOrderNo || '-' }}</view>
+					<view class="col" style="flex:2;min-width:140px;text-align:left;padding-left:8px">{{ item.ProductName || '-' }}</view>
 					<view class="col" style="flex:1;min-width:52px">
 						<view class="state-item state-item-green">进行中</view>
 					</view>
-					<view class="col" style="flex:1.1;min-width:64px">{{ formatNumber(item.Qty) }}</view>
-					<view class="col" style="flex:1.5;min-width:120px;text-align:left;padding-left:8px">
+					<view class="col" style="flex:1.1;min-width:64px;text-align:right;padding-right:8px">{{ formatNumber(item.Qty) }}</view>
+					<view class="col" style="flex:1.6;min-width:150px;padding-left:8px;padding-right:8px">
 						<view class="progress-wrap">
 							<progress class="progress-bar" :percent="getPercent(item.CpltQty, item.Qty)" stroke-width="8"
-								activeColor="var(--color-status-blue)" backgroundColor="#e5e7eb" :show-info="false" />
+								:activeColor="getProgressColor(item.CpltQty, item.Qty)" backgroundColor="#e5e7eb" :show-info="false" />
 							<text class="progress-text">{{ formatNumber(item.CpltQty) }}</text>
 						</view>
 					</view>
-					<view class="col" style="flex:1.3;min-width:80px">
+					<view class="col" style="flex:1.2;min-width:80px">
 						<uni-easyinput type="number" v-model="item.inputQty" :disabled="item.submitStatus === 'success'"
 							:placeholder="$t('Placeholder.WorkOrder_Qty')" :clearable="false" />
 					</view>
-					<view class="col" style="flex:1.3;min-width:80px">
+					<view class="col" style="flex:1.2;min-width:80px">
 						<uni-easyinput type="number" v-model="item.inputBadQty" :disabled="item.submitStatus === 'success'"
 							:placeholder="$t('Placeholder.WorkOrder_Qty')" :clearable="false" />
 					</view>
-					<view class="col" style="flex:1.3;min-width:80px">
+					<view class="col" style="flex:1.2;min-width:80px">
 						<uni-easyinput
 							:class="item.submitStatus === 'success' ? '' : 'input-readonly input-readonly-suffix'"
 							type="text" suffixIcon="search" @iconClick="openUserPop(index)"
@@ -122,6 +122,11 @@ export default {
       const n2 = Number(num2) || 0
       return n2 == 0 ? 0 : (n1 / n2) * 100
     },
+    getProgressColor(cpltQty, qty) {
+      const n1 = Number(cpltQty) || 0
+      const n2 = Number(qty) || 0
+      return n1 >= n2 ? '#f0001a' : '#32ce7b'
+    },
     getDefaultUser() {
       const userId = uni.getStorageSync('UserId')
       const userName = uni.getStorageSync('UserName') || ''
@@ -158,7 +163,7 @@ export default {
       }
       const sortFilter = {
         SortConditions: [{
-          FieldName: 'PlanStartAt',
+          FieldName: 'WorkCenterName',
           Operator: 'ASC'
         }],
         FilterConditions: [{
@@ -416,21 +421,22 @@ export default {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	justify-content: flex-start;
+	justify-content: space-between;
 	width: 100%;
 }
 
 .progress-bar {
-	width: 70px !important;
+	width: 60px !important;
 	flex-shrink: 0;
 }
 
 .progress-text {
 	margin-left: 6px;
 	white-space: nowrap;
-	text-align: left;
+	text-align: right;
 	font-size: 14px;
 	line-height: 1.2;
+	flex: 1;
 }
 
 .col-result {
@@ -478,11 +484,17 @@ export default {
 
 .batch-page >>> .progress-bar,
 .batch-page >>> .uni-progress {
-	width: 70px !important;
+	width: 60px !important;
 	flex-shrink: 0;
 }
 
 .batch-page >>> .uni-progress-bar {
-	width: 70px !important;
+	width: 60px !important;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.batch-page >>> .uni-progress-inner-bar {
+	border-radius: 8px;
 }
 </style>
