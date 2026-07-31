@@ -465,12 +465,7 @@ export default {
             if (workOrderId) {
               uni.$emit('refreshWorkOrder', workOrderId)
             }
-            setTimeout(function () {
-              uni.navigateBack({
-                delta: 1
-              });
-            }, 800)
-
+            this.afterSaveCheckFinish(workOrderId)
           } else {
             this.canEdit = true
             this.type = 'error';
@@ -481,6 +476,69 @@ export default {
       })
 
 
+    },
+    navigateBackSoon() {
+      setTimeout(() => {
+        uni.navigateBack({
+          delta: 1
+        })
+      }, 800)
+    },
+    callCpltWorkOrder(workOrderId) {
+      const userId = uni.getStorageSync('UserId')
+      const url = '/api/OrderMgmt/CpltWorkOrder?id=' + workOrderId + '&userId=' + userId
+      return this.$http.get(url).then(res => {
+        if (this.$isApiSuccess(res)) {
+          this.type = 'success'
+          this.message = '完工成功'
+          this.$refs.popup.open()
+          uni.$emit("refreshWorkCpltOrder")
+          uni.$emit('refreshWorkOrder', workOrderId)
+        } else {
+          this.type = 'error'
+          this.message = this.$errorMsg(this.$getApiBody(res)) || '完工失败'
+          this.$refs.popup.open()
+        }
+      }).catch(() => {
+        this.type = 'error'
+        this.message = '完工失败'
+        this.$refs.popup.open()
+      })
+    },
+    afterSaveCheckFinish(workOrderId) {
+      if (!workOrderId) {
+        this.navigateBackSoon()
+        return
+      }
+      this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          this.navigateBackSoon()
+          return
+        }
+        const row = this.$getApiData(res) || {}
+        const status = Number(row.WorkOrderStatus)
+        const cpltQty = Number(row.CpltQty) || 0
+        const qty = Number(row.Qty) || 0
+        if (status === 300 || cpltQty < qty) {
+          this.navigateBackSoon()
+          return
+        }
+        uni.showModal({
+          title: '提示',
+          content: '工单数量已达标，是否完工',
+          success: (modalRes) => {
+            if (modalRes.confirm) {
+              this.callCpltWorkOrder(workOrderId).finally(() => {
+                this.navigateBackSoon()
+              })
+            } else {
+              this.navigateBackSoon()
+            }
+          }
+        })
+      }).catch(() => {
+        this.navigateBackSoon()
+      })
     }
   }
 }

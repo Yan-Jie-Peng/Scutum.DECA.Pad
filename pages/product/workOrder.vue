@@ -270,6 +270,9 @@ export default {
         }, {
           value: 220,
           text: "已挂起"
+        }, {
+          value: 300,
+          text: "已完工"
           // }, {
           //   value: 400,
           //   text: "已关闭"
@@ -348,7 +351,7 @@ export default {
       return this.$t('Service')
     },
     needMemoAction() {
-      return ['启动', '挂起', '恢复', '关闭'].indexOf(this.actionType) > -1
+      return ['启动', '挂起', '恢复', '完工'].indexOf(this.actionType) > -1
     }
   },
   onResize() {
@@ -598,6 +601,7 @@ export default {
       if (status == 200) return '待生产'
       if (status == 210) return '进行中'
       if (status == 220) return '已挂起'
+      if (status == 300) return '已完工'
       if (status == 400) return '已关闭'
       return ''
     },
@@ -653,9 +657,9 @@ export default {
           },
         });
         btnList.push({
-          text: '关闭',
+          text: '完工',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Edit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -669,9 +673,9 @@ export default {
           },
         });
         btnList.push({
-          text: '关闭',
+          text: '完工',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Edit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -689,7 +693,7 @@ export default {
         } else {
           this.cardList[index].WorkOrderStatus = actionType == "审核" ? 200 : actionType == "撤审" ? 100 :
             actionType == "启动" ? 210 : actionType == "挂起" ? 220 : actionType == "恢复" ? 210 :
-              actionType == "关闭" ? 400 : ""
+              actionType == "完工" ? 300 : ""
           this.cardList.forEach(item => {
             this.$set(item, 'btnList', this.buildWorkOrderBtnList(item));
           });
@@ -898,8 +902,8 @@ export default {
         content = "挂起"
       } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
         content = "恢复"
-      } else if (item1.content.text == "关闭" && !this.DisabledBtn('WOM.WorkOrderMgmt.Edit')) {
-        content = "关闭"
+      } else if (item1.content.text == "完工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
+        content = "完工"
       }
       if (!content) {
         return;
@@ -952,8 +956,8 @@ export default {
         url = '/api/OrderMgmt/SuspendWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
       } else if (this.actionType == "恢复") {
         url = '/api/OrderMgmt/ResumeWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
-      } else if (this.actionType == "关闭") {
-        url = '/api/OrderMgmt/CloseWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
+      } else if (this.actionType == "完工") {
+        url = '/api/OrderMgmt/CpltWorkOrder?id=' + this.actionItem.WorkOrderId + "&userId=" + userId + memoParam;
       }
       if (!url) {
         return;

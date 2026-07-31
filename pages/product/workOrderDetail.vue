@@ -202,7 +202,7 @@
 						<no-data></no-data>
 					</view>
 					<view class="data-btn-out"
-						v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210">
+						v-show="orderDetail.WorkOrderStatus&&(orderDetail.WorkOrderStatus==210||orderDetail.WorkOrderStatus==220||orderDetail.WorkOrderStatus==300)">
 						<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
 					</view>
 				</view>
@@ -326,9 +326,9 @@
 				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrderMgmt.Exec')?1:''"
 				@click="doAction('stop')">{{$t('Message.Operator_Stop')}}</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-gray);"
-				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220||DisabledBtn('WOM.WorkOrderMgmt.Exec'))?1:''"
-				@click="doAction('close')">
-				关闭
+				:disabled="(orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220)||DisabledBtn('WOM.WorkOrderMgmt.Exec')?1:''"
+				@click="doAction('cplt')">
+				完工
 			</view>
 		</view>
 		<uni-popup ref="popupDialog" type="dialog">
@@ -440,10 +440,10 @@ export default {
     },
     showActionBar() {
       const status = this.orderDetail.WorkOrderStatus
-      return status && status != 100 && status != 400
+      return status && status != 100 && status != 300 && status != 400
     },
     needMemoAction() {
-      return ['startup', 'stop', 'resume', 'close'].indexOf(this.pendingActionType) > -1
+      return ['startup', 'stop', 'resume', 'cplt'].indexOf(this.pendingActionType) > -1
     },
     hasMoldInstalledOnTarget() {
       return (this.toolList || []).some(item => item.isInjectionMold && item.installedOnTarget)
@@ -1044,6 +1044,7 @@ export default {
       if (status == 200) return '待生产'
       if (status == 210) return '进行中'
       if (status == 220) return '已挂起'
+      if (status == 300) return '已完工'
       if (status == 400) return '已关闭'
       return ''
     },
@@ -1059,8 +1060,8 @@ export default {
           return this.$t('Message.Operator_Stop')
         case 'resume':
           return '恢复'
-        case 'close':
-          return '关闭'
+        case 'cplt':
+          return '完工'
         default:
           return ''
       }
@@ -1079,8 +1080,8 @@ export default {
           return '/api/OrderMgmt/SuspendWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
         case 'resume':
           return '/api/OrderMgmt/ResumeWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
-        case 'close':
-          return '/api/OrderMgmt/CloseWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
+        case 'cplt':
+          return '/api/OrderMgmt/CpltWorkOrder?id=' + this.workOrderId + '&userId=' + userId + memoParam
         default:
           return ''
       }
@@ -1093,7 +1094,7 @@ export default {
       if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
       if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
       if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
-      if (type == 'close' && ((status != 200 && status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Edit'))) return
+      if (type == 'cplt' && ((status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
       const openDialog = () => {
         const text = this.getActionText(type)
         if (!text) return
@@ -1694,6 +1695,11 @@ export default {
 	/* //暂停 */
 	.state-item[state|="220"] {
 		background-color: var(--color-status-yellow);
+	}
+
+	/* //已完工 */
+	.state-item[state|="300"] {
+		background-color: var(--color-status-blue);
 	}
 
 	/* //已关闭 */

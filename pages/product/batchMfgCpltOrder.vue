@@ -20,7 +20,7 @@
 					<view class="col" style="flex:1.6;min-width:130px;text-align:left;padding-left:8px">{{ item.MfgOrderNo || '-' }}</view>
 					<view class="col" style="flex:2;min-width:140px;text-align:left;padding-left:8px">{{ item.ProductName || '-' }}</view>
 					<view class="col" style="flex:1;min-width:52px">
-						<view class="state-item state-item-green">进行中</view>
+						<view class="state-item" :state="item.WorkOrderStatus">{{ getWorkOrderStatusText(item.WorkOrderStatus) }}</view>
 					</view>
 					<view class="col" style="flex:1.1;min-width:64px;text-align:right;padding-right:8px">{{ formatNumber(item.Qty) }}</view>
 					<view class="col" style="flex:1.6;min-width:150px;padding-left:8px;padding-right:8px">
@@ -127,6 +127,12 @@ export default {
       const n2 = Number(qty) || 0
       return n1 >= n2 ? '#f0001a' : '#32ce7b'
     },
+    getWorkOrderStatusText(status) {
+      if (status == 210) return '进行中'
+      if (status == 220) return '已挂起'
+      if (status == 300) return '已完工'
+      return '-'
+    },
     getDefaultUser() {
       const userId = uni.getStorageSync('UserId')
       const userName = uni.getStorageSync('UserName') || ''
@@ -168,8 +174,8 @@ export default {
         }],
         FilterConditions: [{
           FieldName: 'WorkOrderStatus',
-          FieldValues: [210],
-          Operator: 'Equals'
+          FieldValues: [210, 220, 300],
+          Operator: 'Or'
         }, {
           FieldName: 'AreaId',
           FieldValues: [this.AreaId],
@@ -460,8 +466,16 @@ export default {
 	font-size: 12px;
 }
 
-.state-item-green {
+.state-item[state|="210"] {
 	background-color: var(--color-status-green);
+}
+
+.state-item[state|="220"] {
+	background-color: var(--color-status-yellow, #efd325);
+}
+
+.state-item[state|="300"] {
+	background-color: var(--color-status-blue);
 }
 
 .noList {
