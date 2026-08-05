@@ -2,10 +2,18 @@
   <!-- :style="{paddingBottom:$store.state.safeAreaInsets_bottom+'px'}" -->
   <view :class="$store.state.IsIpcRenderer?'tabBar tabBar-ipcRenderer':'tabBar tabBar-no-ipcRenderer'" :style="{top:$store.state.IsIpcRenderer?100+'px':'auto',bottom:0}">
     <view class="tabBar_out hiddenSplit">
-      <view :class="currentTab=='workOrder'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('workOrder',false)">
-        <i class="scutumfont scutum-gongdan" v-show="currentTab=='workOrder'"></i>
-        <i class="scutumfont scutum-gongdan" v-show="currentTab!='workOrder'"></i>
+      <view :class="(currentTab=='workOrder'||currentTab=='downtime')?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('workOrder',false)">
+        <i class="scutumfont scutum-gongdan" v-show="currentTab=='workOrder'||currentTab=='downtime'"></i>
+        <i class="scutumfont scutum-gongdan" v-show="currentTab!='workOrder'&&currentTab!='downtime'"></i>
         <view class='tabBar_item_text'>生产</view>
+        <view v-if="showWorkOrderMenu" class="quality-menu" @click.stop>
+          <view class="menu-item" @click="selectWorkOrderType('shift')">
+            <text>开班管理</text>
+          </view>
+          <view class="menu-item" @click="selectWorkOrderType('downtime')">
+            <text>停线管理</text>
+          </view>
+        </view>
       </view>
       <view :class="currentTab=='quality'?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('quality',false)">
         <i class="scutumfont scutum-zhijian" v-show="currentTab=='quality'"></i>
@@ -54,7 +62,8 @@ export default {
       num_szgc: 0,
       alarmInfoList: [],
       alarmInfoNum: 0,
-      showQualityMenu: false
+      showQualityMenu: false,
+      showWorkOrderMenu: false
     }
   },
   props: ['currentTab'],
@@ -82,14 +91,30 @@ export default {
     //tab内部切换页面
     tabTo(path, flag) {
       if (path == 'quality') {
+        this.showWorkOrderMenu = false
         this.showQualityMenu = !this.showQualityMenu
+      } else if (path == 'workOrder') {
+        this.showQualityMenu = false
+        this.showWorkOrderMenu = !this.showWorkOrderMenu
       } else {
+        this.showQualityMenu = false
+        this.showWorkOrderMenu = false
         this.$emit("changeTab", path, flag)
       }
     },
     selectQualityType(type) {
       this.showQualityMenu = false
+      this.showWorkOrderMenu = false
       this.$emit("changeTab", 'quality', false, type)
+    },
+    selectWorkOrderType(type) {
+      this.showWorkOrderMenu = false
+      this.showQualityMenu = false
+      if (type === 'downtime') {
+        this.$emit("changeTab", 'downtime', false)
+      } else {
+        this.$emit("changeTab", 'workOrder', false)
+      }
     }
   }
 }

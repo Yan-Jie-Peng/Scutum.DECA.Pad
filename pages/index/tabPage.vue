@@ -5,6 +5,9 @@
       <view v-show="currentTab=='workOrder'" :style="{'padding-bottom':'65px'}">
         <workOrderArea ref="workOrderArea" v-if="tabLists.indexOf('workOrder')>-1"></workOrderArea>
       </view>
+      <view v-show="currentTab=='downtime'" :style="{'padding-bottom':'65px'}">
+        <downtimeRcd ref="downtimeRcd" v-if="tabLists.indexOf('downtime')>-1"></downtimeRcd>
+      </view>
       <view v-show="currentTab=='quality'" :style="{'padding-bottom':'65px'}">
         <quality ref="quality" v-if="tabLists.indexOf('quality')>-1" :qualityType="qualityType"></quality>
       </view>
@@ -27,6 +30,7 @@ let timer0;
 let timer1;
 import version from "@/components/version.vue"
 import workOrderArea from "@/pages/product/workOrderArea.vue"
+import downtimeRcd from "@/pages/product/downtimeRcd.vue"
 import quality from "@/pages/quality/index.vue"
 // import find from "./find.vue"
 import personalCenter from "../personalCenter/mySetting.vue"
@@ -77,6 +81,7 @@ export default {
   components: {
     version,
     workOrderArea,
+    downtimeRcd,
     quality,
     // find,
     personalCenter
