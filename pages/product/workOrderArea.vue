@@ -152,19 +152,19 @@
 					<view class="end-table-wrap">
 						<view class="end-table-head">
 							<text class="end-col end-col-sn">序号</text>
-							<text class="end-col end-col-name">产品名称</text>
-							<text class="end-col end-col-spec">规格</text>
-							<text class="end-col end-col-qty">完成/不合格</text>
+							<text class="end-col end-col-erp">ERP工单号</text>
+							<text class="end-col end-col-code">产品编号</text>
+							<text class="end-col end-col-qty">合格品数/不合格品数</text>
 							<text class="end-col end-col-unit">单位</text>
 						</view>
 						<view class="end-table-row" v-for="(row, idx) in endWorkOrders" :key="row.WorkOrderId || idx">
 							<text class="end-col end-col-sn">{{ idx + 1 }}</text>
-							<text class="end-col end-col-name">{{ row.ProductName || '-' }}</text>
-							<text class="end-col end-col-spec">{{ row.ProductModelNo || '-' }}</text>
+							<text class="end-col end-col-erp">{{ row.MfgOrderNo || '-' }}</text>
+							<text class="end-col end-col-code">{{ row.ProductCode || '-' }}</text>
 							<view class="end-col end-col-qty">
-								<text class="qty-good">{{ row.CpltQty || 0 }}</text>
+								<text class="qty-good">{{ formatNumber(row.CpltQty || 0) }}</text>
 								<text> / </text>
-								<text class="qty-bad">{{ row.CpltBadQty || 0 }}</text>
+								<text class="qty-bad">{{ formatNumber(row.CpltBadQty || 0) }}</text>
 							</view>
 							<text class="end-col end-col-unit">{{ row.UnitName || 'Pcs' }}</text>
 						</view>
@@ -241,6 +241,14 @@ export default {
     uni.$off('refreshWorkOrderArea')
   },
   methods: {
+    formatNumber(val) {
+      if (val === null || val === undefined || val === '') return '-'
+      const num = Number(val)
+      if (isNaN(num)) return String(val)
+      const parts = String(num).split('.')
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts.join('.')
+    },
     initScrollHeight() {
       uni.getSystemInfo({
         success: (res) => {
@@ -310,6 +318,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }],
+          SortConditions: [{
+            FieldName: 'SortNo',
+            Operator: 'ASC'
           }]
         }
         const res = await this.$http.post('/Api/FactoryModel/GetAreaList', JSON.stringify(sortFilter))
@@ -1075,22 +1087,23 @@ export default {
 		flex-shrink: 0;
 	}
 
-	.end-col-name {
+	.end-col-erp {
 		flex: 1.2;
+		min-width: 0;
 	}
 
-	.end-col-spec {
-		flex: 0.8;
+	.end-col-code {
+		flex: 1.2;
+		min-width: 0;
 	}
 
 	.end-col-qty {
-		width: 72px;
-		flex-shrink: 0;
+		flex: 1.2;
 		text-align: center;
 	}
 
 	.end-col-unit {
-		width: 32px;
+		width: 36px;
 		flex-shrink: 0;
 		text-align: center;
 	}

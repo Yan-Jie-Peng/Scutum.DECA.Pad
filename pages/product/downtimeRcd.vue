@@ -404,6 +404,10 @@ export default {
           FieldName: 'SiteId',
           FieldValues: [uni.getStorageSync('defaultSiteId')],
           Operator: 'equals'
+        }],
+        SortConditions: [{
+          FieldName: 'SortNo',
+          Operator: 'ASC'
         }]
       }
       this.$http.post('/Api/FactoryModel/GetAreaList', JSON.stringify(sortFilter)).then(res => {

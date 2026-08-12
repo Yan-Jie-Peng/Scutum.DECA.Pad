@@ -197,7 +197,7 @@ export default {
       return new Promise(resolve => {
         let sortFilter0 = {}
         sortFilter0.SortConditions = [{
-          FieldName: 'AreaId',
+          FieldName: 'SortNo',
           Operator: 'ASC'
         }]
         var filter = [];

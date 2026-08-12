@@ -3,12 +3,11 @@
 		<scroll-view scroll-x scroll-y class="batch-table-scroll form-container-has-btn" :style="{ height: scrollHeight + 'px' }">
 			<view class="batch-table" v-if="rowList.length > 0">
 				<view class="batch-table-head">
-					<view class="col" style="flex:1.1;min-width:56px;text-align:left;padding-left:8px">生产中心</view>
-					<view class="col" style="flex:1.6;min-width:130px;text-align:left;padding-left:8px">ERP工单号</view>
-					<view class="col" style="flex:2;min-width:140px;text-align:left;padding-left:8px">产品名称</view>
-					<view class="col" style="flex:1;min-width:52px">状态</view>
-					<view class="col" style="flex:1.1;min-width:64px;text-align:right;padding-right:8px">工单数量</view>
-					<view class="col" style="flex:1.6;min-width:150px;padding-left:8px;padding-right:8px">进度</view>
+					<view class="col" style="flex:1.4;min-width:145px;text-align:left;padding-left:8px">生产中心</view>
+					<view class="col" style="flex:1.6;min-width:140px;text-align:left;padding-left:8px">ERP工单号</view>
+					<view class="col" style="flex:2.2;min-width:160px;text-align:left;padding-left:8px">产品编码</view>
+					<view class="col" style="flex:0.8;min-width:62px">状态</view>
+					<view class="col" style="flex:2.4;min-width:210px;padding-left:8px;padding-right:8px">进度</view>
 					<view class="col col-edit-head" style="flex:1.2;min-width:80px">合格数量</view>
 					<view class="col col-edit-head" style="flex:1.2;min-width:80px">不合格数量</view>
 					<view class="col col-edit-head" style="flex:1.2;min-width:80px">报工人</view>
@@ -16,18 +15,17 @@
 				</view>
 				<view class="batch-table-row" v-for="(item, index) in rowList" :key="item.WorkOrderId"
 					:class="{ 'row-disabled': item.submitStatus === 'success' }">
-					<view class="col" style="flex:1.1;min-width:56px;text-align:left;padding-left:8px">{{ item.WorkCenterName || '-' }}</view>
-					<view class="col" style="flex:1.6;min-width:130px;text-align:left;padding-left:8px">{{ item.MfgOrderNo || '-' }}</view>
-					<view class="col" style="flex:2;min-width:140px;text-align:left;padding-left:8px">{{ item.ProductName || '-' }}</view>
-					<view class="col" style="flex:1;min-width:52px">
+					<view class="col" style="flex:1.4;min-width:145px;text-align:left;padding-left:8px">{{ item.WorkCenterName || '-' }}</view>
+					<view class="col" style="flex:1.6;min-width:140px;text-align:left;padding-left:8px">{{ item.MfgOrderNo || '-' }}</view>
+					<view class="col" style="flex:2.2;min-width:160px;text-align:left;padding-left:8px">{{ item.ProductCode || '-' }}</view>
+					<view class="col" style="flex:0.8;min-width:62px">
 						<view class="state-item" :state="item.WorkOrderStatus">{{ getWorkOrderStatusText(item.WorkOrderStatus) }}</view>
 					</view>
-					<view class="col" style="flex:1.1;min-width:64px;text-align:right;padding-right:8px">{{ formatNumber(item.Qty) }}</view>
-					<view class="col" style="flex:1.6;min-width:150px;padding-left:8px;padding-right:8px">
+					<view class="col" style="flex:2.4;min-width:210px;padding-left:8px;padding-right:8px">
 						<view class="progress-wrap">
 							<progress class="progress-bar" :percent="getPercent(item.CpltQty, item.Qty)" stroke-width="8"
 								:activeColor="getProgressColor(item.CpltQty, item.Qty)" backgroundColor="#e5e7eb" :show-info="false" />
-							<text class="progress-text">{{ formatNumber(item.CpltQty) }}</text>
+							<text class="progress-text">{{ formatNumber(item.CpltQty) }} / {{ formatNumber(item.Qty) }}</text>
 						</view>
 					</view>
 					<view class="col" style="flex:1.2;min-width:80px">
@@ -373,7 +371,7 @@ export default {
 
 .batch-table {
 	width: 100%;
-	min-width: 950px;
+	min-width: 985px;
 	background: #fff;
 }
 
@@ -383,7 +381,7 @@ export default {
 	align-items: center;
 	border-bottom: 1px solid #eee;
 	width: 100%;
-	min-width: 950px;
+	min-width: 985px;
 	box-sizing: border-box;
 }
 

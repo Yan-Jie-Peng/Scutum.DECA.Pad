@@ -71,7 +71,7 @@
 					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">
 						{{$t("Message.WorkOrder_Quantity")}}
 					</view>
-					<view class="content-item2">{{orderDetail.Qty}}</view>
+					<view class="content-item2">{{formatNumber(orderDetail.Qty)}}</view>
 				</view>
 				<!-- 
 			<view class="table-out" v-show="visibleChanpin">
@@ -137,9 +137,9 @@
 										@click="showCompleteDetail(item)">
 										{{item.WorkCenterName}}
 									</view>
-									<view class="table-col" style="width:20%">{{item.totalQty}}</view>
-									<view class="table-col" style="width:20%">{{item.totalBadQty}}</view>
-									<view class="table-col" style="width:20%">{{item.totalNum}}</view>
+									<view class="table-col" style="width:20%">{{formatNumber(item.totalQty)}}</view>
+									<view class="table-col" style="width:20%">{{formatNumber(item.totalBadQty)}}</view>
+									<view class="table-col" style="width:20%">{{formatNumber(item.totalNum)}}</view>
 									<view class="table-col" style="width:15%"></view>
 								</view>
 								<view v-if="item.showDetail"
@@ -158,9 +158,9 @@
 												<view class="table-col" style="width:25%;">
 													{{$moment(item2.OpDateTime).format("YYYY-MM-DD HH:mm")}}
 												</view>
-												<view class="table-col" style="width:20%">{{item2.Qty}}</view>
-												<view class="table-col" style="width:20%">{{item2.BadQty}}</view>
-												<view class="table-col" style="width:20%">{{item2.Num}}</view>
+												<view class="table-col" style="width:20%">{{formatNumber(item2.Qty)}}</view>
+												<view class="table-col" style="width:20%">{{formatNumber(item2.BadQty)}}</view>
+												<view class="table-col" style="width:20%">{{formatNumber(item2.Num)}}</view>
 												<view class="table-col" style="width:15%">
 													<view class="state-item state-item-purple" style="width: 70px;margin: auto;" v-if="item2.ReviewedBy">已审核</view>
 													<view class="state-item state-item-orange" style="width: 80px;margin: 0 auto;" v-else>未审核</view>
@@ -191,9 +191,9 @@
 							</view>
 							<view class="table-row" style="font-weight:bold">
 								<view class="table-col" style="width:25%">汇总</view>
-								<view class="table-col" style="width:20%">{{num1}}</view>
-								<view class="table-col" style="width:20%">{{num2}}</view>
-								<view class="table-col" style="width:20%">{{num3}}</view>
+								<view class="table-col" style="width:20%">{{formatNumber(num1)}}</view>
+								<view class="table-col" style="width:20%">{{formatNumber(num2)}}</view>
+								<view class="table-col" style="width:20%">{{formatNumber(num3)}}</view>
 								<view class="table-col" style="width:15%"></view>
 							</view>
 						</view>
@@ -486,7 +486,14 @@ export default {
     uni.$off("refreshQualityList")
   },
   methods: {
-
+    formatNumber(val) {
+      if (val === null || val === undefined || val === '') return '-'
+      const num = Number(val)
+      if (isNaN(num)) return String(val)
+      const parts = String(num).split('.')
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts.join('.')
+    },
     //下拉刷新
     onPullDownRefresh() {
       this.getDetail()
@@ -516,12 +523,17 @@ export default {
       this.message = message
       if (this.$refs.popup) this.$refs.popup.open()
     },
-    showAlertDialog(message, title) {
+    showAlertDialog(message, title, jumpTab) {
       uni.showModal({
         title: title || '提示',
         content: message || '',
         showCancel: false,
-        confirmText: '确定'
+        confirmText: '确定',
+        success: (res) => {
+          if (res.confirm && jumpTab) {
+            this.switchDetailTab(jumpTab)
+          }
+        }
       })
     },
     loadToolingTypeMap() {
@@ -814,7 +826,7 @@ export default {
         return
       }
       if (item.isInjectionMold && this.hasMoldInstalledOnTarget) {
-        this.showAlertDialog('已有模具安装，请先卸装后再安装其他模具')
+        this.showAlertDialog('已有工具安装，请先卸装后再安装其他工具')
         return
       }
       this.showAlertDialog('当前工具不可操作')
@@ -907,7 +919,7 @@ export default {
       var doc = this;
       var sortFilter = {};
       sortFilter.SortConditions = [{
-        FieldName: 'WorkCpltOrderDate',
+        FieldName: 'OpDateTime',
         Operator: 'DESC'
       }]
       var filters = [];
@@ -1111,7 +1123,7 @@ export default {
         this.loadToolList().then(() => {
           uni.hideLoading()
           if (!this.validateMoldInstalledForStart()) {
-            this.showAlertDialog('工单启动前，请先安装模具')
+            this.showAlertDialog('工单启动前，请先安装模具', '提示', 'tool')
             return
           }
           openDialog()

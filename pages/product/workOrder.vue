@@ -126,8 +126,8 @@
 														stroke-width="7"
 														:activeColor="getProgressColor(item.CpltQty, item.Qty)"
 														backgroundColor="#e5e7eb" :show-info="false" />
-													<text style="white-space: nowrap;">{{item.CpltQty}} /
-														{{item.Qty}}</text>
+													<text style="white-space: nowrap;">{{formatNumber(item.CpltQty)}} /
+														{{formatNumber(item.Qty)}}</text>
 												</view>
 											</view>
 											<!-- 	<view class="text-row" v-for="(item1,index1) in item.ProductionCompletionOrderPropItem" :key="index1+'-'">
@@ -405,6 +405,14 @@ export default {
     })
   },
   methods: {
+    formatNumber(val) {
+      if (val === null || val === undefined || val === '') return '-'
+      const num = Number(val)
+      if (isNaN(num)) return String(val)
+      const parts = String(num).split('.')
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return parts.join('.')
+    },
     calcScrollHeight() {
       uni.getSystemInfo({
         success: (res) => {
@@ -477,6 +485,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }],
+          SortConditions: [{
+            FieldName: 'SortNo',
+            Operator: 'ASC'
           }]
         }
         this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
