@@ -210,31 +210,57 @@
 				<!-- 工具 -->
 				<view class="data-out" v-show="detailTab === 'tool'">
 					<view class="table-out" v-show="toolList.length>0">
-						<view class="table-head" style="font-weight:bold">
-							<view class="table-col" style="width:22%">类型</view>
-							<view class="table-col" style="width:22%">编码</view>
-							<view class="table-col" style="width:28%">名称</view>
-							<view class="table-col" style="width:28%">操作</view>
-						</view>
-						<view class="table-body">
-							<view class="table-row" v-for="item in toolList" :key="item.ToolingId">
-								<view class="table-col" style="width:22%">{{item.ToolingTypeName || '-'}}</view>
-								<view class="table-col" style="width:22%">{{item.ToolingCode || '-'}}</view>
-								<view class="table-col" style="width:28%">{{item.ToolingName || '-'}}</view>
-								<view class="table-col" style="width:28%">
-									<view v-if="canShowInstall(item)" class="tool-action-btn tool-action-install"
-										@click.stop="onToolAction(item, 'install')">安装</view>
-									<view v-if="canShowUninstall(item)" class="tool-action-btn tool-action-uninstall"
-										@click.stop="onToolAction(item, 'uninstall')">卸装</view>
+						<template v-if="showToolRecordView">
+							<view class="table-head" style="font-weight:bold">
+								<view class="table-col" style="width:14%">类型</view>
+								<view class="table-col" style="width:16%">编码</view>
+								<view class="table-col" style="width:12%">阶段</view>
+								<view class="table-col" style="width:14%">操作</view>
+								<view class="table-col" style="width:28%">时间</view>
+								<view class="table-col" style="width:16%">人员</view>
+							</view>
+							<view class="table-body">
+								<view class="table-row" v-for="row in toolOpRows" :key="row.key">
+									<view class="table-col" style="width:14%">{{row.ToolingTypeName || '-'}}</view>
+									<view class="table-col" style="width:16%">{{row.ToolingCode || '-'}}</view>
+									<view class="table-col" style="width:12%">{{row.stage}}</view>
+									<view class="table-col" style="width:14%">
+										<view class="tool-op-tag" :class="row.opType === 'end' ? 'tool-op-end' : 'tool-op-start'">{{row.op}}</view>
+									</view>
+									<view class="table-col" style="width:28%">{{row.timeText}}</view>
+									<view class="table-col" style="width:16%">{{row.person || '-'}}</view>
 								</view>
 							</view>
-						</view>
+						</template>
+						<template v-else>
+							<view class="table-head" style="font-weight:bold">
+								<view class="table-col" style="width:16%"></view>
+								<view class="table-col" style="width:34%">类型</view>
+								<view class="table-col" style="width:50%">编码</view>
+							</view>
+							<view class="table-body">
+								<view class="table-row" v-for="item in toolList" :key="item.ToolingId"
+									:class="{ 'tool-row-selected': selectedToolingId == item.ToolingId }"
+									@click="toggleToolSelect(item)">
+									<view class="table-col" style="width:16%">
+										<view class="tool-check-box"
+											:class="{ 'tool-check-on': selectedToolingId == item.ToolingId }">
+											<text v-if="selectedToolingId == item.ToolingId">✓</text>
+										</view>
+									</view>
+									<view class="table-col" style="width:34%">{{item.ToolingTypeName || '-'}}</view>
+									<view class="table-col" style="width:50%">{{item.ToolingCode || '-'}}</view>
+								</view>
+							</view>
+						</template>
 					</view>
 					<view v-show="toolList.length==0" class="no-data-out">
 						<no-data></no-data>
 					</view>
-					<view class="data-btn-out" v-show="targetEq">
-						<view class="data-btn" @click="scanToolCode">扫码</view>
+					<view class="data-btn-out" v-if="targetWorkUnit && toolPrimaryAction">
+						<view class="data-btn"
+							:class="toolPrimaryAction.tone === 'end' ? 'tool-primary-end' : 'tool-primary-start'"
+							@click="onPrimaryToolAction">{{toolPrimaryAction.text}}</view>
 					</view>
 				</view>
 
@@ -401,9 +427,13 @@ export default {
       showInspc: false,
       detailTab: 'cplt',
       toolList: [],
-      targetEq: null,
+      targetWorkUnit: null,
       toolingTypeMap: {},
       toolLoading: false,
+      toolListPromise: null,
+      selectedToolingId: null,
+      toolOpRecords: [],
+      workOrderSetupRecords: [],
       TOOLING_SETUP: 1,
       TOOLING_TEARDOWN: 2,
       SopList: [],
@@ -447,6 +477,67 @@ export default {
     },
     hasMoldInstalledOnTarget() {
       return (this.toolList || []).some(item => item.isInjectionMold && item.installedOnTarget)
+    },
+    hasToolOccupyingTarget() {
+      return (this.toolList || []).some(item => item.installedOnTarget || item.setupInProgress)
+    },
+    occupyingTool() {
+      return (this.toolList || []).find(item => item.installedOnTarget || item.setupInProgress) || null
+    },
+    showToolRecordView() {
+      return !!this.occupyingTool
+    },
+    isInjectionArea() {
+      return String((this.orderDetail && this.orderDetail.AreaName) || '').indexOf('注塑') > -1
+    },
+    toolPrimaryAction() {
+      if (!this.targetWorkUnit) return null
+      const occupying = this.occupyingTool
+      if (occupying) {
+        if (occupying.setupInProgress) return { action: 'endSetup', text: '结束上模', tone: 'end' }
+        if (occupying.teardownInProgress) return { action: 'endTeardown', text: '结束下模', tone: 'end' }
+        if (occupying.installedOnTarget) return { action: 'startTeardown', text: '开始下模', tone: 'start' }
+        return null
+      }
+      if (!this.toolList.length) return null
+      if (this.selectedToolingId) return { action: 'startSetup', text: '开始上模', tone: 'start' }
+      return { action: 'scanSetup', text: '扫码上模', tone: 'start' }
+    },
+    toolOpRows() {
+      const occupying = this.occupyingTool
+      const records = (this.toolOpRecords && this.toolOpRecords.length)
+        ? this.toolOpRecords
+        : (occupying && occupying.latestSetup ? [occupying.latestSetup] : [])
+      const rows = []
+      records.forEach((rec, idx) => {
+        if (!rec) return
+        const stage = rec.ToolingSetupType == this.TOOLING_TEARDOWN ? '下模' : '上模'
+        const typeName = occupying ? occupying.ToolingTypeName : rec.ToolingTypeName
+        const code = occupying ? occupying.ToolingCode : rec.ToolingCode
+        rows.push({
+          key: (rec.ToolingOpRecordId || idx) + '-start',
+          ToolingTypeName: typeName,
+          ToolingCode: code,
+          stage: stage,
+          op: '开始',
+          opType: 'start',
+          timeText: this.formatToolDateTime(rec.BeginAt),
+          person: rec.BeginByName || '-'
+        })
+        if (!this.isSetupRecordOpen(rec)) {
+          rows.push({
+            key: (rec.ToolingOpRecordId || idx) + '-end',
+            ToolingTypeName: typeName,
+            ToolingCode: code,
+            stage: stage,
+            op: '结束',
+            opType: 'end',
+            timeText: this.formatToolDateTime(rec.EndAt),
+            person: rec.EndByName || rec.BeginByName || '-'
+          })
+        }
+      })
+      return rows
     }
   },
   onReady() {
@@ -509,14 +600,104 @@ export default {
         this.loadToolList()
       }
     },
+    isMoldTool(item) {
+      if (!item) return false
+      if (item.isInjectionMold) return true
+      const code = String(item.ToolingTypeCode || '').toLowerCase()
+      const name = String(item.ToolingTypeName || '')
+      return code === 'injectionmold' || name.indexOf('模具') > -1
+    },
+    getTargetWorkUnitId() {
+      return this.targetWorkUnit ? this.targetWorkUnit.WorkUnitId : null
+    },
+    getCurrentWorkOrderId() {
+      return Number((this.orderDetail && this.orderDetail.WorkOrderId) || this.workOrderId) || 0
+    },
+    getCurrentUserId() {
+      return Number(uni.getStorageSync('UserId')) || 0
+    },
+    isSetupRecordOpen(record) {
+      if (!record) return false
+      const endAt = record.EndAt
+      if (endAt == null || endAt === '') return true
+      return String(endAt).indexOf('0001-01-01') === 0
+    },
+    isToolMounted(latest) {
+      if (!latest) return false
+      if (this.isSetupRecordOpen(latest)) {
+        return latest.ToolingSetupType == this.TOOLING_SETUP || latest.ToolingSetupType == this.TOOLING_TEARDOWN
+      }
+      return latest.ToolingSetupType == this.TOOLING_SETUP
+    },
+    applyToolSetupState(item, latest) {
+      item.latestSetup = latest || null
+      item.setupInProgress = false
+      item.teardownInProgress = false
+      item.installedOnTarget = false
+      const targetWorkUnitId = this.getTargetWorkUnitId()
+      if (!latest || !targetWorkUnitId) return item
+      const onTarget = latest.WorkUnitId == targetWorkUnitId
+      const open = this.isSetupRecordOpen(latest)
+      if (onTarget && open && latest.ToolingSetupType == this.TOOLING_SETUP) {
+        item.setupInProgress = true
+      } else if (onTarget && open && latest.ToolingSetupType == this.TOOLING_TEARDOWN) {
+        item.teardownInProgress = true
+        item.installedOnTarget = true
+      } else if (onTarget && !open && latest.ToolingSetupType == this.TOOLING_SETUP) {
+        item.installedOnTarget = true
+      }
+      return item
+    },
     canShowInstall(item) {
-      if (!this.targetEq || !item) return false
+      if (!this.targetWorkUnit || !item) return false
       if (item.installedOnTarget) return false
-      if (item.isInjectionMold && this.hasMoldInstalledOnTarget) return false
+      if (item.setupInProgress) return true
+      if (this.hasToolOccupyingTarget) return false
       return true
     },
     canShowUninstall(item) {
-      return !!(this.targetEq && item && item.installedOnTarget)
+      return !!(this.targetWorkUnit && item && item.installedOnTarget)
+    },
+    canStartSetup(item) {
+      return this.canShowInstall(item) && !item.setupInProgress
+    },
+    canEndSetup(item) {
+      return this.canShowInstall(item) && !!item.setupInProgress
+    },
+    canStartTeardown(item) {
+      return this.canShowUninstall(item) && !item.teardownInProgress
+    },
+    canEndTeardown(item) {
+      return this.canShowUninstall(item) && !!item.teardownInProgress && this.isInjectionArea
+    },
+    getToolStage(item) {
+      if (this.canShowUninstall(item) || (item && item.teardownInProgress)) return '下模'
+      return '上模'
+    },
+    formatToolDateTime(val) {
+      if (!val || String(val).indexOf('0001-01-01') === 0) return '-'
+      return this.$moment(val).format('YYYY/MM/DD HH:mm')
+    },
+    toggleToolSelect(item) {
+      if (!item || this.showToolRecordView) return
+      if (this.selectedToolingId == item.ToolingId) {
+        this.selectedToolingId = null
+        return
+      }
+      this.selectedToolingId = item.ToolingId
+    },
+    onPrimaryToolAction() {
+      const act = this.toolPrimaryAction
+      if (!act) return
+      if (act.action === 'scanSetup') {
+        this.scanToolCode()
+        return
+      }
+      let item = this.occupyingTool
+      if (act.action === 'startSetup') {
+        item = (this.toolList || []).find(a => a.ToolingId == this.selectedToolingId)
+      }
+      this.onToolAction(item, act.action)
     },
     showToastMsg(type, message) {
       this.type = type
@@ -555,10 +736,10 @@ export default {
         return {}
       })
     },
-    resolveTargetEq() {
+    resolveTargetWorkUnit() {
       const workCenterId = this.orderDetail.WorkCenterId
       if (!workCenterId) {
-        this.targetEq = null
+        this.targetWorkUnit = null
         return Promise.resolve(null)
       }
       const sortFilter = {
@@ -578,39 +759,74 @@ export default {
       }
       return this.$http.post('/api/FactoryModel/GetWorkUnitList', JSON.stringify(sortFilter)).then(res => {
         if (!this.$isApiSuccess(res)) {
-          this.targetEq = null
+          this.targetWorkUnit = null
           return null
         }
         const units = (this.$getApiData(res) || {}).Collection || []
         if (!units.length) {
-          this.targetEq = null
+          this.targetWorkUnit = null
           return null
         }
-        const workUnitId = units[0].WorkUnitId
-        return this.$http.post('/api/FactoryModel/GetWorkUnitEqList?workUnitId=' + workUnitId).then(res2 => {
-          if (!this.$isApiSuccess(res2)) {
-            this.targetEq = null
-            return null
-          }
-          let eqs = this.$getApiData(res2) || []
-          if (!Array.isArray(eqs)) eqs = []
-          let eq = eqs.find(a => a.IsHost) || null
-          if (!eq && eqs.length) {
-            eqs = eqs.slice().sort((a, b) => String(a.EqCode || '').localeCompare(String(b.EqCode || '')))
-            eq = eqs[0]
-          }
-          this.targetEq = eq || null
-          return this.targetEq
-        })
+        this.targetWorkUnit = units[0] || null
+        return this.targetWorkUnit
       }).catch(() => {
-        this.targetEq = null
+        this.targetWorkUnit = null
         return null
       })
+    },
+    fetchWorkOrderSetupRecords() {
+      const workOrderId = this.getCurrentWorkOrderId()
+      if (!workOrderId) return Promise.resolve([])
+      const sortFilter = {
+        SortConditions: [{
+          FieldName: 'BeginAt',
+          Operator: 'ASC'
+        }],
+        PageCondition: {
+          PageIndex: 1,
+          PageSize: 100
+        },
+        FilterConditions: [{
+          FieldName: 'WorkOrderId',
+          FieldValues: [workOrderId],
+          Operator: 'Equals'
+        }]
+      }
+      return this.$http.post('/api/ToolingMgmt/GetToolingSetupRecordList', JSON.stringify(sortFilter)).then(res => {
+        if (!this.$isApiSuccess(res)) return []
+        return (this.$getApiData(res) || {}).Collection || []
+      }).catch(() => [])
+    },
+    getLatestSetupFromRecords(toolingId, records) {
+      const list = (records || []).filter(r => r && r.ToolingId == toolingId)
+      if (!list.length) return null
+      return list[list.length - 1]
+    },
+    syncToolOpRecords() {
+      this.selectedToolingId = null
+      this.toolOpRecords = this.buildCurrentCycleRecords(this.workOrderSetupRecords, this.occupyingTool)
+      return Promise.resolve()
+    },
+    buildCurrentCycleRecords(list, occupying) {
+      if (!occupying) return []
+      const records = (list || []).filter(r => r && r.ToolingId == occupying.ToolingId)
+      if (occupying.setupInProgress) {
+        return records.filter(r => this.isSetupRecordOpen(r) && r.ToolingSetupType == this.TOOLING_SETUP).slice(-1)
+      }
+      if (occupying.teardownInProgress) {
+        const completedSetup = records.filter(r => !this.isSetupRecordOpen(r) && r.ToolingSetupType == this.TOOLING_SETUP).slice(-1)
+        const openTeardown = records.filter(r => this.isSetupRecordOpen(r) && r.ToolingSetupType == this.TOOLING_TEARDOWN).slice(-1)
+        return completedSetup.concat(openTeardown)
+      }
+      if (occupying.installedOnTarget) {
+        return records.filter(r => !this.isSetupRecordOpen(r) && r.ToolingSetupType == this.TOOLING_SETUP).slice(-1)
+      }
+      return []
     },
     fetchLatestSetupByToolingId(toolingId) {
       const sortFilter = {
         SortConditions: [{
-          FieldName: 'OperatedAt',
+          FieldName: 'BeginAt',
           Operator: 'DESC'
         }],
         PageCondition: {
@@ -630,17 +846,20 @@ export default {
       }).catch(() => null)
     },
     loadToolList() {
-      if (this.toolLoading) return Promise.resolve()
-      this.toolLoading = true
+      if (this.toolListPromise) return this.toolListPromise
       const operationId = this.orderDetail.OperationId
       if (!operationId) {
         this.toolList = []
-        this.targetEq = null
+        this.targetWorkUnit = null
+        this.toolOpRecords = []
+        this.workOrderSetupRecords = []
+        this.selectedToolingId = null
         this.toolLoading = false
         return Promise.resolve()
       }
-      return Promise.all([
-        this.resolveTargetEq(),
+      this.toolLoading = true
+      this.toolListPromise = Promise.all([
+        this.resolveTargetWorkUnit(),
         this.loadToolingTypeMap(),
         this.$http.post('/api/ProcessMgmt/GetOperationStepList', JSON.stringify({
           FilterConditions: [{
@@ -648,147 +867,248 @@ export default {
             FieldValues: [operationId],
             Operator: 'Equals'
           }]
-        }))
-      ]).then(([, typeMap, stepRes]) => {
+        })),
+        this.fetchWorkOrderSetupRecords()
+      ]).then(([, typeMap, stepRes, setupRecords]) => {
+        this.workOrderSetupRecords = setupRecords || []
         if (!this.$isApiSuccess(stepRes)) {
-          this.toolList = []
-          return
+          throw new Error('工步列表加载失败')
         }
         const steps = (this.$getApiData(stepRes) || {}).Collection || []
-        if (!steps.length) {
+        const stepIds = (steps || []).map(step => step.StepId).filter(Boolean)
+        if (!stepIds.length) {
           this.toolList = []
+          this.toolOpRecords = []
+          this.selectedToolingId = null
           return
         }
-        return Promise.all(steps.map(step => {
-          return this.$http.post('/api/ProcessMgmt/GetRoutingToolingAsgmtList', JSON.stringify({
-            FilterConditions: [{
-              FieldName: 'StepId',
-              FieldValues: [step.StepId],
-              Operator: 'Equals'
-            }]
-          })).then(res => {
-            if (!this.$isApiSuccess(res)) return []
-            return (this.$getApiData(res) || {}).Collection || []
-          }).catch(() => [])
-        })).then(asgmtGroups => {
+        return this.$http.post('/api/ProcessMgmt/GetRoutingToolingAsgmtList', JSON.stringify({
+          PageCondition: {
+            PageIndex: 1,
+            PageSize: 200
+          },
+          FilterConditions: [{
+            FieldName: 'StepId',
+            FieldValues: stepIds,
+            Operator: 'Or'
+          }]
+        })).then(asgmtRes => {
+          const asgmtList = this.$isApiSuccess(asgmtRes) ? ((this.$getApiData(asgmtRes) || {}).Collection || []) : []
           const mapById = {}
-          asgmtGroups.forEach(list => {
-            ; (list || []).forEach(row => {
-              if (row.ToolingId && !mapById[row.ToolingId]) {
-                mapById[row.ToolingId] = {
-                  ToolingId: row.ToolingId,
-                  ToolingName: row.ToolingName || '',
-                  ToolingTypeId: row.ToolingTypeId,
-                  ToolingTypeName: row.ToolingTypeName || '',
-                  ToolingCode: '',
-                  ToolingTypeCode: '',
-                  isInjectionMold: false,
-                  installedOnTarget: false,
-                  latestSetup: null
-                }
+          ;(asgmtList || []).forEach(row => {
+            if (row.ToolingId && !mapById[row.ToolingId]) {
+              mapById[row.ToolingId] = {
+                ToolingId: row.ToolingId,
+                ToolingName: row.ToolingName || '',
+                ToolingTypeId: row.ToolingTypeId,
+                ToolingTypeName: row.ToolingTypeName || '',
+                ToolingCode: '',
+                ToolingTypeCode: '',
+                isInjectionMold: this.isMoldTool(row),
+                installedOnTarget: false,
+                setupInProgress: false,
+                teardownInProgress: false,
+                latestSetup: null
               }
-            })
+            }
           })
-          const toolingIds = Object.keys(mapById)
+          const toolingIds = Object.keys(mapById).map(id => Number(id)).filter(Boolean)
           if (!toolingIds.length) {
             this.toolList = []
+            this.toolOpRecords = []
+            this.selectedToolingId = null
             return
           }
-          return Promise.all(toolingIds.map(id => {
-            return this.$http.get('/api/ToolingMgmt/GetToolingById?id=' + id).then(res => {
-              if (this.$isApiSuccess(res)) {
-                const detail = this.$getApiData(res) || {}
-                const item = mapById[id]
-                item.ToolingCode = detail.ToolingCode || ''
-                item.ToolingName = detail.ToolingName || item.ToolingName
-                item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
-                item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
-                const typeInfo = typeMap[item.ToolingTypeId] || {}
-                item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
-                item.isInjectionMold = item.ToolingTypeCode === 'InjectionMold' || !!detail.InjectionMold
-              }
-              return this.fetchLatestSetupByToolingId(id).then(latest => {
-                const item = mapById[id]
-                item.latestSetup = latest
-                const targetEqId = this.targetEq ? this.targetEq.EqId : null
-                item.installedOnTarget = !!(latest && latest.ToolingSetupType == this.TOOLING_SETUP && targetEqId && latest.EqId == targetEqId)
-                return item
-              })
-            }).catch(() => mapById[id])
-          })).then(list => {
-            this.toolList = (list || []).filter(Boolean)
+          return this.$http.post('/api/ToolingMgmt/GetToolingList', JSON.stringify({
+            PageCondition: {
+              PageIndex: 1,
+              PageSize: Math.max(toolingIds.length, 50)
+            },
+            FilterConditions: [{
+              FieldName: 'ToolingId',
+              FieldValues: toolingIds,
+              Operator: 'Or'
+            }]
+          })).then(toolRes => {
+            const details = this.$isApiSuccess(toolRes) ? ((this.$getApiData(toolRes) || {}).Collection || []) : []
+            ;(details || []).forEach(detail => {
+              const item = mapById[detail.ToolingId]
+              if (!item) return
+              item.ToolingCode = detail.ToolingCode || ''
+              item.ToolingName = detail.ToolingName || item.ToolingName
+              item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
+              item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
+              const typeInfo = typeMap[item.ToolingTypeId] || {}
+              item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
+              item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
+            })
+            this.toolList = toolingIds.map(id => {
+              return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.workOrderSetupRecords))
+            }).filter(Boolean)
+            return this.syncToolOpRecords()
           })
         })
-      }).catch(() => {
+      }).catch(err => {
         this.toolList = []
+        this.toolOpRecords = []
+        this.workOrderSetupRecords = []
+        this.selectedToolingId = null
+        throw err
+      }).then(result => {
         this.toolLoading = false
-      }).then(() => {
+        this.toolListPromise = null
+        return result
+      }, err => {
         this.toolLoading = false
+        this.toolListPromise = null
+        throw err
       })
+      return this.toolListPromise
     },
     onToolAction(item, action) {
-      if (!item || !this.targetEq) {
-        this.showAlertDialog('暂无可用设备')
+      if (!item || !this.targetWorkUnit) {
+        this.showAlertDialog('暂无可用工作单元')
         return
       }
-      const isInstall = action === 'install'
-      const actionText = isInstall ? '安装' : '卸装'
+      if (action === 'startSetup' && this.hasToolOccupyingTarget && !item.setupInProgress) {
+        this.showAlertDialog('已有工具安装，请先下模后再安装其他工具')
+        return
+      }
+      if (action === 'startSetup' && !this.canStartSetup(item)) return
+      if (action === 'endSetup' && !this.canEndSetup(item)) return
+      if (action === 'endTeardown' && !this.canEndTeardown(item)) return
+      if (action === 'startTeardown' && this.isInjectionArea && !this.canStartTeardown(item)) return
+      if (action === 'startTeardown' && !this.isInjectionArea && !this.canShowUninstall(item)) return
+      const textMap = {
+        startSetup: '开始上模',
+        endSetup: '结束上模',
+        startTeardown: '开始下模',
+        endTeardown: '结束下模'
+      }
+      const actionText = textMap[action] || ''
       const name = item.ToolingName || item.ToolingCode || ''
       uni.showModal({
         title: '提示',
         content: '确认要' + actionText + '工具[' + name + ']吗?',
         success: (res) => {
           if (res.confirm) {
-            this.submitToolSetup(item, isInstall)
+            this.submitToolAction(item, action)
           }
         }
       })
     },
-    submitToolSetup(item, isInstall) {
-      const doc = this
-      const runCreate = () => {
-        const payload = {
-          ToolingId: item.ToolingId,
-          ToolingSetupType: isInstall ? doc.TOOLING_SETUP : doc.TOOLING_TEARDOWN,
-          EqId: doc.targetEq.EqId,
-          OperatedBy: uni.getStorageSync('UserId'),
-          OperatedAt: moment().format('YYYY-MM-DD HH:mm:ss'),
-          Memo: ''
+    parseSetupRecordId(res) {
+      const data = this.$getApiData(res)
+      if (data == null) return 0
+      if (typeof data === 'object') {
+        return Number(data.ToolingOpRecordId || data.Data || 0)
+      }
+      return Number(data) || 0
+    },
+    startToolingSetup(item, setupType) {
+      const workOrderId = this.getCurrentWorkOrderId()
+      if (!workOrderId) {
+        return Promise.reject(new Error('未找到工单'))
+      }
+      const payload = {
+        ToolingId: item.ToolingId,
+        WorkOrderId: workOrderId,
+        ToolingSetupType: setupType,
+        WorkUnitId: this.getTargetWorkUnitId(),
+        BeginBy: this.getCurrentUserId(),
+        Memo: ''
+      }
+      return this.$http.post('/api/ToolingMgmt/StartToolingSetup', JSON.stringify(payload)).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          throw new Error(this.$errorMsg(this.$getApiBody(res)) || '操作失败')
         }
-        uni.showLoading({ mask: true })
-        doc.$http.post('/api/ToolingMgmt/CreateToolingSetupRecord', JSON.stringify(payload)).then(res => {
-          uni.hideLoading()
-          if (doc.$isApiSuccess(res)) {
-            doc.showToastMsg('success', (isInstall ? '安装' : '卸装') + '成功')
-            doc.loadToolList()
+        const id = this.parseSetupRecordId(res)
+        if (!id) {
+          throw new Error('未返回上下模记录')
+        }
+        return id
+      })
+    },
+    endToolingSetup(recordId) {
+      const userId = this.getCurrentUserId()
+      return this.$http.post('/api/ToolingMgmt/EndToolingSetup?id=' + recordId + '&userId=' + userId).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          throw new Error(this.$errorMsg(this.$getApiBody(res)) || '操作失败')
+        }
+        return true
+      })
+    },
+    guardStartSetup(item) {
+      return this.fetchLatestSetupByToolingId(item.ToolingId).then(latest => {
+        if (!this.isToolMounted(latest)) return true
+        const targetWorkUnitId = this.getTargetWorkUnitId()
+        if (latest.WorkUnitId == targetWorkUnitId) {
+          if (this.isSetupRecordOpen(latest) && latest.ToolingSetupType == this.TOOLING_SETUP) {
+            this.showAlertDialog('该工具正在上模，请先完成上模')
           } else {
-            doc.showToastMsg('error', doc.$errorMsg(doc.$getApiBody(res)) || '操作失败')
+            this.showAlertDialog('该工具已在本单元上，请先下模')
           }
-        }).catch(() => {
+          return false
+        }
+        const unitLabel = latest.WorkUnitName || latest.WorkUnitCode || latest.WorkUnitId
+        const toolLabel = item.ToolingName || item.ToolingCode || item.ToolingId
+        this.showAlertDialog('工具[' + toolLabel + ']仍在工作单元[' + unitLabel + ']上，需下模后再上模。')
+        return false
+      })
+    },
+    submitToolAction(item, action) {
+      const runTask = (task, successText) => {
+        uni.showLoading({ mask: true })
+        return task.then(() => {
           uni.hideLoading()
+          this.showToastMsg('success', successText)
+          this.loadToolList()
+        }).catch(err => {
+          uni.hideLoading()
+          this.showToastMsg('error', (err && err.message) || '操作失败')
+          this.loadToolList()
         })
       }
-      if (!isInstall) {
-        runCreate()
+      if (action === 'startSetup') {
+        this.guardStartSetup(item).then(ok => {
+          if (!ok) return
+          runTask(this.startToolingSetup(item, this.TOOLING_SETUP), '上模已开始')
+        })
         return
       }
-      this.fetchLatestSetupByToolingId(item.ToolingId).then(latest => {
-        if (latest && latest.ToolingSetupType == this.TOOLING_SETUP) {
-          if (this.targetEq && latest.EqId == this.targetEq.EqId) {
-            this.showAlertDialog('该工具已在本机台上，请先卸装')
-            return
-          }
-          const eqLabel = latest.EqName || latest.EqCode || latest.EqId
-          const toolLabel = item.ToolingName || item.ToolingCode || item.ToolingId
-          this.showAlertDialog('工具[' + toolLabel + ']仍在机台[' + eqLabel + ']上，需卸装后再安装。')
+      if (action === 'endSetup') {
+        const id = item.latestSetup && item.latestSetup.ToolingOpRecordId
+        if (!id) {
+          this.showAlertDialog('未找到上模记录')
           return
         }
-        runCreate()
-      })
+        runTask(this.endToolingSetup(id), '上模完成')
+        return
+      }
+      if (action === 'endTeardown') {
+        const id = item.latestSetup && item.latestSetup.ToolingOpRecordId
+        if (!id) {
+          this.showAlertDialog('未找到下模记录')
+          return
+        }
+        runTask(this.endToolingSetup(id), '下模完成')
+        return
+      }
+      if (action === 'startTeardown') {
+        if (!this.isInjectionArea) {
+          if (item.teardownInProgress && item.latestSetup && item.latestSetup.ToolingOpRecordId) {
+            runTask(this.endToolingSetup(item.latestSetup.ToolingOpRecordId), '下模完成')
+            return
+          }
+          runTask(this.startToolingSetup(item, this.TOOLING_TEARDOWN).then(id => this.endToolingSetup(id)), '下模完成')
+          return
+        }
+        runTask(this.startToolingSetup(item, this.TOOLING_TEARDOWN), '下模已开始')
+      }
     },
     scanToolCode() {
-      if (!this.targetEq) {
-        this.showAlertDialog('暂无可用设备')
+      if (!this.targetWorkUnit) {
+        this.showAlertDialog('暂无可用工作单元')
         return
       }
       if (!this.toolList.length) {
@@ -817,25 +1137,27 @@ export default {
         this.showAlertDialog('当前扫描的二维码不在工具列表内')
         return
       }
-      if (this.canShowUninstall(item)) {
-        this.onToolAction(item, 'uninstall')
+      if (this.hasToolOccupyingTarget) {
+        this.showAlertDialog('已有工具安装，请先下模后再安装其他工具')
         return
       }
-      if (this.canShowInstall(item)) {
-        this.onToolAction(item, 'install')
-        return
-      }
-      if (item.isInjectionMold && this.hasMoldInstalledOnTarget) {
-        this.showAlertDialog('已有工具安装，请先卸装后再安装其他工具')
+      if (this.canStartSetup(item)) {
+        this.onToolAction(item, 'startSetup')
         return
       }
       this.showAlertDialog('当前工具不可操作')
     },
     validateMoldInstalledForStart() {
-      const molds = (this.toolList || []).filter(a => a.isInjectionMold)
-      if (!molds.length) return true
+      return !this.getMoldStartBlockReason()
+    },
+    getMoldStartBlockReason() {
+      const molds = (this.toolList || []).filter(a => this.isMoldTool(a))
+      if (!molds.length) return ''
+      if (molds.some(a => a.setupInProgress)) return '工单启动前，请先完成上模'
       const installedCount = molds.filter(a => a.installedOnTarget).length
-      return installedCount === 1
+      if (installedCount === 0) return '工单启动前，请先安装模具'
+      if (installedCount > 1) return '本单元已安装多套模具，请先下模只保留一套后再启动'
+      return ''
     },
     showWorkInstruction(item) {
       if (item.WiType == 1000) {
@@ -1118,18 +1440,19 @@ export default {
           this.$refs.popupDialog.open()
         }
       }
-      if (type == 'startup') {
+      if (type == 'startup' || type == 'resume') {
         uni.showLoading({ mask: true })
         this.loadToolList().then(() => {
           uni.hideLoading()
-          if (!this.validateMoldInstalledForStart()) {
-            this.showAlertDialog('工单启动前，请先安装模具', '提示', 'tool')
+          const reason = this.getMoldStartBlockReason()
+          if (reason) {
+            this.showAlertDialog(reason, '提示', 'tool')
             return
           }
           openDialog()
         }).catch(() => {
           uni.hideLoading()
-          openDialog()
+          this.showAlertDialog('工装信息加载失败，无法启动，请稍后重试', '提示', 'tool')
         })
         return
       }
@@ -2011,25 +2334,55 @@ export default {
 		box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 	}
 
-	.tool-action-btn {
+	.tool-row-selected {
+		background: #eceff3;
+	}
+
+	.tool-check-box {
+		width: 16px;
+		height: 16px;
+		margin: auto;
+		border: 1px solid #c5c9d0;
+		border-radius: 2px;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 12px;
+		line-height: 1;
+		color: #fff;
+	}
+
+	.tool-check-on {
+		background: var(--color-theme1);
+		border-color: var(--color-theme1);
+	}
+
+	.tool-op-tag {
 		display: inline-block;
-		min-width: 52px;
-		padding: 0 10px;
-		height: 26px;
-		line-height: 26px;
-		text-align: center;
-		border-radius: 4px;
+		min-width: 44px;
+		height: 22px;
+		line-height: 22px;
+		padding: 0 8px;
+		border-radius: 999px;
 		color: #fff;
 		font-size: 12px;
-		margin: 0 2px;
 	}
 
-	.tool-action-install {
-		background-color: var(--color-status-green);
+	.tool-op-start {
+		background-color: var(--color-status-green, #32ce7b);
 	}
 
-	.tool-action-uninstall {
-		background-color: var(--color-status-orange);
+	.tool-op-end {
+		background-color: var(--color-theme1, #a72126);
+	}
+
+	.data-btn.tool-primary-start {
+		background-color: var(--color-status-green, #32ce7b);
+	}
+
+	.data-btn.tool-primary-end {
+		background-color: var(--color-theme1, #a72126);
 	}
 
 	.content-title {
