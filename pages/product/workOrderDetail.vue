@@ -212,9 +212,9 @@
 					<view class="table-out" v-show="toolList.length>0">
 						<template v-if="showToolRecordView">
 							<view class="table-head" style="font-weight:bold">
-								<view class="table-col" style="width:14%">类型</view>
-								<view class="table-col" style="width:16%">编码</view>
-								<view class="table-col" style="width:12%">阶段</view>
+								<view class="table-col" style="width:14%">工具类型</view>
+								<view class="table-col" style="width:16%">工具编码</view>
+								<view class="table-col" style="width:12%">装卸类型</view>
 								<view class="table-col" style="width:14%">操作</view>
 								<view class="table-col" style="width:28%">时间</view>
 								<view class="table-col" style="width:16%">人员</view>
@@ -224,8 +224,8 @@
 									<view class="table-col" style="width:14%">{{row.ToolingTypeName || '-'}}</view>
 									<view class="table-col" style="width:16%">{{row.ToolingCode || '-'}}</view>
 									<view class="table-col" style="width:12%">{{row.stage}}</view>
-									<view class="table-col" style="width:14%">
-										<view class="tool-op-tag" :class="row.opType === 'end' ? 'tool-op-end' : 'tool-op-start'">{{row.op}}</view>
+									<view class="table-col" style="width:14%">{{row.op}}
+										<!-- <view class="tool-op-tag" :class="row.opType === 'end' ? 'tool-op-end' : 'tool-op-start'"></view> -->
 									</view>
 									<view class="table-col" style="width:28%">{{row.timeText}}</view>
 									<view class="table-col" style="width:16%">{{row.person || '-'}}</view>
@@ -433,7 +433,7 @@ export default {
       toolListPromise: null,
       selectedToolingId: null,
       toolOpRecords: [],
-      workOrderSetupRecords: [],
+      unitSetupRecords: [],
       TOOLING_SETUP: 1,
       TOOLING_TEARDOWN: 2,
       SopList: [],
@@ -610,9 +610,6 @@ export default {
     getTargetWorkUnitId() {
       return this.targetWorkUnit ? this.targetWorkUnit.WorkUnitId : null
     },
-    getCurrentWorkOrderId() {
-      return Number((this.orderDetail && this.orderDetail.WorkOrderId) || this.workOrderId) || 0
-    },
     getCurrentUserId() {
       return Number(uni.getStorageSync('UserId')) || 0
     },
@@ -774,9 +771,9 @@ export default {
         return null
       })
     },
-    fetchWorkOrderSetupRecords() {
-      const workOrderId = this.getCurrentWorkOrderId()
-      if (!workOrderId) return Promise.resolve([])
+    fetchUnitSetupRecords() {
+      const workUnitId = this.getTargetWorkUnitId()
+      if (!workUnitId) return Promise.resolve([])
       const sortFilter = {
         SortConditions: [{
           FieldName: 'BeginAt',
@@ -787,8 +784,8 @@ export default {
           PageSize: 100
         },
         FilterConditions: [{
-          FieldName: 'WorkOrderId',
-          FieldValues: [workOrderId],
+          FieldName: 'WorkUnitId',
+          FieldValues: [workUnitId],
           Operator: 'Equals'
         }]
       }
@@ -804,7 +801,7 @@ export default {
     },
     syncToolOpRecords() {
       this.selectedToolingId = null
-      this.toolOpRecords = this.buildCurrentCycleRecords(this.workOrderSetupRecords, this.occupyingTool)
+      this.toolOpRecords = this.buildCurrentCycleRecords(this.unitSetupRecords, this.occupyingTool)
       return Promise.resolve()
     },
     buildCurrentCycleRecords(list, occupying) {
@@ -852,7 +849,7 @@ export default {
         this.toolList = []
         this.targetWorkUnit = null
         this.toolOpRecords = []
-        this.workOrderSetupRecords = []
+        this.unitSetupRecords = []
         this.selectedToolingId = null
         this.toolLoading = false
         return Promise.resolve()
@@ -867,10 +864,10 @@ export default {
             FieldValues: [operationId],
             Operator: 'Equals'
           }]
-        })),
-        this.fetchWorkOrderSetupRecords()
-      ]).then(([, typeMap, stepRes, setupRecords]) => {
-        this.workOrderSetupRecords = setupRecords || []
+        }))
+      ]).then(([, typeMap, stepRes]) => {
+        return this.fetchUnitSetupRecords().then(setupRecords => {
+        this.unitSetupRecords = setupRecords || []
         if (!this.$isApiSuccess(stepRes)) {
           throw new Error('工步列表加载失败')
         }
@@ -895,23 +892,23 @@ export default {
         })).then(asgmtRes => {
           const asgmtList = this.$isApiSuccess(asgmtRes) ? ((this.$getApiData(asgmtRes) || {}).Collection || []) : []
           const mapById = {}
-          ;(asgmtList || []).forEach(row => {
-            if (row.ToolingId && !mapById[row.ToolingId]) {
-              mapById[row.ToolingId] = {
-                ToolingId: row.ToolingId,
-                ToolingName: row.ToolingName || '',
-                ToolingTypeId: row.ToolingTypeId,
-                ToolingTypeName: row.ToolingTypeName || '',
-                ToolingCode: '',
-                ToolingTypeCode: '',
-                isInjectionMold: this.isMoldTool(row),
-                installedOnTarget: false,
-                setupInProgress: false,
-                teardownInProgress: false,
-                latestSetup: null
+            ; (asgmtList || []).forEach(row => {
+              if (row.ToolingId && !mapById[row.ToolingId]) {
+                mapById[row.ToolingId] = {
+                  ToolingId: row.ToolingId,
+                  ToolingName: row.ToolingName || '',
+                  ToolingTypeId: row.ToolingTypeId,
+                  ToolingTypeName: row.ToolingTypeName || '',
+                  ToolingCode: '',
+                  ToolingTypeCode: '',
+                  isInjectionMold: this.isMoldTool(row),
+                  installedOnTarget: false,
+                  setupInProgress: false,
+                  teardownInProgress: false,
+                  latestSetup: null
+                }
               }
-            }
-          })
+            })
           const toolingIds = Object.keys(mapById).map(id => Number(id)).filter(Boolean)
           if (!toolingIds.length) {
             this.toolList = []
@@ -931,27 +928,28 @@ export default {
             }]
           })).then(toolRes => {
             const details = this.$isApiSuccess(toolRes) ? ((this.$getApiData(toolRes) || {}).Collection || []) : []
-            ;(details || []).forEach(detail => {
-              const item = mapById[detail.ToolingId]
-              if (!item) return
-              item.ToolingCode = detail.ToolingCode || ''
-              item.ToolingName = detail.ToolingName || item.ToolingName
-              item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
-              item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
-              const typeInfo = typeMap[item.ToolingTypeId] || {}
-              item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
-              item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
-            })
+              ; (details || []).forEach(detail => {
+                const item = mapById[detail.ToolingId]
+                if (!item) return
+                item.ToolingCode = detail.ToolingCode || ''
+                item.ToolingName = detail.ToolingName || item.ToolingName
+                item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
+                item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
+                const typeInfo = typeMap[item.ToolingTypeId] || {}
+                item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
+                item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
+              })
             this.toolList = toolingIds.map(id => {
-              return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.workOrderSetupRecords))
+              return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.unitSetupRecords))
             }).filter(Boolean)
             return this.syncToolOpRecords()
           })
         })
+        })
       }).catch(err => {
         this.toolList = []
         this.toolOpRecords = []
-        this.workOrderSetupRecords = []
+        this.unitSetupRecords = []
         this.selectedToolingId = null
         throw err
       }).then(result => {
@@ -1006,13 +1004,8 @@ export default {
       return Number(data) || 0
     },
     startToolingSetup(item, setupType) {
-      const workOrderId = this.getCurrentWorkOrderId()
-      if (!workOrderId) {
-        return Promise.reject(new Error('未找到工单'))
-      }
       const payload = {
         ToolingId: item.ToolingId,
-        WorkOrderId: workOrderId,
         ToolingSetupType: setupType,
         WorkUnitId: this.getTargetWorkUnitId(),
         BeginBy: this.getCurrentUserId(),
@@ -2007,7 +2000,7 @@ export default {
 		width: auto;
 		margin-left: 10px;
 		padding: 0 8px;
-		font-size: 15px;
+		font-size: 14px;
 	}
 
 	/* //新建 */
@@ -2491,6 +2484,7 @@ export default {
 	.data-btn-out {
 		width: 100%;
 		margin-top: 10px;
+    font-size: 14px;
 	}
 
 	.data-btn {
