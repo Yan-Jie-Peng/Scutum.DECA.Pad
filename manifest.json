@@ -2,7 +2,7 @@
     "name" : "数腾 HD",
     "appid" : "__UNI__1833DED",
     "description" : "",
-    "versionName" : "1.1.2",
+    "versionName" : "1.1.5",
     "versionCode" : 1,
     "transformPx" : false,
     /* 5+App特有相关 */
@@ -24,7 +24,8 @@
             "Barcode" : {},
             "Camera" : {},
             "Record" : {},
-            "Geolocation" : {}
+            "Geolocation" : {},
+            "VideoPlayer" : {}
         },
         /* 应用发布信息 */
         "distribute" : {

@@ -313,31 +313,15 @@
 
 				<!-- SOP -->
 				<view class="data-out" v-show="detailTab === 'sop'">
-					<view class="table-out" style="background:inherit;">
-						<uni-swipe-action class="swipe-action-container">
-							<uni-list :border="false">
-								<uni-swipe-action-item class="item-container" v-for="item,index in SopList"
-									:key="index" :threshold="0" :right-options="item.btnList">
-									<view>
-										<view style="display:flex;padding:10px;align-items: center">
-											<view style="min-width: 120px;line-height: 24px;">{{item.SopName}}{{item.SopVersion ? ' (' + item.SopVersion + ')' : ''}}</view>
-											<view
-												style="display:flex;align-items: center;line-height: 24px;flex-wrap: wrap;">
-												<view v-for="item2,index2 in item.WorkInstruction" :key="index2"
-													@click="showWorkInstruction(item2)">
-													<view
-														style="padding:0 10px;text-decoration: underline;text-underline-offset: 6px;text-decoration-thickness: 1px;">
-														{{item2.WiTitle}}</view>
-												</view>
-											</view>
-										</view>
-									</view>
-								</uni-swipe-action-item>
-							</uni-list>
-						</uni-swipe-action>
-						<view v-show="SopList.length==0" class="no-data-out">
-							<no-data></no-data>
+					<view class="sop-grid" v-show="sopCardList.length>0">
+						<view class="sop-card" v-for="item in sopCardList" :key="item.WiId"
+							@click="showWorkInstruction(item)">
+							<image class="sop-card-icon" :src="getSopCardIcon(item)" mode="aspectFit"></image>
+							<view class="sop-card-title">{{item.WiTitle || '-'}}</view>
 						</view>
+					</view>
+					<view v-show="sopCardList.length==0" class="no-data-out">
+						<no-data></no-data>
 					</view>
 				</view>
 			</view>
@@ -372,6 +356,12 @@
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
+		<view class="sop-video-mask" v-if="showSopVideo" @click="closeSopVideo">
+			<view class="sop-video-box" @click.stop>
+				<view class="sop-video-close" @click="closeSopVideo">×</view>
+				<video class="sop-video" :src="sopVideoUrl" controls autoplay object-fit="contain"></video>
+			</view>
+		</view>
 	</view>
 </template>
 
@@ -437,6 +427,8 @@ export default {
       TOOLING_SETUP: 1,
       TOOLING_TEARDOWN: 2,
       SopList: [],
+      showSopVideo: false,
+      sopVideoUrl: '',
       pendingActionType: '',
       actionMemo: '',
       dialogTitle: '',
@@ -489,6 +481,15 @@ export default {
     },
     isInjectionArea() {
       return String((this.orderDetail && this.orderDetail.AreaName) || '').indexOf('注塑') > -1
+    },
+    sopCardList() {
+      const cards = []
+        ; (this.SopList || []).forEach(sop => {
+          ; (sop.WorkInstruction || []).forEach(wi => {
+            if (wi) cards.push(wi)
+          })
+        })
+      return cards
     },
     toolPrimaryAction() {
       if (!this.targetWorkUnit) return null
@@ -867,84 +868,84 @@ export default {
         }))
       ]).then(([, typeMap, stepRes]) => {
         return this.fetchUnitSetupRecords().then(setupRecords => {
-        this.unitSetupRecords = setupRecords || []
-        if (!this.$isApiSuccess(stepRes)) {
-          throw new Error('工步列表加载失败')
-        }
-        const steps = (this.$getApiData(stepRes) || {}).Collection || []
-        const stepIds = (steps || []).map(step => step.StepId).filter(Boolean)
-        if (!stepIds.length) {
-          this.toolList = []
-          this.toolOpRecords = []
-          this.selectedToolingId = null
-          return
-        }
-        return this.$http.post('/api/ProcessMgmt/GetRoutingToolingAsgmtList', JSON.stringify({
-          PageCondition: {
-            PageIndex: 1,
-            PageSize: 200
-          },
-          FilterConditions: [{
-            FieldName: 'StepId',
-            FieldValues: stepIds,
-            Operator: 'Or'
-          }]
-        })).then(asgmtRes => {
-          const asgmtList = this.$isApiSuccess(asgmtRes) ? ((this.$getApiData(asgmtRes) || {}).Collection || []) : []
-          const mapById = {}
-            ; (asgmtList || []).forEach(row => {
-              if (row.ToolingId && !mapById[row.ToolingId]) {
-                mapById[row.ToolingId] = {
-                  ToolingId: row.ToolingId,
-                  ToolingName: row.ToolingName || '',
-                  ToolingTypeId: row.ToolingTypeId,
-                  ToolingTypeName: row.ToolingTypeName || '',
-                  ToolingCode: '',
-                  ToolingTypeCode: '',
-                  isInjectionMold: this.isMoldTool(row),
-                  installedOnTarget: false,
-                  setupInProgress: false,
-                  teardownInProgress: false,
-                  latestSetup: null
-                }
-              }
-            })
-          const toolingIds = Object.keys(mapById).map(id => Number(id)).filter(Boolean)
-          if (!toolingIds.length) {
+          this.unitSetupRecords = setupRecords || []
+          if (!this.$isApiSuccess(stepRes)) {
+            throw new Error('工步列表加载失败')
+          }
+          const steps = (this.$getApiData(stepRes) || {}).Collection || []
+          const stepIds = (steps || []).map(step => step.StepId).filter(Boolean)
+          if (!stepIds.length) {
             this.toolList = []
             this.toolOpRecords = []
             this.selectedToolingId = null
             return
           }
-          return this.$http.post('/api/ToolingMgmt/GetToolingList', JSON.stringify({
+          return this.$http.post('/api/ProcessMgmt/GetRoutingToolingAsgmtList', JSON.stringify({
             PageCondition: {
               PageIndex: 1,
-              PageSize: Math.max(toolingIds.length, 50)
+              PageSize: 200
             },
             FilterConditions: [{
-              FieldName: 'ToolingId',
-              FieldValues: toolingIds,
+              FieldName: 'StepId',
+              FieldValues: stepIds,
               Operator: 'Or'
             }]
-          })).then(toolRes => {
-            const details = this.$isApiSuccess(toolRes) ? ((this.$getApiData(toolRes) || {}).Collection || []) : []
-              ; (details || []).forEach(detail => {
-                const item = mapById[detail.ToolingId]
-                if (!item) return
-                item.ToolingCode = detail.ToolingCode || ''
-                item.ToolingName = detail.ToolingName || item.ToolingName
-                item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
-                item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
-                const typeInfo = typeMap[item.ToolingTypeId] || {}
-                item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
-                item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
+          })).then(asgmtRes => {
+            const asgmtList = this.$isApiSuccess(asgmtRes) ? ((this.$getApiData(asgmtRes) || {}).Collection || []) : []
+            const mapById = {}
+              ; (asgmtList || []).forEach(row => {
+                if (row.ToolingId && !mapById[row.ToolingId]) {
+                  mapById[row.ToolingId] = {
+                    ToolingId: row.ToolingId,
+                    ToolingName: row.ToolingName || '',
+                    ToolingTypeId: row.ToolingTypeId,
+                    ToolingTypeName: row.ToolingTypeName || '',
+                    ToolingCode: '',
+                    ToolingTypeCode: '',
+                    isInjectionMold: this.isMoldTool(row),
+                    installedOnTarget: false,
+                    setupInProgress: false,
+                    teardownInProgress: false,
+                    latestSetup: null
+                  }
+                }
               })
-            this.toolList = toolingIds.map(id => {
-              return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.unitSetupRecords))
-            }).filter(Boolean)
-            return this.syncToolOpRecords()
+            const toolingIds = Object.keys(mapById).map(id => Number(id)).filter(Boolean)
+            if (!toolingIds.length) {
+              this.toolList = []
+              this.toolOpRecords = []
+              this.selectedToolingId = null
+              return
+            }
+            return this.$http.post('/api/ToolingMgmt/GetToolingList', JSON.stringify({
+              PageCondition: {
+                PageIndex: 1,
+                PageSize: Math.max(toolingIds.length, 50)
+              },
+              FilterConditions: [{
+                FieldName: 'ToolingId',
+                FieldValues: toolingIds,
+                Operator: 'Or'
+              }]
+            })).then(toolRes => {
+              const details = this.$isApiSuccess(toolRes) ? ((this.$getApiData(toolRes) || {}).Collection || []) : []
+                ; (details || []).forEach(detail => {
+                  const item = mapById[detail.ToolingId]
+                  if (!item) return
+                  item.ToolingCode = detail.ToolingCode || ''
+                  item.ToolingName = detail.ToolingName || item.ToolingName
+                  item.ToolingTypeId = detail.ToolingTypeId || item.ToolingTypeId
+                  item.ToolingTypeName = detail.ToolingTypeName || item.ToolingTypeName
+                  const typeInfo = typeMap[item.ToolingTypeId] || {}
+                  item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
+                  item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
+                })
+              this.toolList = toolingIds.map(id => {
+                return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.unitSetupRecords))
+              }).filter(Boolean)
+              return this.syncToolOpRecords()
+            })
           })
-        })
         })
       }).catch(err => {
         this.toolList = []
@@ -1152,7 +1153,43 @@ export default {
       if (installedCount > 1) return '本单元已安装多套模具，请先下模只保留一套后再启动'
       return ''
     },
+    getSopFileExt(item) {
+      const path = String((item && (item.WiFilePath || item.WiFileUrl)) || '').split('?')[0].toLowerCase()
+      const idx = path.lastIndexOf('.')
+      return idx > -1 ? path.slice(idx + 1) : ''
+    },
+    isSopVideo(item) {
+      return ['mp4', 'mov', 'avi', 'wmv', 'webm', 'm4v'].indexOf(this.getSopFileExt(item)) > -1
+    },
+    getSopCardIcon(item) {
+      return this.isSopVideo(item) ? require('@/common/images/mp4.png') : require('@/common/images/pdf.png')
+    },
+    openSopVideo(item) {
+      let url = ''
+      if (item.WiFilePath) {
+        url = this.$getPathByServerPath(item.WiFilePath)
+      } else if (item.WiFileUrl) {
+        url = item.WiFileUrl
+        if (url.indexOf('http://') !== 0 && url.indexOf('https://') !== 0) {
+          url = 'https://' + url
+        }
+      }
+      if (!url) {
+        this.showAlertDialog('未找到视频地址')
+        return
+      }
+      this.sopVideoUrl = url
+      this.showSopVideo = true
+    },
+    closeSopVideo() {
+      this.showSopVideo = false
+      this.sopVideoUrl = ''
+    },
     showWorkInstruction(item) {
+      if (this.isSopVideo(item)) {
+        this.openSopVideo(item)
+        return
+      }
       if (item.WiType == 1000) {
         uni.showModal({
           title: '内容',
@@ -1160,17 +1197,16 @@ export default {
           showCancel: false
         });
       } else if (item.WiType == 2000) {
+        const fileUrl = this.$getPathByServerPath(item.WiFilePath)
+        const fileType = this.isSopVideo(item) ? 'mp4' : (this.getSopFileExt(item) || 'pdf')
         // #ifdef APP-PLUS
         uni.downloadFile({
-          url: this.$getPathByServerPath(item.WiFilePath),
+          url: fileUrl,
           success: (res) => {
             if (res.statusCode === 200) {
-              const tempFilePath = res.tempFilePath;
-
-              // 打开文档
               uni.openDocument({
-                filePath: tempFilePath,
-                fileType: 'pdf', // pdf/doc/xls/ppt等
+                filePath: res.tempFilePath,
+                fileType: fileType,
                 success: () => {
                   console.log('打开文档成功');
                 }
@@ -1178,16 +1214,10 @@ export default {
             }
           }
         });
-        plus.runtime.openFile(this.$getPathByServerPath(item.WiFilePath), (e) => {
-          if (e.code === 0) {
-            resolve();
-          } else {
-            reject(e);
-          }
-        });
+        plus.runtime.openFile(fileUrl);
         // #endif
         // #ifdef H5
-        window.open(this.$getPathByServerPath(item.WiFilePath), '_blank');
+        window.open(fileUrl, '_blank');
         // #endif
       } else {
         // 验证 URL
@@ -1556,7 +1586,7 @@ export default {
           Operator: 'Equals'
         }, {
           FieldName: 'SopStatus',
-          FieldValues: ['200'],
+          FieldValues: ['300'],
           Operator: 'Equals'
         }]
       }
@@ -2296,6 +2326,76 @@ export default {
 		box-sizing: border-box;
 		padding: 10px 0;
 		/* margin-bottom: 10px; */
+	}
+
+	.sop-grid {
+		display: flex;
+		flex-wrap: wrap;
+		padding: 4px 6px 0;
+	}
+
+	.sop-card {
+		width: calc(25% - 12px);
+		margin: 6px;
+		border: 1px solid #eceff3;
+		border-radius: 10px;
+		box-sizing: border-box;
+		padding: 18px 10px 14px;
+		text-align: center;
+		background: #fff;
+		box-shadow: 0 1px 4px rgba(31, 41, 55, 0.06);
+	}
+
+	.sop-card-icon {
+		width: 72px;
+		height: 72px;
+		margin: 4px auto 14px;
+	}
+
+	.sop-card-title {
+		font-size: 13px;
+		color: #4b5563;
+		line-height: 20px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.sop-video-mask {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		background: rgba(0, 0, 0, 0.72);
+		z-index: 999;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.sop-video-box {
+		position: relative;
+		width: 86%;
+		max-width: 900px;
+	}
+
+	.sop-video {
+		width: 100%;
+		height: 420px;
+		background: #000;
+	}
+
+	.sop-video-close {
+		position: absolute;
+		right: 0;
+		top: -36px;
+		width: 32px;
+		height: 32px;
+		line-height: 30px;
+		text-align: center;
+		color: #fff;
+		font-size: 28px;
 	}
 
 	.detail-tab-bar {
