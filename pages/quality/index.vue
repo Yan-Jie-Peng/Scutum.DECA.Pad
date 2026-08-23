@@ -1,24 +1,35 @@
 <template>
 	<view class="container page-list-container">
 		<view class="top-tit-container">
-			<view class="top-tit-item">
-				<view class="top-tit-item-name">
-          {{qualityType==1000?'首件检列表':qualityType==1100?'巡检列表':qualityType==1200?'末件检列表':'质检列表'}}
+			<view class="top-tit-row">
+				<view class="top-tit-item">
+					<view class="top-tit-item-name">
+						{{qualityType==1000?'首件检列表':qualityType==1100?'巡检列表':qualityType==1200?'末件检列表':'质检列表'}}
+					</view>
+				</view>
+				<view v-if="isFirstArticleMode && InspOrderStatusList.length" class="view-switch">
+					<view v-for="item in InspOrderStatusList" :key="item.RawValue"
+						:class="['view-switch__item', { 'is-active': currentItem == String(item.RawValue) }]"
+						@click="clickState(String(item.RawValue))">
+						{{ item.DisplayName }}
+					</view>
 				</view>
 			</view>
 		</view>
-		<!-- <view class="my-tab-out" style="padding-top: 10px;">
+
+		<view class="my-tab-out" style="padding-top: 6px;" v-if="isFirstArticleMode && AreaList.length">
 			<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true">
 				<view class="my-tab-in" :style="{width:tabWidth+'px'}">
 					<view
 						:class="tabIndex==index?'my-tab-item-area my-tab-item my-current-tab-item':'my-tab-item-area my-tab-item'"
-						v-for="(item,index) in AreaList" :key="index" @click="clickTab(item,index)">
+						v-for="(item,index) in AreaList" :key="item.AreaId" @click="clickTab(item,index)">
 						<view class="my-tab-name">{{item.AreaName}}</view>
 						<view class="my-tab-line"></view>
 					</view>
 				</view>
 			</scroll-view>
-		</view> -->
+		</view>
+
 		<view class="handle-container">
 			<view class="input-container" style="width: calc(100% - 30px);">
 				<input type="text" class="input1" style="left: 10px;" placeholder="请输入质检单号"
@@ -28,106 +39,90 @@
 			<i class="scutum-chaxuntiaojiankuang scutumfont icon1" @click="getSearch"></i>
 			<i class="scutum-jiahao scutumfont icon2" @click="addData()"></i>
 		</view>
+
 		<scroll-view class="content-container" refresher-enabled :refresher-threshold="60"
 			:refresher-triggered="trigger" @refresherrefresh="refresherrefresh" scroll-y="true"
 			:scroll-top="scrollToTop1" :style="{ height: scrollHeight + 'px', marginTop: '10px' }"
 			@scrolltolower="handleScrollToLower">
 			<view class="main-list-out" ref="mainListOut" :style="{ paddingTop: 0 + 'px',overflow:'auto' }">
 				<view class="main-list0 data-container" style="padding: 0 10px;">
-					<uni-swipe-action v-if="cardList.length > 0">
-						<uni-list :border="false">
-							<uni-swipe-action-item
-								:class="getInspOrderStatusBorder(item)"
-								style="margin-bottom:10px;border-radius: 12px;" v-for="(item, index) in cardList"
-								:key="index+'-'" :right-options="item.btnList" @click="clickBtn($event, item)"
-								:threshold="0">
-								<uni-list-item :border="false">
-									<template v-slot:body>
-										<view style="width:100%" @click="clickList(item)" class="list-item">
-											<view class="text-row" style="justify-content: space-between;">
-												<view class="text-title  text-title-head">
-													{{item.InspOrderNo}}
-												</view>
-												<view>
-													<div v-show="item.InspOrderStatus=='100'"
-														class="state-item state-item-orange">创建</div>
-													<div v-show="item.InspOrderStatus=='200'"
-														class="state-item state-item-blue">审核</div>
-												</view>
-											</view>
-
-											<view class="text-row">
-												<view class="text-title" style="width:90px;">
-													ERP工单号
-												</view>
-												<view class="text-normal  text-right"
-													style="overflow: hidden;text-overflow: ellipsis;">
-													{{ item.SourceNo }}
-												</view>
-											</view>
-
-											<view class="text-row">
-												<view class="text-title" style="width:90px;">
-													产品名称
-												</view>
-												<view class="text-normal  text-right"
-													style="overflow: hidden;text-overflow: ellipsis;">
-													{{ item.InventoryName }}
-												</view>
-											</view>
-
-											<view class="text-row">
-												<view class="text-title" style="width:90px;">
-													产品规格
-												</view>
-												<view class="text-normal  text-right"
-													style="overflow: hidden;text-overflow: ellipsis;">
-													{{ item.InventoryModelNo }}
-												</view>
-											</view>
-
-											<!--  <view class="text-row">
-                        <view class="text-title" style="width:90px;">
-                          工序
-                        </view>
-                        <view class="text-normal  text-right" style="overflow: hidden;text-overflow: ellipsis;">
-                          {{item.OperationName}}
-                        </view>
-                      </view> -->
-
-											<view class="text-row">
-												<view class="text-title" style="width:90px;">
-													质检规程
-												</view>
-												<view class="text-normal  text-right"
-													style="overflow: hidden;text-overflow: ellipsis;">
-													{{item.SipName}}
-												</view>
-											</view>
-											<view class="text-row">
-												<view class="text-title" style="width:110px;">
-													抽样数量
-												</view>
-												<view class="text-normal  text-right"
-													style="overflow: hidden;text-overflow: ellipsis;">
-													{{ item.Qty }}
-												</view>
-											</view>
-										</view>
-									</template>
-								</uni-list-item>
-							</uni-swipe-action-item>
-						</uni-list>
-					</uni-swipe-action>
-
+					<view v-if="cardList.length > 0" class="card-grid">
+						<view v-for="(item, index) in cardList" :key="index + '-' + item.InspOrderId"
+							:class="getInspOrderStatusBorder(item)"
+							class="quality-card" @click="clickList(item)">
+							<view class="text-row" style="justify-content: space-between;align-items:center;">
+								<view class="text-title text-title-head" style="flex:1;overflow:hidden;text-overflow:ellipsis;">
+									{{ isFirstArticleMode ? (item.AreaName || '--') : item.InspOrderNo }}
+								</view>
+								<view :class="getStatusBadgeClass(item.InspOrderStatus)" class="state-item">
+									{{ getInspOrderStatusText(item.InspOrderStatus) }}
+								</view>
+							</view>
+							<template v-if="isFirstArticleMode">
+								<view class="card-field-rows">
+									<view class="text-row">
+										<view class="text-title card-label">ERP工单号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.MfgOrderNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">检验单号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InspOrderNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">产品编码</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InventoryCode || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">产品名称</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InventoryName || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">送样员</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.GeneratedByName || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">送样时间</view>
+										<view class="text-normal text-ellipsis card-value">{{ formatDateTime(item.GeneratedAt) }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">样本数量</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.Qty != null ? item.Qty : '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">样件编号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
+									</view>
+								</view>
+							</template>
+							<template v-else>
+								<view class="text-row">
+									<view class="text-title" style="width:90px;">ERP工单号</view>
+									<view class="text-normal text-right text-ellipsis">{{ item.SourceNo || '--' }}</view>
+								</view>
+								<view class="text-row">
+									<view class="text-title" style="width:90px;">产品名称</view>
+									<view class="text-normal text-right text-ellipsis">{{ item.InventoryName || '--' }}</view>
+								</view>
+								<view class="text-row">
+									<view class="text-title" style="width:90px;">质检规程</view>
+									<view class="text-normal text-right text-ellipsis">{{ item.SipName || '--' }}</view>
+								</view>
+								<view class="text-row">
+									<view class="text-title" style="width:90px;">抽样数量</view>
+									<view class="text-normal text-right text-ellipsis">{{ item.Qty != null ? item.Qty : '--' }}</view>
+								</view>
+							</template>
+						</view>
+					</view>
 					<no-data v-else-if="!loadingData"></no-data>
 				</view>
 			</view>
 		</scroll-view>
 
-		<!-- 筛选的弹出层 -->
-		<screenPopup ref="screenPopupSearch" :height="200" :labelWidth="100"
+		<screenPopup ref="screenPopupSearch" :height="240" :labelWidth="100"
 			:screenPopupDataList.sync="screenPopupDataList" @reset="reset" @confirm="confirm"></screenPopup>
+		<first-article-create-popup ref="createPopup" :areaId="currentAreaId" :inspType="qualityType || 1000"
+			@success="refresh"></first-article-create-popup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
@@ -136,13 +131,26 @@
 
 <script>
 import screenPopup from '../../components/screenPopup.vue';
+import FirstArticleCreatePopup from '../../components/FirstArticleCreatePopup.vue';
 import moment from '@/common/js/moment.js';
-let dataStart = '';
-let dataEnd = '';
+
+const STATUS_BORDER = {
+  0: 'swipe-action-item-grey',
+  100: 'swipe-action-item-green',
+  110: 'swipe-action-item-purple',
+  200: 'swipe-action-item-blue'
+};
+const STATUS_BADGE = {
+  0: 'state-item-orange',
+  100: 'state-item-green',
+  110: 'state-item-purple',
+  200: 'state-item-blue'
+};
 
 export default {
   components: {
-    screenPopup
+    screenPopup,
+    FirstArticleCreatePopup
   },
   props: {
     qualityType: {
@@ -151,700 +159,580 @@ export default {
     }
   },
   data() {
+    const endDate = moment().format('YYYY-MM-DD');
+    const startDate = moment().subtract(30, 'days').format('YYYY-MM-DD');
     return {
       trigger: false,
       loadingData: true,
       scrollToTop1: 0,
       scrollHeight: 0,
-      clickSwipe: false,
-      currentItem: '200',
+      currentItem: '',
       showCardList: false,
-      safeAreaInsets_bottom: '',
-
       PageIndex: 1,
       PageSize: 20,
       TotalCount0: 0,
-
       message: '',
       type: '',
       cardList: [],
       searchData0: {
         ProductName: '',
-        StartDateTime: '',
-        EndDateTime: '',
-        InspOrderStatus: '100,200'
+        MfgOrderNo: '',
+        BatchNo: '',
+        StartDateTime: startDate,
+        EndDateTime: endDate,
+        InspOrderNo: ''
       },
       screenPopupDataList: [],
-      WaitingNum: 0,
-      InspectingNum: 0,
-      ReviewNum: 0,
-      CompletedNum: 0,
-      ClosedNum: 0,
-      screenPopupData: [{
-        key: 'InspOrderStatus',
-        value: '100,200',
-        name: "质检状态",
-        type: 'checkbox',
-        array: [{
-          value: 100,
-          text: "创建"
-        }, {
-          value: 200,
-          text: "审核"
-        }],
-      }, {
-        key: 'ProductName',
-        value: '',
-        name: "产品名称",
-        type: 'input',
-      }, {
-        key: 'StartDateTime',
-        value: dataStart,
-        name: "质检日期开始",
-        type: 'date'
-      }, {
-        key: 'EndDateTime',
-        value: dataEnd,
-        name: "质检日期结束",
-        type: 'date'
-      },],
+      InspOrderStatusList: [],
       InspTypeList: [],
       tabWidth: 0,
       tabIndex: 0,
-      AreaList: [],
+      AreaList: []
     };
   },
+  computed: {
+    isFirstArticleMode() {
+      return String(this.qualityType) === '1000';
+    },
+    currentAreaId() {
+      const area = this.AreaList[this.tabIndex];
+      return area && area.AreaId ? area.AreaId : '';
+    },
+    screenPopupData() {
+      const base = [{
+        key: 'StartDateTime',
+        value: this.searchData0.StartDateTime,
+        name: '开始日期',
+        type: 'date'
+      }, {
+        key: 'EndDateTime',
+        value: this.searchData0.EndDateTime,
+        name: '结束日期',
+        type: 'date'
+      }];
+      if (this.isFirstArticleMode) {
+        base.unshift({
+          key: 'MfgOrderNo',
+          value: this.searchData0.MfgOrderNo,
+          name: 'ERP工单号',
+          type: 'input'
+        }, {
+          key: 'BatchNo',
+          value: this.searchData0.BatchNo,
+          name: '样件编号',
+          type: 'input'
+        });
+      } else {
+        base.unshift({
+          key: 'ProductName',
+          value: this.searchData0.ProductName,
+          name: '产品名称',
+          type: 'input'
+        });
+      }
+      return base;
+    }
+  },
   onReady() {
-    uni.setNavigationBarTitle({
-      title: '质检单'
-    });
+    uni.setNavigationBarTitle({ title: '质检单' });
     uni.hideLoading();
   },
   onResize() {
     this.$store.commit('resetSystemInfo');
     this.showCardList = false;
-    this.$nextTick(() => {
-      this.showCardList = true;
-    });
+    this.$nextTick(() => { this.showCardList = true; });
   },
   watch: {
-    qualityType(newVal) {
+    qualityType() {
       this.PageIndex = 1;
       this.cardList = [];
-      this.loadData();
+      if (this.isFirstArticleMode) {
+        this.loadInspOrderStatusList().then(() => this.loadData());
+      } else {
+        this.loadData();
+      }
     }
   },
   async mounted() {
-    await this.getArea()
-    this.safeAreaInsets_bottom = this.$store.state.safeAreaInsets_bottom;
+    await this.getArea();
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     this.initScrollHeight();
+    if (this.isFirstArticleMode) {
+      await this.loadInspOrderStatusList();
+    }
     this.loadData();
     this.getInspTypeList();
-    uni.$on('refreshQualityList', (id) => {
-      if (!id) {
-        this.PageIndex = 1;
-        this.cardList = [];
-        this.loadData();
-      } else {
-        this.$http.get('/api/QualityMgmt/GetInspOrderbyid?id=' + id).then((res) => {
-          if (this.$isApiSuccess(res)) {
-            let result = this.$getApiData(res);
-            this.cardList.forEach((a) => {
-              if (a.InspOrderId == id) {
-                for (let n in result) {
-                  if (result[n] !== undefined && result[n] !== null) {
-                    a[n] = result[n];
-                  }
-                }
-              }
-            });
-            this.$forceUpdate();
-          }
-        });
-      }
+    uni.$on('refreshQualityList', () => {
+      this.PageIndex = 1;
+      this.cardList = [];
+      this.loadData();
     });
-
-    uni.onWindowResize(() => {
-      this.initScrollHeight();
-    });
+    uni.onWindowResize(() => { this.initScrollHeight(); });
+  },
+  beforeDestroy() {
+    uni.$off('refreshQualityList');
   },
   methods: {
+    formatDateTime(val) {
+      if (!val) return '--';
+      const m = moment(val);
+      return m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : val;
+    },
+    getInspOrderStatusText(status) {
+      const item = (this.InspOrderStatusList || []).find((a) => String(a.RawValue) === String(status));
+      if (item) return item.DisplayName;
+      const legacy = { 100: '检验中', 200: '已审核', 0: '待检', 110: '已判定' };
+      return legacy[status] || legacy[String(status)] || '--';
+    },
     getInspOrderStatusBorder(item) {
-      if (item.InspOrderStatus == '100') {
-        return "swipe-action-item swipe-action-item-orange"
-      } else if (item.InspOrderStatus == '200') {
-        return "swipe-action-item swipe-action-item-blue"
-      }
-      return "swipe-action-item"
+      const key = String(item.InspOrderStatus);
+      return 'quality-card-border ' + (STATUS_BORDER[key] || 'swipe-action-item');
+    },
+    getStatusBadgeClass(status) {
+      return STATUS_BADGE[String(status)] || 'state-item-grey';
+    },
+    loadInspOrderStatusList() {
+      return this.$http.post('/api/QualityMgmt/GetInspOrderStatusList', JSON.stringify({})).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          this.InspOrderStatusList = this.$getApiData(res) || [];
+          if (!this.currentItem && this.InspOrderStatusList.length) {
+            this.currentItem = String(this.InspOrderStatusList[0].RawValue);
+          }
+        }
+      });
     },
     clickTab(item, index) {
-      this.scrollToTop1 = this.scrollToTop1 ? 0 : 1
-      this.tabIndex = index
-      this.PageIndex = 1
+      this.scrollToTop1 = this.scrollToTop1 ? 0 : 1;
+      this.tabIndex = index;
+      this.PageIndex = 1;
       this.cardList = [];
-      this.loadData()
+      this.loadData();
     },
     getArea() {
-      return new Promise(resolve => {
-        let sortFilter = {
+      return new Promise((resolve) => {
+        const sortFilter = {
           FilterConditions: [{
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
           }],
-          SortConditions: [{
-            FieldName: 'SortNo',
-            Operator: 'ASC'
-          }]
-        }
-        this.$http.post("/Api/FactoryModel/GetAreaList", JSON.stringify(sortFilter)).then(res => {
+          SortConditions: [{ FieldName: 'SortNo', Operator: 'ASC' }]
+        };
+        this.$http.post('/Api/FactoryModel/GetAreaList', JSON.stringify(sortFilter)).then((res) => {
           if (this.$isApiSuccess(res)) {
-            let result = (this.$getApiData(res) || {}).Collection
-            this.AreaList = result
-            this.setTabWidth()
-            resolve()
+            this.AreaList = (this.$getApiData(res) || {}).Collection || [];
+            this.setTabWidth();
           }
-        })
-      })
+          resolve();
+        }).catch(() => resolve());
+      });
     },
     setTabWidth() {
-      this.$nextTick(async function () { //tabWidth
-        let w = 0
-        const query = uni.createSelectorQuery();
-        // 选择所有具有指定类名的元素
-        await query.selectAll('.my-tab-item-area').boundingClientRect(function (rects) {
-          // 回调函数中，rects是一个数组，包含了所有匹配元素的布局信息
-          rects.forEach(a => {
-            w = w + a.width
-          })
+      this.$nextTick(() => {
+        const query = uni.createSelectorQuery().in(this);
+        query.selectAll('.my-tab-item-area').boundingClientRect((rects) => {
+          let w = 0;
+          (rects || []).forEach((a) => { w += a.width; });
+          this.tabWidth = w;
         }).exec();
-        this.tabWidth = w
-      })
-    },
-    getInspTypeName(item) {
-      return this.InspTypeList.find(a => a.value == item.InspType)?.text || '--';
+      });
     },
     getInspTypeList() {
-      this.$http.post('/api/QualityMgmt/GetInspTypeList').then(res => {
+      this.$http.post('/api/QualityMgmt/GetInspTypeList').then((res) => {
         if (this.$isApiSuccess(res)) {
-          let result = this.$getApiData(res);
-          this.InspTypeList = result.map(a => {
-            return {
-              value: a.EnumValue,
-              text: a.DisplayName
-            }
-          })
+          this.InspTypeList = (this.$getApiData(res) || []).map((a) => ({
+            value: a.EnumValue,
+            text: a.DisplayName
+          }));
         }
       });
     },
     clickState(state) {
+      if (this.currentItem === state) return;
       this.scrollToTop1 = this.scrollToTop1 ? 0 : 1;
       this.currentItem = state;
       this.PageIndex = 1;
       this.cardList = [];
       this.loadData();
     },
-
     initScrollHeight() {
       uni.getSystemInfo({
         success: (res) => {
-          let height = res.safeArea.height //- res.windowTop;
-          this.scrollHeight = res.windowHeight - res.statusBarHeight - 65 - 44 - 30 - 10; //- 52
+          let offset = 65 + 52 + 30 + 10;
+          if (this.isFirstArticleMode && this.AreaList.length) {
+            offset += 44;
+          }
+          this.scrollHeight = res.windowHeight - res.statusBarHeight - offset;
         }
       });
     },
-
     reset() {
+      const endDate = moment().format('YYYY-MM-DD');
+      const startDate = moment().subtract(30, 'days').format('YYYY-MM-DD');
+      this.searchData0.StartDateTime = startDate;
+      this.searchData0.EndDateTime = endDate;
+      this.searchData0.MfgOrderNo = '';
+      this.searchData0.BatchNo = '';
+      this.searchData0.ProductName = '';
       this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
-      this.screenPopupDataList.forEach((item) => {
-        this.$set(this.searchData0, item.key, item.value);
-      });
     },
-
     confirm() {
       this.screenPopupDataList.forEach((item) => {
         this.$set(this.searchData0, item.key, item.value);
       });
       this.refresh();
     },
-
     getSearch() {
       if (this.$refs.screenPopupSearch && typeof this.$refs.screenPopupSearch.show === 'function') {
+        this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
         this.$refs.screenPopupSearch.show();
       }
     },
-
     search0() {
       this.PageIndex = 1;
       this.cardList = [];
       this.loadData();
     },
-
-    getDefectTotal(item) {
-      try {
-        if (!item) return 0;
-        if (Array.isArray(item.InspOrderDefect)) return item.InspOrderDefect.length;
-        const inspItems = Array.isArray(item.InspOrderItem) ? item.InspOrderItem : [];
-        let total = 0;
-        inspItems.forEach((it) => {
-          if (it && Array.isArray(it.InspOrderDefect)) total += it.InspOrderDefect.length;
-        });
-        return total;
-      } catch (e) {
-        return 0;
-      }
-    },
-
-    actionSend() {
-      this.search0();
-    },
-
+    actionSend() { this.search0(); },
     addData() {
-      let url = '/pages/quality/add?controlPlanStage=2000&AreaId=' + this.AreaList[this.tabIndex].AreaId
-      if (this.qualityType) {
-        url += '&InspType=' + this.qualityType
+      if (this.isFirstArticleMode) {
+        if (this.$refs.createPopup) this.$refs.createPopup.openManual();
+        return;
       }
-      uni.navigateTo({
-        url: url
-      });
+      let url = '/pages/quality/add?controlPlanStage=2000';
+      if (this.AreaList[this.tabIndex] && this.AreaList[this.tabIndex].AreaId) {
+        url += '&AreaId=' + this.AreaList[this.tabIndex].AreaId;
+      }
+      if (this.qualityType) url += '&InspType=' + this.qualityType;
+      uni.navigateTo({ url });
     },
-
     refresherrefresh() {
       this.trigger = true;
       this.refresh();
-      setTimeout(() => {
-        this.trigger = false;
-      }, 500);
+      setTimeout(() => { this.trigger = false; }, 500);
     },
-
     refresh() {
       this.PageIndex = 1;
       this.cardList = [];
       this.loadData();
     },
-
-    //改变状态后刷新
-    refreshState(InspOrderId) {
-      let index = this.cardList.findIndex(a => {
-        return a.InspOrderId == InspOrderId
-      })
-      if (index > -1) {
-        this.cardList.splice(index, 1)
-        this.checkHeightAuto()
-      }
-    },
     handleScrollToLower() {
-      this.loadDataNext();
+      if (!this.isFirstArticleMode) this.loadDataNext();
     },
-
     loadDataNext() {
-      let totalPage = Math.ceil(this.TotalCount0 / this.PageSize);
-      if (this.PageIndex >= totalPage) {
-        return;
-      }
-      this.PageIndex = this.PageIndex + 1;
+      const totalPage = Math.ceil(this.TotalCount0 / this.PageSize);
+      if (this.PageIndex >= totalPage) return;
+      this.PageIndex += 1;
       this.loadData();
     },
-
-
-    checkHeightAuto() {
-      const doc = this;
-      this.$nextTick(() => {
-        uni.createSelectorQuery()
-          .select('.data-container')
-          .boundingClientRect((rect) => {
-            if (!rect) {
-              return;
-            }
-            if (rect.height <= doc.scrollHeight) {
-              doc.handleScrollToLower();
-            }
-          })
-          .exec();
-      });
-    },
-
     clickList(item) {
-      if (this.clickSwipe) return;
-      const id = item && (item.InspOrderId || item.Id);
-      if (!id) return;
-      uni.navigateTo({
-        url: '/pages/quality/add?id=' + id + '&type=查看&controlPlanStage=2000'
-      });
+      if (!item || !item.InspOrderId) return;
+      const id = item.InspOrderId;
+      const status = String(item.InspOrderStatus);
+      if (this.isFirstArticleMode) {
+        if (status === '0') {
+          if (this.$refs.createPopup) this.$refs.createPopup.openFromWait(item);
+          return;
+        }
+        if (status === '100') {
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=inspect&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          return;
+        }
+        if (status === '110') {
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-judged&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          return;
+        }
+        if (status === '200') {
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-reviewed&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          return;
+        }
+      }
+      uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&type=查看&controlPlanStage=2000' });
     },
-
-    clickBtn(item1, item) {
-      this.clickSwipe = true;
-      setTimeout(() => {
-        this.clickSwipe = false;
-      }, 500);
-      var doc = this;
-      if (item1.content.text === '编辑' && !this.DisabledBtn('QCM.InspOrder.Edit')) {
-        setTimeout(() => {
-          uni.navigateTo({
-            url: '/pages/quality/add?id=' + item.InspOrderId + '&type=编辑&controlPlanStage=2000'
-          });
-        }, 100);
+    loadData() {
+      if (this.isFirstArticleMode) {
+        this.loadFirstArticleData();
         return;
       }
-      let url;
-      let content;
-      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn(
-        'QCM.InspOrder.Delete')) {
-        url = '/api/QualityMgmt/DeleteInspOrderById?id=' + item.InspOrderId;
-        content = "删除";
+      this.loadLegacyData();
+    },
+    loadFirstArticleData() {
+      if (!this.currentItem) {
+        this.loadingData = false;
+        this.cardList = [];
+        return;
       }
-      if (item1.content.text == "审核" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-        url = '/api/QualityMgmt/ReviewInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-          'UserId');
-        content = "审核";
+      if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
+        this.type = 'error';
+        this.message = '请选择日期范围';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
       }
-      if (item1.content.text == "撤审" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
-        url = '/api/QualityMgmt/UnReviewInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
-          'UserId');
-        content = "撤审";
-      }
-      uni.showModal({
-        title: doc.$t("Notice.Modal_Title"),
-        content: "确定" + content + "吗？",
-        success: function (res) {
-          if (res.confirm) {
-            doc.$http
-              .get(url)
-              .then(res => {
-                if (doc.$isApiSuccess(res)) {
-                  doc.type = "success";
-                  doc.message = content + doc.$t("Notice.Success");
-                  doc.$refs.popup.open();
-                  // doc.refreshState(item.InspOrderId)
-                  doc.refresh()
-                } else {
-                  doc.type = 'error';
-                  doc.message = doc.$errorMsg(doc.$getApiBody(res))
-                  doc.$refs.popup.open()
-                }
-              })
-              .catch(err => { });
-
-          } else if (res.cancel) { }
+      this.loadingData = true;
+      uni.showLoading({ mask: true });
+      const params = {
+        startDate: this.searchData0.StartDateTime,
+        endDate: this.searchData0.EndDateTime,
+        orderStatus: Number(this.currentItem),
+        inspOrderNo: this.searchData0.InspOrderNo || undefined,
+        mfgOrderNo: this.searchData0.MfgOrderNo || undefined,
+        batchNo: this.searchData0.BatchNo || undefined
+      };
+      if (this.currentAreaId) params.areaId = Number(this.currentAreaId);
+      const qs = Object.keys(params)
+        .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== '')
+        .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
+        .join('&');
+      this.$http.post('/api/QualityMgmt/GetFirstArticleInspOrderList?' + qs, '{}').then((res) => {
+        this.loadingData = false;
+        uni.hideLoading();
+        if (!this.$isApiSuccess(res)) {
+          this.type = 'error';
+          this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '加载失败';
+          if (this.$refs.popup) this.$refs.popup.open();
+          return;
         }
+        let list = this.$getApiData(res) || [];
+        if (!Array.isArray(list)) list = list.Collection || [];
+        list = list.slice().sort((a, b) => {
+          const ta = a.CreatedAt ? new Date(a.CreatedAt).getTime() : 0;
+          const tb = b.CreatedAt ? new Date(b.CreatedAt).getTime() : 0;
+          if (tb !== ta) return tb - ta;
+          return (b.InspOrderId || 0) - (a.InspOrderId || 0);
+        });
+        if (this.searchData0.MfgOrderNo) {
+          const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
+          list = list.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
+        }
+        this.cardList = list;
+        this.TotalCount0 = list.length;
+      }).catch(() => {
+        this.loadingData = false;
+        uni.hideLoading();
       });
     },
-
-    loadData() {
+    loadLegacyData() {
       this.loadingData = true;
-      uni.showLoading({
-        mask: true
-      });
-
-      const sortFilter = {};
-      sortFilter.PageCondition = {
-        PageSize: this.PageSize,
-        PageIndex: this.PageIndex
+      uni.showLoading({ mask: true });
+      const sortFilter = {
+        PageCondition: { PageSize: this.PageSize, PageIndex: this.PageIndex },
+        SortConditions: [{ FieldName: 'InspOrderDate', Operator: 'DESC' }],
+        FilterConditions: [{
+          FieldName: 'ControlPlanStage',
+          FieldValues: ['2000'],
+          Operator: 'Equals'
+        }]
       };
-      sortFilter.SortConditions = [{
-        FieldName: 'InspOrderDate',
-        Operator: 'DESC'
-      }];
-
-      const filters = [];
       if (this.searchData0.InspOrderNo) {
-        filters.push({
+        sortFilter.FilterConditions.push({
           FieldName: 'InspOrderNo',
           FieldValues: [this.searchData0.InspOrderNo],
           Operator: 'Contains'
         });
       }
-      if (this.searchData0.ProductName) {
-        filters.push({
-          FieldName: 'InventoryName',
-          FieldValues: [this.searchData0.ProductName],
-          Operator: 'Contains'
-        });
-      }
-      if (this.searchData0.StartDateTime) {
-        filters.push({
-          FieldName: 'InspOrderDate',
-          FieldValues: [this.searchData0.StartDateTime],
-          Operator: 'IsGreaterThanOrEqaulTo'
-        });
-      }
-      if (this.searchData0.EndDateTime) {
-        filters.push({
-          FieldName: 'InspOrderDate',
-          FieldValues: [moment(this.searchData0.EndDateTime).add(1, 'days').format('YYYY-MM-DD')],
-          Operator: 'IsLessThan'
-        });
-      }
-      if (this.searchData0.InspOrderStatus && this.searchData0.InspOrderStatus != '') {
-        filters.push({
-          FieldName: 'InspOrderStatus',
-          FieldValues: this.searchData0.InspOrderStatus.split(","),
-          Operator: 'or'
-        });
-      }
       if (this.qualityType) {
-        filters.push({
+        sortFilter.FilterConditions.push({
           FieldName: 'InspType',
           FieldValues: [this.qualityType],
           Operator: 'Equals'
         });
       }
-      filters.push({
-        FieldName: 'ControlPlanStage',
-        FieldValues: ['2000'],
-        Operator: 'Equals'
+      this.$http.post('/api/QualityMgmt/GetInspOrderList', JSON.stringify(sortFilter)).then((res) => {
+        this.loadingData = false;
+        uni.hideLoading();
+        if (this.$isApiSuccess(res)) {
+          const data = this.$getApiData(res) || {};
+          this.TotalCount0 = data.TotalCount || 0;
+          this.PageIndex = data.PageNumber || this.PageIndex;
+          const collection = data.Collection || [];
+          this.cardList = this.PageIndex === 1 ? collection : this.cardList.concat(collection);
+        }
+      }).catch(() => {
+        this.loadingData = false;
+        uni.hideLoading();
       });
-      // if (this.AreaList[this.tabIndex] && this.AreaList[this.tabIndex].AreaId) {
-      // 	filters.push({
-      // 		FieldName: 'AreaId',
-      // 		FieldValues: [this.AreaList[this.tabIndex].AreaId],
-      // 		Operator: 'Equals'
-      // 	});
-      // }
-      sortFilter.FilterConditions = filters;
-
-      this.$http
-        .post('/api/QualityMgmt/GetInspOrderList', JSON.stringify(sortFilter))
-        .then((res) => {
-          this.loadingData = false;
-          this.showCardList = true;
-          uni.hideLoading();
-          if (uni.stopPullDownRefresh) uni.stopPullDownRefresh();
-
-          if (this.$isApiSuccess(res)) {
-            let data = this.$getApiData(res) || {};
-
-            this.TotalCount0 = data.TotalCount || 0;
-            this.PageIndex = data.PageNumber || this.PageIndex;
-            const collection = data.Collection || [];
-            this.cardList = this.cardList.concat(collection);
-
-            this.cardList.forEach((it) => {
-              if (!it) return;
-              let btnList = [];
-              if (it.InspOrderStatus == '100') {
-                btnList.push({
-                  text: '编辑',
-                  style: {
-                    backgroundColor: this.DisabledBtn(
-                      'QCM.InspOrder.Edit') ?
-                      'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-                  },
-                });
-                btnList.push({
-                  text: '审核',
-                  style: {
-                    backgroundColor: this.DisabledBtn(
-                      'QCM.InspOrder.Audit') ?
-                      'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
-                  },
-                });
-                btnList.push({
-                  text: '删除',
-                  style: {
-                    backgroundColor: this.DisabledBtn(
-                      'QCM.InspOrder.Delete') ?
-                      'rgba(247, 81, 74,0.5)' : 'rgba(247, 81, 74,1)',
-                  },
-                });
-              }
-              if (it.InspOrderStatus == '200') {
-                btnList.push({
-                  text: '编辑',
-                  style: {
-                    backgroundColor: this.DisabledBtn(
-                      'QCM.InspOrder.Edit') ?
-                      'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
-                  },
-                });
-                btnList.push({
-                  text: '撤审',
-                  style: {
-                    backgroundColor: this.DisabledBtn(
-                      'QCM.InspOrder.Audit') ?
-                      'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
-                  },
-                });
-              }
-              this.$set(it, 'btnList', btnList);
-            });
-            this.checkHeightAuto();
-          } else {
-            this.type = 'error';
-            this.message =
-              (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) ||
-              this.$getApiBody(res).Message ||
-              '加载失败';
-            if (this.$refs.popup) this.$refs.popup.open();
-          }
-        })
-        .catch(() => {
-          this.loadingData = false;
-          uni.hideLoading();
-        });
     }
   }
 };
 </script>
 
 <style>
-	.container {
-		position: relative;
-		width: 100%;
-		overflow: auto;
-	}
+.container {
+	position: relative;
+	width: 100%;
+	overflow: auto;
+}
 
-	.text-title {
-		font-size: 14px;
-		padding: 2px 0;
-		color: #999999;
-	}
+.top-tit-container {
+	height: auto;
+	min-height: 44px;
+	line-height: normal;
+	padding: 8px 10px;
+}
 
-	.text-title-head {
-		font-size: 15px;
-		color: #333;
-		font-weight: bold;
-	}
+.top-tit-row {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-start;
+}
 
-	.text-normal {
-		font-size: 14px;
-		padding: 2px 0;
-	}
+.top-tit-item {
+	flex-shrink: 0;
+}
 
-	.text-right {
-		text-align: right;
-		color: #333333;
-		white-space: nowrap;
-	}
+.view-switch {
+	display: inline-flex;
+	align-items: center;
+	padding: 4px;
+	border-radius: 999px;
+	background: #f0f2f5;
+	font-size: 13px;
+	gap: 2px;
+	flex-shrink: 0;
+	margin-left: 12px;
+}
 
-	.text-row {
-		position: relative;
-		display: flex;
-		justify-content: space-between;
-	}
+.view-switch__item {
+	color: #333;
+	text-align: center;
+	padding: 4px 14px;
+	border-radius: 999px;
+	box-sizing: border-box;
+	white-space: nowrap;
+}
 
-	.list-item {
-		position: relative;
-	}
+.view-switch__item.is-active {
+	background-color: #fff;
+	color: var(--color-theme1);
+	font-weight: 600;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
 
-	.list-item:before {
-		position: absolute;
-		content: "";
-		width: 4px;
-		left: -15px;
-		top: -12px;
-		bottom: -12px;
-		border-top-left-radius: 12px;
-		border-bottom-left-radius: 12px;
-		/* background-color: rgba(0, 0, 0, 0.08); */
-	}
+.card-grid {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+}
 
-	.list-item[state|="100"]:before {
-		background-color: var(--color-status-orange);
-	}
+.quality-card {
+	background: #fff;
+	border-radius: 12px;
+	padding: 12px 10px;
+	margin-bottom: 10px;
+	box-sizing: border-box;
+	width: calc(50% - 5px);
+}
 
-	.list-item[state|="200"]:before {
-		background-color: var(--color-status-purple);
-	}
+.card-field-rows {
+	margin-top: 4px;
+}
 
-	.list-item[state|="300"]:before {
-		background-color: var(--color-status-green);
-	}
+.card-field-rows .text-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 2px 0;
+}
 
-	.list-item[state|="400"]:before {
-		background-color: var(--color-status-blue);
-	}
+.card-label {
+	width: 72px;
+	flex-shrink: 0;
+	font-size: 12px;
+	padding: 0;
+}
 
-	.list-item[state|="500"]:before {
-		background-color: var(--color-status-gray);
-	}
+.card-value {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	color: #333;
+	text-align: right;
+}
 
-	.noList {
-		padding: 20px 0;
-		text-align: center;
-		color: #999;
-	}
+.card-fields-grid {
+	display: flex;
+	flex-wrap: wrap;
+	margin-top: 6px;
+}
 
-	.my-tab-in {
-		display: flex;
-		justify-content: center;
-	}
+.card-field {
+	width: 50%;
+	box-sizing: border-box;
+	padding: 3px 4px;
+}
 
-	.my-tab-name {
-		white-space: nowrap;
-	}
+.card-field .text-title {
+	font-size: 12px;
+	line-height: 18px;
+}
 
-	.swipe-action-item {
-		width: calc(50% - 5px);
-		box-sizing: border-box;
-		border: 1px solid #f6f6f8;
-	}
+.card-field .text-normal {
+	font-size: 13px;
+	color: #333;
+	line-height: 18px;
+	text-align: left;
+}
 
-	.swipe-action-item:nth-child(2n-1) {
-		margin-right: 10px;
-	}
+.quality-card-border.swipe-action-item-green {
+	border: 1px solid var(--color-status-green);
+}
 
-	.swipe-action-item-orange {
-		border: 1px solid var(--color-status-orange);
-	}
+.quality-card-border.swipe-action-item-orange,
+.quality-card-border.swipe-action-item-grey {
+	border: 1px solid var(--color-status-gray);
+}
 
-	.swipe-action-item-purple {
-		border: 1px solid var(--color-status-purple);
-	}
+.quality-card-border.swipe-action-item-purple {
+	border: 1px solid var(--color-status-purple);
+}
 
-	.swipe-action-item-grey {
-		border: 1px solid var(--color-status-gray);
-	}
-	.swipe-action-item-blue {
-		border: 1px solid var(--color-status-blue);
-	}
+.quality-card-border.swipe-action-item-blue {
+	border: 1px solid var(--color-status-blue);
+}
 
-	.swipe-action-item-green {
-		border: 1px solid var(--color-status-green);
-	}
+.text-title {
+	font-size: 14px;
+	padding: 2px 0;
+	color: #999999;
+}
 
-	.swipe-action-item-red {
-		border: 1px solid var(--color-status-red);
-	}
+.text-title-head {
+	font-size: 15px;
+	color: #333;
+	font-weight: bold;
+}
 
-	.state-item {
-		position: relative;
-		background-color: #fff;
-		border-radius: var(--border-radius1);
-		box-sizing: border-box;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: #fff;
-		width: auto;
-		margin-left: 10px;
-		padding: 0 8px;
-		font-size: 15px;
-	}
+.text-normal {
+	font-size: 14px;
+	padding: 2px 0;
+}
 
-	.state-item-purple {
-		background-color: var(--color-status-purple);
-	}
+.text-right { text-align: right; color: #333333; }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 
-	.state-item-orange {
-		background-color: var(--color-status-orange);
-	}
+.text-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
 
-	.state-item-blue {
-		background-color: var(--color-status-blue);
-	}
+.my-tab-in { display: flex; justify-content: flex-start; }
+.my-tab-name { white-space: nowrap; }
 
-	.state-item-grey {
-		background-color: var(--color-status-gray);
-	}
+.state-item {
+	border-radius: var(--border-radius1);
+	color: #fff;
+	padding: 2px 8px;
+	font-size: 13px;
+	flex-shrink: 0;
+	margin-left: 8px;
+}
 
-	.state-item-green {
-		background-color: var(--color-status-green);
-	}
-
-	.state-item-red {
-		background-color: var(--color-status-red);
-	}
+.state-item-orange { background-color: var(--color-status-orange); }
+.state-item-purple { background-color: var(--color-status-purple); }
+.state-item-blue { background-color: var(--color-status-blue); }
+.state-item-grey { background-color: var(--color-status-gray); }
+.state-item-green { background-color: var(--color-status-green); }
 </style>

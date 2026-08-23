@@ -1,0 +1,709 @@
+<template>
+	<uni-popup ref="popup" type="bottom" :mask-click="false" background-color="#fff">
+		<view class="fa-create-popup">
+			<view class="fa-create-header">
+				<text class="fa-create-title">{{ step === 1 ? (isCreateFromWait ? '创建' : '新增') : '质检明细' }}</text>
+				<text class="fa-create-close" @click="close">×</text>
+			</view>
+			<scroll-view scroll-y class="fa-create-body" :style="{ maxHeight: bodyMaxHeight + 'px' }">
+				<view v-if="step === 1" class="fa-step1">
+					<uni-forms :modelValue="addForm" ref="step1Form" label-width="100px" label-align="right">
+						<uni-forms-item label="检验单号" name="InspOrderNo">
+							<uni-easyinput v-model="addForm.InspOrderNo" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="检验日期" name="InspOrderDate">
+							<uni-datetime-picker type="date" v-model="addForm.InspOrderDate" :disabled="isCreateFromWait" />
+						</uni-forms-item>
+						<uni-forms-item label="选择工单">
+							<uni-easyinput class="input-readonly input-readonly-suffix" suffixIcon="search"
+								@iconClick="openWorkOrderPop" v-model="addForm.WorkOrderNo" placeholder="请选择工单" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="ERP工单号">
+							<uni-easyinput v-model="addForm.ErpMfgOrderNo" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="产品编码">
+							<uni-easyinput v-model="addForm.InventoryCode" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="产品名称">
+							<uni-easyinput v-model="addForm.InventoryName" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="质检规程">
+							<uni-easyinput class="input-readonly input-readonly-suffix" suffixIcon="search"
+								@iconClick="openSipPop" v-model="addForm.SipName" placeholder="请选择质检规程" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="样本数量">
+							<uni-easyinput type="number" v-model="addForm.Qty" placeholder="样本数量" />
+						</uni-forms-item>
+						<uni-forms-item label="样件编号">
+							<uni-easyinput v-model="addForm.BatchNo" placeholder="请输入样件编号" />
+						</uni-forms-item>
+						<uni-forms-item label="送样员">
+							<uni-easyinput v-model="addForm.GeneratedByName" disabled />
+						</uni-forms-item>
+						<uni-forms-item label="送样时间">
+							<uni-datetime-picker type="datetime" v-model="addForm.GeneratedAt" />
+						</uni-forms-item>
+						<uni-forms-item label="备注">
+							<uni-easyinput type="textarea" v-model="addForm.Memo" placeholder="备注" />
+						</uni-forms-item>
+					</uni-forms>
+				</view>
+				<view v-else class="fa-step2">
+					<view class="fa-section-title">选择项目</view>
+					<view v-if="remainingSipItems.length" class="fa-item-panel">
+						<view class="fa-item-toolbar">
+							<label class="fa-select-all" @tap.stop="toggleSelectAll">
+								<checkbox :checked="isAllSelected" />
+								<text>全选</text>
+							</label>
+							<text class="fa-select-count">已选 {{ selectedItemIds.length }}/{{ remainingSipItems.length }}</text>
+						</view>
+						<view class="fa-item-table-head">
+							<text class="col-check"></text>
+							<text class="col-head-main">项目信息</text>
+						</view>
+						<checkbox-group @change="onItemCheckChange">
+							<label class="fa-item-row" v-for="item in remainingSipItems" :key="item.SipInspItemId">
+								<view class="col-check">
+									<checkbox :value="String(item.SipInspItemId)"
+										:checked="selectedItemIds.indexOf(item.SipInspItemId) > -1" />
+								</view>
+								<view class="fa-item-main">
+									<view class="fa-item-line1">
+										<text class="col-name text-ellipsis">{{ item.InspItemName }}</text>
+										<text class="col-type">{{ getValueTypeText(item.ValueType) }}</text>
+									</view>
+									<view v-if="isNumericType(item.ValueType)" class="fa-item-line2">
+										<text class="limit-tag">标准 {{ formatItemLimit(item, 'NominalValue') || '--' }}</text>
+										<text class="limit-tag">LSL {{ formatItemLimit(item, 'LslValue') || '--' }}</text>
+										<text class="limit-tag">USL {{ formatItemLimit(item, 'UslValue') || '--' }}</text>
+									</view>
+								</view>
+							</label>
+						</checkbox-group>
+					</view>
+					<view v-else class="fa-empty">{{ allItemsStaged ? '已选择全部项目' : '暂无数据' }}</view>
+					<view class="fa-section-title" style="margin-top:12px;">检测类型</view>
+					<uni-data-select v-model="batchInspectMode" :localdata="inspectModeList" @change="onBatchModeChange" />
+					<view class="fa-section-title" style="margin-top:12px;">检测数量</view>
+					<uni-easyinput type="number" v-model="batchQty" placeholder="检测数量" />
+				</view>
+			</scroll-view>
+			<view class="fa-create-footer">
+				<button v-if="step === 1" class="mybutton fa-btn-primary" @click="goStep2">下一步</button>
+				<template v-else>
+					<button v-if="showContinueBtn" class="mybutton fa-btn-secondary" :loading="saving"
+						@click="stageCurrentBatch">继续</button>
+					<button v-if="showSaveBtn" class="mybutton fa-btn-primary" :loading="saving"
+						@click="finishAndSave">保存</button>
+				</template>
+				<button class="mybutton fa-btn-cancel" @click="step === 1 ? close() : (step = 1)">{{ step === 1 ? '取消' : '上一步' }}</button>
+			</view>
+		</view>
+		<uni-popup ref="msgPopup" type="message">
+			<uni-popup-message :type="msgType" :message="msgText"></uni-popup-message>
+		</uni-popup>
+		<work-order-pop :showValue2.sync="showWorkOrderPop" :AreaId="areaId" :IsSingle="true"
+			:choosedDataList="choosedWorkOrderList" @chooseData="onWorkOrderChoose"></work-order-pop>
+		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
+			:InventoryId="addForm.InventoryId" :InspType="inspType"></sip-pop>
+	</uni-popup>
+</template>
+
+<script>
+import WorkOrderPop from '@/components/WorkOrderPop.vue';
+import SipPop from '@/components/SipPop.vue';
+
+const STAGE_IPQC = 2000;
+
+export default {
+  components: { WorkOrderPop, SipPop },
+  props: {
+    areaId: { type: [String, Number], default: '' },
+    inspType: { type: [String, Number], default: 1000 }
+  },
+  data() {
+    return {
+      step: 1,
+      bodyMaxHeight: 480,
+      isCreateFromWait: false,
+      createOrderId: null,
+      addForm: {},
+      sipDetail: null,
+      stagedBatches: [],
+      selectedItemIds: [],
+      batchQty: 1,
+      batchInspectMode: 'full',
+      inspectModeList: [
+        { value: 'full', text: '全检' },
+        { value: 'sample', text: '抽检' }
+      ],
+      saving: false,
+      showWorkOrderPop: false,
+      showSipPop: false,
+      choosedWorkOrderList: [],
+      choosedSipList: [],
+      msgType: '',
+      msgText: ''
+    };
+  },
+  computed: {
+    stagedItemIdSet() {
+      const set = new Set();
+      this.stagedBatches.forEach((b) => (b.itemIds || []).forEach((id) => set.add(id)));
+      return set;
+    },
+    remainingSipItems() {
+      return ((this.sipDetail && this.sipDetail.SipInspItem) || [])
+        .slice()
+        .sort((a, b) => (a.InspItemSn || 0) - (b.InspItemSn || 0))
+        .filter((item) => !this.stagedItemIdSet.has(item.SipInspItemId));
+    },
+    allItemsStaged() {
+      const total = ((this.sipDetail && this.sipDetail.SipInspItem) || []).length;
+      return total > 0 && this.remainingSipItems.length === 0;
+    },
+    isSelectingAllRemaining() {
+      return this.remainingSipItems.length > 0 && this.selectedItemIds.length === this.remainingSipItems.length;
+    },
+    isAllSelected() {
+      return this.isSelectingAllRemaining;
+    },
+    showContinueBtn() {
+      return this.remainingSipItems.length > 0 && !this.isSelectingAllRemaining;
+    },
+    showSaveBtn() {
+      return this.allItemsStaged || this.isSelectingAllRemaining;
+    }
+  },
+  mounted() {
+    uni.getSystemInfo({
+      success: (res) => {
+        this.bodyMaxHeight = Math.floor(res.windowHeight * 0.62);
+      }
+    });
+  },
+  methods: {
+    formatLimit(val) {
+      return val === '' || val == null ? '--' : val;
+    },
+    isNumericType(val) {
+      return val == 2000 || val == '2000';
+    },
+    getValueTypeText(val) {
+      if (val == 1000 || val == '1000') return '布尔';
+      if (this.isNumericType(val)) return '数值';
+      return '字符';
+    },
+    formatItemLimit(item, field) {
+      if (!this.isNumericType(item.ValueType)) return '';
+      const v = item[field];
+      return v === '' || v == null ? '' : v;
+    },
+    toggleSelectAll() {
+      if (this.isAllSelected) {
+        this.selectedItemIds = [];
+      } else {
+        this.selectedItemIds = this.remainingSipItems.map((item) => item.SipInspItemId);
+      }
+    },
+    toast(type, text) {
+      this.msgType = type;
+      this.msgText = text;
+      if (this.$refs.msgPopup) this.$refs.msgPopup.open();
+    },
+    resetState() {
+      this.step = 1;
+      this.isCreateFromWait = false;
+      this.createOrderId = null;
+      this.sipDetail = null;
+      this.stagedBatches = [];
+      this.selectedItemIds = [];
+      this.batchQty = 1;
+      this.batchInspectMode = 'full';
+      this.addForm = {};
+    },
+    openManual() {
+      this.resetState();
+      this.isCreateFromWait = false;
+      this.createOrderId = null;
+      const userId = uni.getStorageSync('UserId');
+      const userName = uni.getStorageSync('UserName') || '';
+      this.addForm = {
+        InspOrderNo: '',
+        InspOrderDate: this.$moment().format('YYYY-MM-DD'),
+        SourceId: '',
+        WorkOrderNo: '',
+        ErpMfgOrderNo: '',
+        InventoryId: '',
+        InventoryCode: '',
+        InventoryName: '',
+        SipId: null,
+        SipName: '',
+        Qty: 1,
+        BatchNo: '',
+        Memo: '',
+        GeneratedBy: userId,
+        GeneratedByName: userName,
+        GeneratedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss')
+      };
+      this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=1040').then((res) => {
+        if (this.$isApiSuccess(res)) {
+          this.$set(this.addForm, 'InspOrderNo', this.$getApiData(res));
+        }
+      });
+      if (this.$refs.popup) this.$refs.popup.open();
+    },
+    openFromWait(row) {
+      this.resetState();
+      this.isCreateFromWait = true;
+      this.createOrderId = row.InspOrderId;
+      uni.showLoading({ mask: true, title: '加载中' });
+      this.$http.get('/api/QualityMgmt/GetFirstArticleInspOrderById?id=' + row.InspOrderId).then((res) => {
+        uni.hideLoading();
+        if (!this.$isApiSuccess(res)) {
+          this.toast('error', (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '加载失败');
+          return;
+        }
+        const data = this.$getApiData(res) || {};
+        this.addForm = {
+          InspOrderId: data.InspOrderId,
+          InspOrderNo: data.InspOrderNo,
+          InspOrderDate: data.InspOrderDate ? this.$moment(data.InspOrderDate).format('YYYY-MM-DD') : this.$moment().format('YYYY-MM-DD'),
+          SourceId: data.SourceId || '',
+          WorkOrderNo: data.SourceOrderNo || '',
+          ErpMfgOrderNo: data.MfgOrderNo || '',
+          InventoryId: data.InventoryId || '',
+          InventoryCode: data.InventoryCode || '',
+          InventoryName: data.InventoryName || '',
+          SipId: data.SipId || null,
+          SipName: data.SipName || '',
+          Qty: data.Qty || 1,
+          BatchNo: data.BatchNo || '',
+          Memo: data.Memo || '',
+          GeneratedBy: data.GeneratedBy || uni.getStorageSync('UserId'),
+          GeneratedByName: data.GeneratedByName || uni.getStorageSync('UserName') || '',
+          GeneratedAt: data.GeneratedAt ? this.$moment(data.GeneratedAt).format('YYYY-MM-DD HH:mm:ss') : this.$moment().format('YYYY-MM-DD HH:mm:ss')
+        };
+        if (this.addForm.SipId) {
+          this.loadSipDetail(this.addForm.SipId);
+        }
+        if (this.$refs.popup) this.$refs.popup.open();
+      }).catch(() => uni.hideLoading());
+    },
+    close() {
+      if (this.$refs.popup) this.$refs.popup.close();
+      this.resetState();
+    },
+    openWorkOrderPop() {
+      if (this.isCreateFromWait) return;
+      this.choosedWorkOrderList = this.addForm.SourceId ? [{
+        WorkOrderId: this.addForm.SourceId,
+        WorkOrderNo: this.addForm.WorkOrderNo
+      }] : [];
+      this.showWorkOrderPop = true;
+    },
+    onWorkOrderChoose(list) {
+      if (!list || !list.length) return;
+      const row = list[0];
+      this.$set(this.addForm, 'SourceId', row.WorkOrderId);
+      this.$set(this.addForm, 'WorkOrderNo', row.WorkOrderNo || '');
+      this.$set(this.addForm, 'ErpMfgOrderNo', row.MfgOrderNo || '');
+      this.$set(this.addForm, 'InventoryId', row.ProductId);
+      this.$set(this.addForm, 'InventoryCode', row.ProductCode || '');
+      this.$set(this.addForm, 'InventoryName', row.ProductName || '');
+      this.$set(this.addForm, 'SipId', null);
+      this.$set(this.addForm, 'SipName', '');
+      this.sipDetail = null;
+      this.autoSelectSip();
+    },
+    openSipPop() {
+      if (!this.addForm.InventoryId) {
+        this.toast('error', '请先选择工单');
+        return;
+      }
+      this.choosedSipList = this.addForm.SipId ? [{ SipId: this.addForm.SipId, SipName: this.addForm.SipName }] : [];
+      this.showSipPop = true;
+    },
+    onSipChoose(list) {
+      if (!list || !list.length) return;
+      const row = list[0];
+      this.$set(this.addForm, 'SipId', row.SipId);
+      this.$set(this.addForm, 'SipName', row.SipName || row.Name);
+      this.loadSipDetail(row.SipId);
+    },
+    loadSipDetail(sipId) {
+      this.$http.get('/api/QualityMgmt/GetSipById?id=' + sipId).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          this.sipDetail = this.$getApiData(res);
+          if (this.sipDetail && (this.sipDetail.SampleSize != null || this.sipDetail.SamplingSize != null)) {
+            this.$set(this.addForm, 'Qty', this.sipDetail.SampleSize != null ? this.sipDetail.SampleSize : this.sipDetail.SamplingSize);
+          }
+        }
+      });
+    },
+    autoSelectSip() {
+      if (!this.addForm.InventoryId) return;
+      const sortFilter = {
+        FilterConditions: [
+          { FieldName: 'SipStatus', FieldValues: ['300'], Operator: 'Equals' },
+          { FieldName: 'InventoryId', FieldValues: [this.addForm.InventoryId], Operator: 'Equals' },
+          { FieldName: 'SipType', FieldValues: [STAGE_IPQC], Operator: 'Equals' },
+          { FieldName: 'InspType', FieldValues: [this.inspType], Operator: 'Equals' }
+        ],
+        PageCondition: { PageSize: 20, PageIndex: 1 }
+      };
+      this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const data = (this.$getApiData(res) || {}).Collection || [];
+          if (data.length === 1) {
+            this.onSipChoose([data[0]]);
+          }
+        }
+      });
+    },
+    validateStep1() {
+      if (!this.addForm.InspOrderNo) {
+        this.toast('error', '检验单号不能为空');
+        return false;
+      }
+      if (!this.addForm.InspOrderDate) {
+        this.toast('error', '请选择检验日期');
+        return false;
+      }
+      if (!this.isCreateFromWait && !this.addForm.SourceId) {
+        this.toast('error', '请选择工单');
+        return false;
+      }
+      if (!this.addForm.InventoryId) {
+        this.toast('error', '请选择产品');
+        return false;
+      }
+      if (!this.addForm.SipId) {
+        this.toast('error', '请选择质检规程');
+        return false;
+      }
+      if (!this.addForm.Qty || Number(this.addForm.Qty) <= 0) {
+        this.toast('error', '样本数量必须大于0');
+        return false;
+      }
+      if (!this.sipDetail || !(this.sipDetail.SipInspItem || []).length) {
+        this.toast('error', '质检规程无检测项目');
+        return false;
+      }
+      return true;
+    },
+    goStep2() {
+      if (!this.validateStep1()) return;
+      this.stagedBatches = [];
+      this.selectedItemIds = [];
+      this.batchQty = Number(this.addForm.Qty) > 0 ? Number(this.addForm.Qty) : 1;
+      this.batchInspectMode = 'full';
+      this.step = 2;
+    },
+    onItemCheckChange(e) {
+      this.selectedItemIds = (e.detail.value || []).map((v) => parseInt(v, 10));
+    },
+    onBatchModeChange() {
+      if (this.batchInspectMode === 'sample') {
+        this.batchQty = 0;
+      } else {
+        this.batchQty = Number(this.addForm.Qty) > 0 ? Number(this.addForm.Qty) : 1;
+      }
+    },
+    validateSelectedItemTypes() {
+      const selected = this.remainingSipItems.filter((item) => this.selectedItemIds.includes(item.SipInspItemId));
+      const types = new Set(selected.map((item) => item.InspItemType));
+      if (types.size > 1) {
+        this.toast('error', '所选项目类型必须相同');
+        return false;
+      }
+      return true;
+    },
+    stageCurrentBatch() {
+      if (!this.selectedItemIds.length) {
+        this.toast('error', '请选择项目');
+        return false;
+      }
+      if (!this.validateSelectedItemTypes()) return false;
+      if (!this.batchQty || Number(this.batchQty) < 1) {
+        this.toast('error', '请填写检测数量');
+        return false;
+      }
+      this.stagedBatches.push({
+        itemIds: this.selectedItemIds.slice(),
+        qty: Number(this.batchQty),
+        inspectMode: this.batchInspectMode
+      });
+      this.selectedItemIds = [];
+      return true;
+    },
+    buildDetailSkeleton() {
+      const itemMap = {};
+      ((this.sipDetail && this.sipDetail.SipInspItem) || []).forEach((item) => {
+        itemMap[item.SipInspItemId] = item;
+      });
+      const details = [];
+      this.stagedBatches.forEach((batch) => {
+        (batch.itemIds || []).forEach((itemId) => {
+          if (!itemMap[itemId]) return;
+          for (let sn = 1; sn <= batch.qty; sn++) {
+            details.push({
+              InspSn: sn,
+              InventorySn: String(sn),
+              SipInspItemId: itemId,
+              InspItemValue: '',
+              InspResult: 0
+            });
+          }
+        });
+      });
+      return details;
+    },
+    finishAndSave() {
+      if (!this.allItemsStaged) {
+        if (!this.stageCurrentBatch()) return;
+      }
+      const details = this.buildDetailSkeleton();
+      if (!details.length) {
+        this.toast('error', '请完成项目选择');
+        return;
+      }
+      const maxQty = Math.max(...this.stagedBatches.map((b) => b.qty), 0);
+      const payload = {
+        InspOrderDate: this.addForm.InspOrderDate,
+        InspOrderNo: this.addForm.InspOrderNo,
+        SourceType: 'WorkOrder',
+        SourceId: this.addForm.SourceId || 0,
+        ControlPlanStage: STAGE_IPQC,
+        InspType: Number(this.inspType) || 1000,
+        InventoryId: this.addForm.InventoryId,
+        BatchNo: this.addForm.BatchNo || '',
+        SipId: this.addForm.SipId,
+        Qty: maxQty || Number(this.addForm.Qty),
+        QualifiedQty: 0,
+        Memo: this.addForm.Memo || '',
+        CreatedBy: uni.getStorageSync('UserId'),
+        GeneratedBy: this.addForm.GeneratedBy || uni.getStorageSync('UserId'),
+        CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss'),
+        GeneratedAt: this.addForm.GeneratedAt || this.$moment().format('YYYY-MM-DD HH:mm:ss'),
+        InspOrderDetail: details
+      };
+      if (this.isCreateFromWait && this.createOrderId) {
+        payload.InspOrderId = this.createOrderId;
+      }
+      const url = (this.isCreateFromWait && this.createOrderId)
+        ? '/api/QualityMgmt/UpdateInspOrder'
+        : '/api/QualityMgmt/CreateInspOrder';
+      this.saving = true;
+      this.$http.post(url, JSON.stringify(payload)).then((res) => {
+        this.saving = false;
+        if (this.$isApiSuccess(res)) {
+          this.toast('success', '保存成功');
+          this.$emit('success');
+          this.close();
+        } else {
+          this.toast('error', (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '保存失败');
+        }
+      }).catch(() => {
+        this.saving = false;
+      });
+    }
+  }
+};
+</script>
+
+<style scoped>
+.fa-create-popup {
+	background: #fff;
+	border-radius: 12px 12px 0 0;
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
+.fa-create-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--line-gray);
+}
+
+.fa-create-title {
+	font-size: 16px;
+	font-weight: bold;
+	color: #333;
+}
+
+.fa-create-close {
+	font-size: 24px;
+	color: #999;
+	padding: 0 4px;
+}
+
+.fa-create-body {
+	padding: 10px 12px;
+	box-sizing: border-box;
+}
+
+.fa-create-footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 10px 12px 12px;
+	border-top: 1px solid var(--line-gray);
+}
+
+.fa-create-footer .mybutton {
+	flex: 1;
+	min-width: 40%;
+	margin: 0;
+}
+
+.fa-btn-primary {
+	background-color: var(--color-theme1) !important;
+	color: #fff !important;
+}
+
+.fa-btn-secondary {
+	background-color: var(--color-status-orange) !important;
+	color: #fff !important;
+}
+
+.fa-btn-cancel {
+	background-color: #eceff3 !important;
+	color: #333 !important;
+}
+
+.fa-section-title {
+	font-size: 14px;
+	font-weight: bold;
+	color: #333;
+	margin-bottom: 8px;
+}
+
+.fa-item-panel {
+	border: 1px solid #e8ebef;
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.fa-item-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px;
+	background: #f7f8fa;
+	border-bottom: 1px solid #e8ebef;
+}
+
+.fa-select-all {
+	display: flex;
+	align-items: center;
+	font-size: 14px;
+	color: #333;
+}
+
+.fa-select-all checkbox {
+	margin-right: 6px;
+}
+
+.fa-select-count {
+	font-size: 12px;
+	color: #999;
+}
+
+.fa-item-table-head,
+.fa-item-row {
+	display: flex;
+	align-items: flex-start;
+	padding: 8px 10px;
+	box-sizing: border-box;
+}
+
+.fa-item-table-head {
+	align-items: center;
+	background: #fafafa;
+	border-bottom: 1px solid #e8ebef;
+	font-size: 12px;
+	color: #666;
+	font-weight: bold;
+}
+
+.fa-item-row {
+	border-bottom: 1px solid #f0f0f0;
+	font-size: 13px;
+	color: #333;
+}
+
+.fa-item-row:last-child {
+	border-bottom: none;
+}
+
+.col-check {
+	width: 32px;
+	flex-shrink: 0;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding-top: 2px;
+}
+
+.col-head-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.fa-item-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.fa-item-line1 {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.col-name {
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+	font-weight: 500;
+	color: #333;
+}
+
+.col-type {
+	flex-shrink: 0;
+	font-size: 12px;
+	color: #666;
+	padding: 2px 8px;
+	border-radius: 10px;
+	background: #f0f2f5;
+}
+
+.fa-item-line2 {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	margin-top: 6px;
+}
+
+.limit-tag {
+	font-size: 12px;
+	color: #888;
+	line-height: 18px;
+}
+
+.text-ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fa-empty {
+	color: #999;
+	font-size: 13px;
+	padding: 12px 0;
+}
+</style>

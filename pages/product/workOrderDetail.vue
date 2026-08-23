@@ -278,11 +278,17 @@
 											<view>{{getInspTypeName(item)}}</view>
 											<view>{{item.InspOrderNo}}</view>
 											<view class="state-item state-item-orange"
-												v-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
-												style="margin: initial;">创建</view>
+												v-if="item.InspOrderStatus==0||item.InspOrderStatus=='0'"
+												style="margin: initial;">待检</view>
+											<view class="state-item state-item-green"
+												v-else-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
+												style="margin: initial;">检验中</view>
+											<view class="state-item state-item-purple"
+												v-else-if="item.InspOrderStatus==110||item.InspOrderStatus=='110'"
+												style="margin: initial;">已判定</view>
 											<view class="state-item state-item-blue"
 												v-else-if="item.InspOrderStatus==200||item.InspOrderStatus=='200'"
-												style="margin: initial;">审核</view>
+												style="margin: initial;">已审核</view>
 											<view style="min-width: 45px;">{{item.OpUserName}}</view>
 											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD")}}</view>
 											<view class="action-items">
@@ -1842,6 +1848,25 @@ export default {
       if (this.clickSwipe) return;
       const id = item && (item.InspOrderId || item.Id);
       if (!id) return;
+      const status = String(item.InspOrderStatus);
+      if (status === '100') {
+        uni.navigateTo({
+          url: '/pages/quality/add?id=' + id + '&mode=inspect&firstArticle=1&from=workOrderDetail&controlPlanStage=2000&InspType=1000'
+        });
+        return;
+      }
+      if (status === '110') {
+        uni.navigateTo({
+          url: '/pages/quality/add?id=' + id + '&mode=view-judged&firstArticle=1&from=workOrderDetail&controlPlanStage=2000&InspType=1000'
+        });
+        return;
+      }
+      if (status === '200') {
+        uni.navigateTo({
+          url: '/pages/quality/add?id=' + id + '&mode=view-reviewed&firstArticle=1&from=workOrderDetail&controlPlanStage=2000&InspType=1000'
+        });
+        return;
+      }
       uni.navigateTo({
         url: '/pages/quality/add?id=' + id + '&type=查看&from=workOrderDetail&controlPlanStage=2000'
       });

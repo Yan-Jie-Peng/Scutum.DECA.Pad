@@ -1,6 +1,6 @@
 <template>
 	<view class="container form-container form-container-has-btn"
-		:style="{ paddingBottom: pageDisabled&&canAuditAction?'calc(100px + env(safe-area-inset-bottom))':pageDisabled&&!canAuditAction?'calc(env(safe-area-inset-bottom))':'calc(80px + env(safe-area-inset-bottom))' }">
+		:style="{ paddingBottom: bottomPadding }">
 		<uni-forms :modelValue="formData" ref="form" :rules="rules" label-width="100px" label-align="right">
 			<view style="display: flex;flex-wrap: wrap;">
 				<uni-forms-item required label="质检单号" name="InspOrderNo">
@@ -8,14 +8,17 @@
 				</uni-forms-item>
 				<uni-forms-item required label="质检日期" name="InspOrderDate">
 					<uni-datetime-picker type="date" v-model="formData.InspOrderDate" placeholder="请选择日期"
-						:disabled="pageDisabled" />
+						:disabled="headerDisabled" />
 				</uni-forms-item>
-				<uni-forms-item required label="生产订单" name="SourceNo">
+				<uni-forms-item required :label="isFirstArticle ? '选择工单' : '生产订单'" name="SourceNo">
 					<uni-easyinput :class="pageDisabled || from=='workOrderDetail' ? '' : 'input-readonly input-readonly-suffix'" type="text"
 						suffixIcon="search" @iconClick="openMfgOrderPop" v-model="formData.SourceNo"
-						placeholder="请选择生产订单" disabled />
+						:placeholder="isFirstArticle ? '工单号' : '请选择生产订单'" disabled />
 				</uni-forms-item>
-				<uni-forms-item label="工单号" name="WorkOrderNo" v-if="formData.WorkOrderNo">
+				<uni-forms-item label="ERP工单号" v-if="isFirstArticle && formData.MfgOrderNo">
+					<uni-easyinput type="text" v-model="formData.MfgOrderNo" disabled />
+				</uni-forms-item>
+				<uni-forms-item label="工单号" name="WorkOrderNo" v-if="!isFirstArticle && formData.WorkOrderNo">
 					<uni-easyinput type="text" v-model="formData.WorkOrderNo" placeholder="工单号" disabled />
 				</uni-forms-item>
 				<uni-forms-item required label="产品编码" name="InventoryCode">
@@ -27,9 +30,12 @@
 				<uni-forms-item label="产品规格" name="InventoryModelNo">
 					<uni-easyinput type="text" v-model="formData.InventoryModelNo" placeholder="产品规格" disabled />
 				</uni-forms-item>
-				<uni-forms-item required label="产品批次" name="BatchNo">
-					<uni-easyinput type="text" v-model="formData.BatchNo" placeholder="请输入产品批次"
-						:disabled="pageDisabled" />
+				<uni-forms-item :required="!isFirstArticle" :label="isFirstArticle ? '样件编号' : '产品批次'" name="BatchNo">
+					<uni-easyinput type="text" v-model="formData.BatchNo" :placeholder="isFirstArticle ? '样件编号' : '请输入产品批次'"
+						:disabled="headerDisabled" />
+				</uni-forms-item>
+				<uni-forms-item label="样本数量" v-if="isFirstArticle">
+					<uni-easyinput type="number" v-model="formData.Qty" disabled />
 				</uni-forms-item>
 				<uni-forms-item required label="质检类型" name="InspType" v-if="from=='workOrderDetail'">
 					<uni-data-select placeholder="请选择质检类型" v-model="formData.InspType" :localdata="InspTypeList"
@@ -40,16 +46,24 @@
 						suffixIcon="search" @iconClick="openSipPop" v-model="formData.SipName" placeholder="请选择质检规程"
 						disabled />
 				</uni-forms-item>
-				<uni-forms-item required label="检测数量" name="Qty">
-					<uni-easyinput type="number" v-model="formData.Qty" placeholder="检测数量" :disabled="pageDisabled" />
+				<uni-forms-item required label="检测数量" name="Qty" v-if="!isFirstArticle">
+					<uni-easyinput type="number" v-model="formData.Qty" placeholder="检测数量" :disabled="headerDisabled" />
 				</uni-forms-item>
-				<uni-forms-item required label="合格数量" name="QualifiedQty">
+				<uni-forms-item required label="合格数量" name="QualifiedQty" v-if="!isFirstArticle">
 					<uni-easyinput type="number" v-model="formData.QualifiedQty" placeholder="合格数量"
-						:disabled="pageDisabled" />
+						:disabled="headerDisabled" />
 				</uni-forms-item>
+				<template v-if="isFirstArticle">
+					<uni-forms-item v-for="field in detailPersonnelFields" :key="field.key" :label="field.label">
+						<uni-easyinput type="text" :modelValue="field.name" disabled />
+					</uni-forms-item>
+					<uni-forms-item v-for="field in detailPersonnelFields" :key="field.key + '-time'" :label="field.timeLabel">
+						<uni-easyinput type="text" :modelValue="field.timeText" disabled />
+					</uni-forms-item>
+				</template>
 				<uni-forms-item label="备注" name="Memo" style="width: 100%;">
 					<uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注"
-						:disabled="pageDisabled" />
+						:disabled="headerDisabled" />
 				</uni-forms-item>
 			</view>
 		</uni-forms>
@@ -76,7 +90,97 @@
 			<!-- 检测项目 -->
 			<view class="insp-section" v-if="formData.SipName">
 				<view class="section-title">检测项目</view>
-				<view class="section-content" v-if="inspectionItems.length > 0">
+				<!-- 首件检：按 Web 矩阵规则（按样本组 + 值类型分列） -->
+				<template v-if="isFirstArticle">
+					<view class="section-content matrix-wrap" v-if="countGroups.length">
+						<view v-for="group in countGroups" :key="'cnt-' + group.rowCount" class="matrix-count-box">
+							<view v-for="section in group.typeBlocks" :key="'sec-' + group.rowCount + '-' + section.key"
+								class="matrix-type-block">
+								<view v-for="(chunk, ci) in section.chunks" :key="'chk-' + group.rowCount + '-' + section.key + '-' + ci"
+									class="matrix-type-chunk">
+									<view class="matrix-table">
+											<view class="matrix-header-row">
+												<template v-if="section.key === 'numeric'">
+													<view class="meta-label-col">
+														<view class="meta-label">项目</view>
+														<view class="meta-label">标准值</view>
+														<view class="meta-label">LSL</view>
+														<view class="meta-label">USL</view>
+														<view class="meta-label">单位</view>
+														<view class="meta-label">测量设备</view>
+													</view>
+													<view class="col-grid" :style="chunkGridStyle(section.key)">
+														<view class="col-header" v-for="col in chunk.columns"
+															:key="'h-' + col.SipInspItemId">
+															<view class="meta-val meta-val-name">{{ col.InspItemName || col._InspItemName || '-' }}</view>
+															<view class="meta-val">{{ displayLimit(col.NominalValue) }}</view>
+															<view class="meta-val">{{ displayLimit(col.LslValue) }}</view>
+															<view class="meta-val">{{ displayLimit(col.UslValue) }}</view>
+															<view class="meta-val">{{ col.UnitSymbol || '-' }}</view>
+															<view class="meta-val">{{ col.MeasurementDevice || '-' }}</view>
+														</view>
+													</view>
+												</template>
+												<template v-else>
+													<view class="sn-spacer"></view>
+													<view class="col-grid" :class="{ 'col-grid-string': section.key === 'string' }"
+														:style="chunkGridStyle(section.key)">
+														<view class="col-header" v-for="col in chunk.columns"
+															:key="'h-' + col.SipInspItemId">
+															<view class="item-name">{{ col.InspItemName || col._InspItemName }}</view>
+														</view>
+													</view>
+												</template>
+											</view>
+											<view class="section-divider"></view>
+											<view class="matrix-data-row" v-for="sn in group.sns"
+												:key="'sn-' + group.rowCount + '-' + section.key + '-' + ci + '-' + sn">
+												<view class="sn-badge">{{ sn }}</view>
+												<view class="col-grid" :class="{ 'col-grid-string': section.key === 'string' }"
+													:style="chunkGridStyle(section.key)">
+													<view class="col-cell" v-for="col in chunk.columns"
+														:key="'c-' + col.SipInspItemId + '-' + sn">
+														<template v-if="cellOf(col.SipInspItemId, sn)">
+															<uni-easyinput v-if="section.key === 'numeric'" class="cell-input"
+																type="digit" v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
+																:disabled="detailDisabled" placeholder="值"
+																@change="onNumericChange(cellOf(col.SipInspItemId, sn), col)" />
+															<view v-else-if="section.key === 'boolean'" class="matrix-result-btns bool-group"
+																:class="{ 'is-picked': isResultPicked(cellOf(col.SipInspItemId, sn)) }">
+																<text class="matrix-ng"
+																	:class="cellOf(col.SipInspItemId, sn).InspResult == -1 ? 'active' : ''"
+																	@tap="toggleMatrixResult(cellOf(col.SipInspItemId, sn), -1)">NG</text>
+																<text class="matrix-ok"
+																	:class="cellOf(col.SipInspItemId, sn).InspResult == 1 ? 'active' : ''"
+																	@tap="toggleMatrixResult(cellOf(col.SipInspItemId, sn), 1)">OK</text>
+															</view>
+															<view v-else class="string-cell">
+																<uni-easyinput class="cell-input" type="text"
+																	v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
+																	:disabled="detailDisabled" placeholder="值" />
+																<view class="matrix-result-btns string-result">
+																	<text class="matrix-ok"
+																		:class="cellOf(col.SipInspItemId, sn).InspResult == 1 ? 'active' : ''"
+																		@tap="toggleMatrixResult(cellOf(col.SipInspItemId, sn), 1)">合格</text>
+																	<text class="matrix-ng"
+																		:class="cellOf(col.SipInspItemId, sn).InspResult == -1 ? 'active' : ''"
+																		@tap="toggleMatrixResult(cellOf(col.SipInspItemId, sn), -1)">不合格</text>
+																</view>
+															</view>
+														</template>
+													</view>
+												</view>
+											</view>
+										</view>
+									</view>
+							</view>
+						</view>
+					</view>
+					<view v-else class="no-data-out">
+						<no-data></no-data>
+					</view>
+				</template>
+				<view class="section-content" v-else-if="inspectionItems.length > 0">
 					<view v-for="(item, idx) in inspectionItems" :key="'item-' + idx" class="insp-card">
 						<view class="insp-card-header">
 							<view class="header-top" style="min-width: 90px;margin-right: 10px;">
@@ -101,15 +205,15 @@
 								<view style="display: flex;align-items: center;flex: 1;position:relative;width: 142px;">
 									<view class="value-label">检测值</view>
 									<view style="width:calc(100% - 50px);position: relative;">
-										<switch style="padding-top: 0;" :disabled="pageDisabled"
+										<switch style="padding-top: 0;" :disabled="detailDisabled"
 											:checked="item.InspItemValue==1 || item.InspItemValue=='1'"
 											@change="(e)=>{item.InspItemValue=e.target.value?'1':'0'; changeInspItemValue(item)}"
 											v-if="item._ValueType==1000 || item._ValueType=='1000' || item.ValueType==1000" />
 										<uni-easyinput class="value-input" type="number" v-model="item.InspItemValue"
-											placeholder="请输入检测值" :disabled="pageDisabled" v-else-if="item._ValueType==2000 || item._ValueType=='2000' || item.ValueType==2000"
+											placeholder="请输入检测值" :disabled="detailDisabled" v-else-if="item._ValueType==2000 || item._ValueType=='2000' || item.ValueType==2000"
 											@change="changeInspItemValue(item)" />
 										<uni-easyinput class="value-input" type="text" v-model="item.InspItemValue"
-											placeholder="请输入检测值" :disabled="pageDisabled" v-else />
+											placeholder="请输入检测值" :disabled="detailDisabled" v-else />
 									</view>	
 									
 								</view>
@@ -119,12 +223,12 @@
 									<label class="result-radio-label unqualified"
 										:class="item.InspResult == -1 ? 'active' : ''"
 										@tap="toggleResult(item, idx, -1)">
-										<radio value="-1" :checked="item.InspResult == -1" :disabled="pageDisabled" />
+										<radio value="-1" :checked="item.InspResult == -1" :disabled="detailDisabled" />
 										NG
 									</label>
 									<label class="result-radio-label qualified"
 										:class="item.InspResult == 1 ? 'active' : ''" @tap="toggleResult(item, idx, 1)">
-										<radio value="1" :checked="item.InspResult == 1" :disabled="pageDisabled" />
+										<radio value="1" :checked="item.InspResult == 1" :disabled="detailDisabled" />
 										OK
 									</label>
 								</radio-group>
@@ -133,23 +237,39 @@
 					</view>
 				</view>
 
-				<view v-show="inspectionItems.length==0" class="no-data-out">
+				<view v-show="!isFirstArticle && !inspectionItems.length" class="no-data-out">
 					<no-data></no-data>
 				</view>
 			</view>
 		</view>
 
-		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="canAuditAction">
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showInspectActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
-				:disabled="(formData.InspOrderStatus!=100&&formData.InspOrderStatus!='100')||DisabledBtn('QCM.InspOrder.Audit')?1:''"
-				@click="doAction('check')">审核</view>
+				:disabled="DisabledBtn('QCM.InspOrder.Edit')?1:''" @click="saveInspectDetails">保存</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="(formData.InspOrderStatus!=200&&formData.InspOrderStatus!='200')||DisabledBtn('QCM.InspOrder.Audit')?1:''"
-				@click="doAction('uncheck')">撤审</view>
+				:disabled="DisabledBtn('QCM.InspOrder.Audit')?1:''" @click="enterJudgeMode">判定</view>
+		</view>
+		<view class="judge-footer" style="padding-bottom: env(safe-area-inset-bottom)" v-show="isJudgeMode">
+			<text class="judge-result-label">判定结果</text>
+			<uni-data-select v-if="isJudgeMode" ref="judgeResultSelect" class="judge-result-select"
+				v-model="judgeResult" :localdata="judgeResultOptions" placeholder="请选择" :clear="false"
+				placement="top" />
+			<button class="mybutton judge-confirm-btn" :loading="judgeLoading" @click="submitJudge">确定</button>
+			<button class="mybutton judge-cancel-btn" @click="cancelJudgeMode">取消</button>
+		</view>
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showJudgedActions">
+			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
+				:disabled="DisabledBtn('QCM.InspOrder.Audit')?1:''" @click="doAction('unjudge')">取消判定</view>
+			<view class="do-action-btn" style="background-color: var(--color-status-green);"
+				:disabled="DisabledBtn('QCM.InspOrder.Audit')?1:''" @click="doAction('check')">审核</view>
+		</view>
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showReviewedActions">
+			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
+				:disabled="DisabledBtn('QCM.InspOrder.Audit')?1:''" @click="doAction('uncheck')">撤审</view>
 		</view>
 		<view class="button-out" style="padding-bottom: env(safe-area-inset-bottom)">
 			<button @click="saveEdit" class="mybutton"
-				v-show="!pageDisabled">{{ $t('Message.Operator_Submit') }}</button>
+				v-show="showLegacySubmit">{{ $t('Message.Operator_Submit') }}</button>
 		</view>
 
 		<uni-popup ref="popup" type="message">
@@ -169,6 +289,10 @@ import MfgOrderPop from '@/components/MfgOrderPop.vue';
 import SipPop from '@/components/SipPop.vue';
 
 const STAGE_IPQC = 2000;
+const VALUE_BOOLEAN = 1000;
+const VALUE_NUMERIC = 2000;
+const MATRIX_COLS_PER_ROW = 8;
+const MATRIX_STRING_COLS = 2;
 
 export default {
   components: {
@@ -179,6 +303,13 @@ export default {
     return {
       loadingSubmit: false,
       pageDisabled: false,
+      pageMode: '',
+      isFirstArticle: false,
+      isJudgeMode: false,
+      judgeResult: null,
+      judgeLoading: false,
+      InspOrderResultList: [],
+      snapshotDetails: '',
       type: '',
       message: '',
       showMfgOrderPop: false,
@@ -206,7 +337,16 @@ export default {
         QualifiedQty: '',
         Memo: '',
         ControlPlanStage: STAGE_IPQC,
-        InspOrderDetail: []
+        InspOrderDetail: [],
+        MfgOrderNo: '',
+        GeneratedByName: '',
+        GeneratedAt: '',
+        CreatedByName: '',
+        CreatedAt: '',
+        JudgedByName: '',
+        JudgedAt: '',
+        ReviewedByName: '',
+        ReviewedAt: ''
       },
       rules: {
         InspOrderNo: {
@@ -272,10 +412,147 @@ export default {
     showSourceField() {
       return Number(this.controlPlanStage) === STAGE_IPQC || Number(this.controlPlanStage) === 3000;
     },
-    canAuditAction() {
-      return this.pageDisabled && this.formData.InspOrderStatus &&
-        (this.formData.InspOrderStatus == 100 || this.formData.InspOrderStatus == '100' ||
-          this.formData.InspOrderStatus == 200 || this.formData.InspOrderStatus == '200');
+    headerDisabled() {
+      return this.pageDisabled || this.isJudgeMode || this.pageMode === 'view-judged' || this.pageMode === 'view-reviewed';
+    },
+    detailDisabled() {
+      return this.headerDisabled || this.pageMode !== 'inspect';
+    },
+    showInspectActions() {
+      return this.pageMode === 'inspect' && !this.isJudgeMode;
+    },
+    showJudgedActions() {
+      return this.pageMode === 'view-judged';
+    },
+    showReviewedActions() {
+      return this.pageMode === 'view-reviewed';
+    },
+    showLegacySubmit() {
+      return !this.isFirstArticle && !this.pageDisabled && this.pageMode !== 'inspect';
+    },
+    bottomPadding() {
+      if (this.showInspectActions || this.showJudgedActions || this.showReviewedActions) {
+        return 'calc(100px + env(safe-area-inset-bottom))';
+      }
+      if (this.isJudgeMode) return 'calc(120px + env(safe-area-inset-bottom))';
+      if (!this.isFirstArticle && !this.pageDisabled) return 'calc(80px + env(safe-area-inset-bottom))';
+      return 'calc(env(safe-area-inset-bottom))';
+    },
+    judgeResultOptions() {
+      return (this.InspOrderResultList || [])
+        .filter((x) => Number(x.RawValue) !== 0)
+        .map((x) => ({ value: Number(x.RawValue), text: x.DisplayName }));
+    },
+    countGroups() {
+      if (!this.isFirstArticle) return [];
+      const details = this.formData.InspOrderDetail || [];
+      if (!details.length) return [];
+      const byItem = {};
+      details.forEach((d) => {
+        const id = d.SipInspItemId;
+        if (!byItem[id]) {
+          byItem[id] = {
+            SipInspItemId: id,
+            InspItemName: d.InspItemName || d._InspItemName || '',
+            ValueType: d.ValueType != null ? d.ValueType : d._ValueType,
+            NominalValue: d._NominalValue != null ? d._NominalValue : d.NominalValue,
+            LslValue: d._LslValue != null ? d._LslValue : d.LslValue,
+            UslValue: d._UslValue != null ? d._UslValue : d.UslValue,
+            UnitSymbol: d._UnitSymbol || d.UnitSymbol || '',
+            MeasurementDevice: d._MeasurementDevice || d.MeasurementDevice || '',
+            InspItemSn: d.InspItemSn != null ? d.InspItemSn : (d._InspItemSn || 0),
+            rows: []
+          };
+        }
+        byItem[id].rows.push(d);
+      });
+      Object.values(byItem).forEach((col) => {
+        col.rows.sort((a, b) => (a.InspSn || 0) - (b.InspSn || 0));
+        col.rowCount = col.rows.length;
+      });
+      const chunkItems = (items, chunkSize) => {
+        const cols = items.slice().sort((a, b) => (a.InspItemSn || 0) - (b.InspItemSn || 0));
+        if (!chunkSize || chunkSize <= 0) {
+          return cols.length ? [{ columns: cols }] : [];
+        }
+        const chunks = [];
+        for (let i = 0; i < cols.length; i += chunkSize) {
+          chunks.push({ columns: cols.slice(i, i + chunkSize) });
+        }
+        return chunks;
+      };
+      const byCount = {};
+      Object.values(byItem).forEach((col) => {
+        const key = col.rowCount;
+        if (!byCount[key]) byCount[key] = [];
+        byCount[key].push(col);
+      });
+      const typeDefs = [
+        { key: 'numeric', chunkSize: MATRIX_COLS_PER_ROW, match: (c) => this.isNumericType(c.ValueType) },
+        { key: 'boolean', chunkSize: MATRIX_COLS_PER_ROW, match: (c) => this.isBooleanType(c.ValueType) },
+        { key: 'string', chunkSize: MATRIX_STRING_COLS, match: (c) => !this.isNumericType(c.ValueType) && !this.isBooleanType(c.ValueType) }
+      ];
+      return Object.keys(byCount)
+        .map(Number)
+        .sort((a, b) => b - a)
+        .map((rowCount) => {
+          const items = byCount[rowCount];
+          const typeBlocks = typeDefs
+            .map((tdef) => ({
+              key: tdef.key,
+              chunks: chunkItems(items.filter(tdef.match), tdef.chunkSize)
+            }))
+            .filter((b) => b.chunks.length);
+          return {
+            rowCount,
+            sns: Array.from({ length: rowCount }, (_, i) => i + 1),
+            typeBlocks
+          };
+        })
+        .filter((g) => g.typeBlocks.length);
+    },
+    detailPersonnelFields() {
+      const status = Number(this.formData.InspOrderStatus);
+      const fields = [{
+        key: 'generated',
+        label: '送样员',
+        name: this.formData.GeneratedByName || '--',
+        timeLabel: '送样时间',
+        timeText: this.formatDateTime(this.formData.GeneratedAt)
+      }];
+      if (status >= 100) {
+        fields.push({
+          key: 'created',
+          label: '检验员',
+          name: this.formData.CreatedByName || '--',
+          timeLabel: '检验时间',
+          timeText: this.formatDateTime(this.formData.CreatedAt)
+        });
+      }
+      if (status >= 110) {
+        fields.push({
+          key: 'judged',
+          label: '判定员',
+          name: this.formData.JudgedByName || '--',
+          timeLabel: '判定时间',
+          timeText: this.formatDateTime(this.formData.JudgedAt)
+        });
+      }
+      if (status >= 200) {
+        fields.push({
+          key: 'reviewed',
+          label: '审核人',
+          name: this.formData.ReviewedByName || '--',
+          timeLabel: '审核时间',
+          timeText: this.formatDateTime(this.formData.ReviewedAt)
+        });
+      }
+      return fields;
+    }
+  },
+  watch: {
+    message(val) {
+      if (val) this.closeJudgeResultSelect();
     }
   },
   onReady() {
@@ -283,32 +560,46 @@ export default {
   },
   onLoad(option) {
     this.AreaId = option.AreaId || '';
+    this.isFirstArticle = option.firstArticle === '1' || String(option.InspType) === '1000';
     if (option.controlPlanStage) {
       this.controlPlanStage = parseInt(option.controlPlanStage, 10) || STAGE_IPQC;
       this.formData.ControlPlanStage = this.controlPlanStage;
     }
-    if (option.type === '编辑' && option.id) {
+    if (option.mode) {
+      this.pageMode = option.mode;
+      this.InspOrderId = option.id;
+      if (option.mode === 'inspect') {
+        this.operation = '编辑';
+        this.pageDisabled = false;
+        uni.setNavigationBarTitle({ title: '检验' });
+        this.getDetail(option.id);
+      } else if (option.mode === 'view-judged') {
+        this.operation = '查看';
+        this.pageDisabled = true;
+        uni.setNavigationBarTitle({ title: '已判定' });
+        this.getDetail(option.id);
+      } else if (option.mode === 'view-reviewed') {
+        this.operation = '查看';
+        this.pageDisabled = true;
+        uni.setNavigationBarTitle({ title: '已审核' });
+        this.getDetail(option.id);
+      }
+    } else if (option.type === '编辑' && option.id) {
       this.operation = '编辑';
       this.InspOrderId = option.id;
       this.pageDisabled = false;
-      uni.setNavigationBarTitle({
-        title: '编辑'
-      });
+      uni.setNavigationBarTitle({ title: '编辑' });
       this.getDetail(option.id);
     } else if (option.type === '查看' && option.id) {
       this.operation = '查看';
       this.InspOrderId = option.id;
       this.pageDisabled = true;
-      uni.setNavigationBarTitle({
-        title: '查看'
-      });
+      uni.setNavigationBarTitle({ title: '查看' });
       this.getDetail(option.id);
     } else {
       this.operation = '添加';
       this.pageDisabled = false;
-      uni.setNavigationBarTitle({
-        title: '添加'
-      });
+      uni.setNavigationBarTitle({ title: '添加' });
       this.getOrderNO();
       this.formData.InspOrderDate = (this.$moment && this.$moment().format('YYYY-MM-DD')) || '';
     }
@@ -332,8 +623,95 @@ export default {
       this.formData.InspType = parseInt(option.InspType, 10) || option.InspType;
     }
     this.getInspTypeList();
+    if (this.isFirstArticle) {
+      this.loadInspOrderResultList();
+    }
   },
   methods: {
+    formatDateTime(val) {
+      if (!val) return '--';
+      const m = this.$moment(val);
+      return m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : val;
+    },
+    loadInspOrderResultList() {
+      this.$http.post('/api/QualityMgmt/GetInspOrderResultList', JSON.stringify({})).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          this.InspOrderResultList = this.$getApiData(res) || [];
+        }
+      });
+    },
+    updateSnapshot() {
+      this.snapshotDetails = JSON.stringify(this.formData.InspOrderDetail || []);
+    },
+    hasUnsavedChanges() {
+      return this.snapshotDetails !== JSON.stringify(this.formData.InspOrderDetail || []);
+    },
+    isBooleanType(val) {
+      return val == VALUE_BOOLEAN || val == String(VALUE_BOOLEAN);
+    },
+    isNumericType(val) {
+      return val == VALUE_NUMERIC || val == String(VALUE_NUMERIC);
+    },
+    hasNumericLimit(val) {
+      if (val === '' || val == null) return false;
+      const n = typeof val === 'number' ? val : parseFloat(val);
+      return !Number.isNaN(n);
+    },
+    toNumericLimit(val) {
+      return typeof val === 'number' ? val : parseFloat(val);
+    },
+    displayLimit(val) {
+      return val === '' || val == null ? '--' : val;
+    },
+    cellOf(sipInspItemId, sn) {
+      return (this.formData.InspOrderDetail || []).find(
+        (d) => d.SipInspItemId == sipInspItemId && Number(d.InspSn) === Number(sn)
+      );
+    },
+    chunkGridStyle(typeKey) {
+      if (typeKey === 'string') {
+        return { gridTemplateColumns: `repeat(${MATRIX_STRING_COLS}, minmax(0, 1fr))` };
+      }
+      return { gridTemplateColumns: `repeat(${MATRIX_COLS_PER_ROW}, minmax(0, 1fr))` };
+    },
+    isResultPicked(cell) {
+      if (!cell) return false;
+      const r = this.toInt(cell.InspResult);
+      return r === 1 || r === -1;
+    },
+    closeJudgeResultSelect() {
+      const sel = this.$refs.judgeResultSelect;
+      if (sel && sel.showSelector) sel.showSelector = false;
+    },
+    onNumericChange(cell, col) {
+      if (!cell) return;
+      const val = parseFloat(cell.InspItemValue);
+      if (cell.InspItemValue === '' || cell.InspItemValue == null || Number.isNaN(val)) {
+        this.$set(cell, 'InspResult', 0);
+        return;
+      }
+      let pass = true;
+      if (this.hasNumericLimit(col.LslValue) && val < this.toNumericLimit(col.LslValue)) pass = false;
+      if (this.hasNumericLimit(col.UslValue) && val > this.toNumericLimit(col.UslValue)) pass = false;
+      this.$set(cell, 'InspResult', pass ? 1 : -1);
+    },
+    onBooleanSwitch(cell, e) {
+      if (!cell || this.detailDisabled) return;
+      const checked = e.detail.value;
+      this.$set(cell, 'InspItemValue', checked ? '1' : '0');
+      this.$set(cell, 'InspResult', checked ? 1 : -1);
+    },
+    toggleMatrixResult(cell, val) {
+      if (!cell || this.detailDisabled) return;
+      const cur = cell.InspResult != null ? this.toInt(cell.InspResult) : 0;
+      const next = cur === val ? 0 : val;
+      this.$set(cell, 'InspResult', next);
+      if (this.isBooleanType(cell._ValueType != null ? cell._ValueType : cell.ValueType)) {
+        if (next === 1) this.$set(cell, 'InspItemValue', '1');
+        else if (next === -1) this.$set(cell, 'InspItemValue', '0');
+        else this.$set(cell, 'InspItemValue', '');
+      }
+    },
     toInt(val) {
       if (val === null || val === undefined) return val;
       const n = typeof val === 'string' ? parseInt(val, 10) : val;
@@ -389,14 +767,19 @@ export default {
           _LslValue: item.LslValue != null ? item.LslValue : row._LslValue,
           _UslValue: item.UslValue != null ? item.UslValue : row._UslValue,
           _Specification: item.Specification || row._Specification,
-          _IsSpcItem: item.IsSpcItem != null ? item.IsSpcItem : row._IsSpcItem
+          _IsSpcItem: item.IsSpcItem != null ? item.IsSpcItem : row._IsSpcItem,
+          _UnitSymbol: item.UnitSymbol != null ? item.UnitSymbol : row._UnitSymbol,
+          _MeasurementDevice: item.MeasurementDevice != null ? item.MeasurementDevice : row._MeasurementDevice,
+          InspItemSn: item.InspItemSn != null ? item.InspItemSn : (row.InspSn || row.InspItemSn || 0)
         };
       }).sort((a, b) => a.InspSn - b.InspSn);
     },
     prepareFormDataForSave() {
       const data = JSON.parse(JSON.stringify(this.formData));
       data.ControlPlanStage = Number(this.controlPlanStage);
-      if (this.showSourceField) {
+      if (this.isFirstArticle && this.showSourceField) {
+        data.SourceType = 'WorkOrder';
+      } else if (this.showSourceField) {
         data.SourceType = 'MfgOrder';
       } else {
         data.SourceType = '';
@@ -405,6 +788,11 @@ export default {
       delete data.SourceNo;
       delete data.WorkOrderNo;
       delete data.WorkOrderId;
+      delete data.MfgOrderNo;
+      delete data.GeneratedByName;
+      delete data.CreatedByName;
+      delete data.JudgedByName;
+      delete data.ReviewedByName;
       (data.InspOrderDetail || []).forEach((item) => {
         Object.keys(item).forEach((key) => {
           if (key.startsWith('_')) delete item[key];
@@ -565,10 +953,11 @@ export default {
       }).catch(() => { });
     },
     getDetail(id) {
-      uni.showLoading({
-        title: '加载中'
-      });
-      this.$http.get('/api/QualityMgmt/GetInspOrderById?id=' + id).then((res) => {
+      uni.showLoading({ title: '加载中' });
+      const url = this.isFirstArticle
+        ? '/api/QualityMgmt/GetFirstArticleInspOrderById?id=' + id
+        : '/api/QualityMgmt/GetInspOrderById?id=' + id;
+      this.$http.get(url).then((res) => {
         uni.hideLoading();
         if (!this.$isApiSuccess(res)) {
           this.type = 'error';
@@ -578,10 +967,14 @@ export default {
         }
         const result = this.$getApiData(res) || {};
         if (!result.InspOrderDetail) result.InspOrderDetail = [];
-        this.formData = Object.assign({}, this.formData, result);
-        if (this.formData.SourceId) {
-          this.formData.SourceNo = result.SourceNo || result.MfgOrderNo || this.formData.SourceNo || '';
+        if (this.isFirstArticle) {
+          result.SourceNo = result.SourceOrderNo || result.WorkOrderNo || result.SourceNo || '';
+          result.WorkOrderNo = result.SourceOrderNo || result.WorkOrderNo || '';
+          result.MfgOrderNo = result.MfgOrderNo || '';
+        } else if (result.SourceId) {
+          result.SourceNo = result.SourceNo || result.MfgOrderNo || this.formData.SourceNo || '';
         }
+        this.formData = Object.assign({}, this.formData, result);
         if (result.ControlPlanStage) {
           this.controlPlanStage = Number(result.ControlPlanStage);
         }
@@ -589,20 +982,125 @@ export default {
           this.getSipById(this.formData.SipId).then((sipRes) => {
             if (sipRes) {
               this.$set(this.formData, 'InspOrderDetail', this.enrichDetailFromSip(sipRes, result.InspOrderDetail));
+              this.updateSnapshot();
             }
           });
+        } else {
+          this.updateSnapshot();
         }
       }).catch(() => {
         uni.hideLoading();
       });
     },
     toggleResult(item, idx, val) {
-      if (this.pageDisabled) return;
+      if (this.detailDisabled) return;
       const current = item && item.InspResult != null ? this.toInt(item.InspResult) : 0;
       const next = current == val ? 0 : val;
       this.$set(item, 'InspResult', next);
       this.$nextTick(() => {
         if (this.$forceUpdate) this.$forceUpdate();
+      });
+    },
+    calcQualifiedQty(details) {
+      const bySn = {};
+      (details || []).forEach((d) => {
+        const sn = d.InspSn;
+        if (!bySn[sn]) bySn[sn] = [];
+        bySn[sn].push(this.toInt(d.InspResult));
+      });
+      return Object.values(bySn).filter((arr) => arr.length && arr.every((r) => r === 1)).length;
+    },
+    prepareDetailsForSave() {
+      return (this.formData.InspOrderDetail || []).map((row) => {
+        const item = { ...row };
+        const valueType = item._ValueType != null ? item._ValueType : item.ValueType;
+        if (valueType == 1000 || valueType == '1000') {
+          const result = this.toInt(item.InspResult);
+          if (result === 1) item.InspItemValue = '1';
+          else if (result === -1) item.InspItemValue = '0';
+        }
+        Object.keys(item).forEach((key) => {
+          if (key.startsWith('_')) delete item[key];
+        });
+        if (item.InspItemValue == null) item.InspItemValue = '';
+        item.InspResult = this.toInt(item.InspResult) || 0;
+        return item;
+      });
+    },
+    saveInspectDetails() {
+      if (this.loadingSubmit) return;
+      if (!this.formData.InspOrderDetail || !this.formData.InspOrderDetail.length) {
+        this.type = 'error';
+        this.message = '暂无检测项目';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
+      }
+      this.loadingSubmit = true;
+      const details = this.prepareDetailsForSave();
+      const payload = {
+        ...this.prepareFormDataForSave(),
+        InspOrderDetail: details,
+        QualifiedQty: this.calcQualifiedQty(details),
+        CreatedBy: uni.getStorageSync('UserId'),
+        CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss')
+      };
+      this.$http.post('/api/QualityMgmt/UpdateInspOrder', JSON.stringify(payload)).then((res) => {
+        this.loadingSubmit = false;
+        if (this.$isApiSuccess(res)) {
+          this.type = 'success';
+          this.message = '保存成功';
+          if (this.$refs.popup) this.$refs.popup.open();
+          this.formData.QualifiedQty = payload.QualifiedQty;
+          this.updateSnapshot();
+          uni.$emit('refreshQualityList');
+        } else {
+          this.type = 'error';
+          this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '保存失败';
+          if (this.$refs.popup) this.$refs.popup.open();
+        }
+      }).catch(() => {
+        this.loadingSubmit = false;
+      });
+    },
+    enterJudgeMode() {
+      if (this.hasUnsavedChanges()) {
+        this.type = 'error';
+        this.message = '请先保存检验数据';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
+      }
+      this.isJudgeMode = true;
+      this.judgeResult = null;
+      uni.setNavigationBarTitle({ title: '判定' });
+    },
+    cancelJudgeMode() {
+      this.isJudgeMode = false;
+      this.judgeResult = null;
+      uni.setNavigationBarTitle({ title: '检验' });
+    },
+    submitJudge() {
+      if (this.judgeResult == null || Number(this.judgeResult) === 0) {
+        this.type = 'error';
+        this.message = '请选择判定结果';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
+      }
+      this.judgeLoading = true;
+      this.$http.get('/api/QualityMgmt/JudgeInspOrder?id=' + this.formData.InspOrderId + '&userId=' + uni.getStorageSync('UserId') + '&result=' + Number(this.judgeResult)).then((res) => {
+        this.judgeLoading = false;
+        if (this.$isApiSuccess(res)) {
+          this.type = 'success';
+          this.message = '判定成功';
+          if (this.$refs.popup) this.$refs.popup.open();
+          uni.$emit('refreshQualityList');
+          setTimeout(() => { uni.navigateBack(); }, 800);
+        } else {
+          this.type = 'error';
+          this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '判定失败';
+          if (this.$refs.popup) this.$refs.popup.open();
+        }
+      }).catch(() => {
+        this.judgeLoading = false;
       });
     },
     saveEdit() {
@@ -660,8 +1158,9 @@ export default {
     },
     doAction(type) {
       if (!type) return;
-      if (type === 'check' && (this.formData.InspOrderStatus != 100 && this.formData.InspOrderStatus != '100')) return;
+      if (type === 'check' && (this.formData.InspOrderStatus != 110 && this.formData.InspOrderStatus != '110')) return;
       if (type === 'uncheck' && (this.formData.InspOrderStatus != 200 && this.formData.InspOrderStatus != '200')) return;
+      if (type === 'unjudge' && (this.formData.InspOrderStatus != 110 && this.formData.InspOrderStatus != '110')) return;
       if (this.DisabledBtn('QCM.InspOrder.Audit')) return;
       let url;
       let text;
@@ -671,6 +1170,9 @@ export default {
       } else if (type === 'uncheck') {
         url = '/api/QualityMgmt/UnReviewInspOrder?id=' + this.formData.InspOrderId + '&userId=' + uni.getStorageSync('UserId');
         text = '撤审';
+      } else if (type === 'unjudge') {
+        url = '/api/QualityMgmt/UnJudgeInspOrder?id=' + this.formData.InspOrderId + '&userId=' + uni.getStorageSync('UserId');
+        text = '取消判定';
       } else {
         return;
       }
@@ -685,8 +1187,8 @@ export default {
               doc.type = 'success';
               doc.message = text + doc.$t('Notice.Success');
               if (doc.$refs.popup) doc.$refs.popup.open();
-              doc.getDetail(doc.formData.InspOrderId);
-              uni.$emit('refreshQualityList', doc.formData.InspOrderId);
+              uni.$emit('refreshQualityList');
+              setTimeout(() => { uni.navigateBack(); }, 800);
             } else {
               doc.type = 'error';
               doc.message = doc.$errorMsg(doc.$getApiBody(res2));
@@ -1231,5 +1733,242 @@ export default {
 
 	.table-out .item-container:last-child {
 		margin-bottom: 0px;
+	}
+
+	.judge-footer {
+		position: fixed;
+		bottom: 0;
+		left: 0;
+		right: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		padding: 10px 12px;
+		background: var(--back-gray);
+		box-sizing: border-box;
+	}
+
+	.judge-result-label {
+		font-size: 14px;
+		color: #606266;
+		flex-shrink: 0;
+	}
+
+	.judge-result-select {
+		flex: 1;
+		min-width: 160px;
+		max-width: 240px;
+	}
+
+	.judge-footer /deep/ .uni-stat__select,
+	.judge-footer /deep/ .uni-stat-box,
+	.judge-footer /deep/ .uni-select {
+		width: 100%;
+	}
+
+	.matrix-wrap {
+		padding: 0;
+	}
+
+	.matrix-count-box {
+		background: #fff;
+		border: 1px solid #dcdfe6;
+		border-radius: 4px;
+		padding: 12px;
+		margin-bottom: 12px;
+	}
+
+	.matrix-type-block + .matrix-type-block {
+		padding-top: 12px;
+		border-top: 1px dashed #e4e7ed;
+	}
+
+	.matrix-type-chunk {
+		margin-bottom: 12px;
+	}
+
+	.matrix-type-chunk:last-child {
+		margin-bottom: 0;
+	}
+
+	.matrix-table {
+		width: 100%;
+		box-sizing: border-box;
+	}
+
+	.matrix-header-row,
+	.matrix-data-row {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.matrix-data-row {
+		margin-top: 10px;
+		align-items: center;
+	}
+
+	.meta-label-col,
+	.sn-spacer {
+		flex-shrink: 0;
+		width: 64px;
+	}
+
+	.meta-label {
+		text-align: right;
+		padding-right: 4px;
+		white-space: nowrap;
+		font-size: 12px;
+	}
+
+	.meta-val {
+		text-align: center;
+		word-break: break-all;
+		font-size: 12px;
+	}
+
+	.sn-badge {
+		flex-shrink: 0;
+		width: 64px;
+		height: 28px;
+		line-height: 26px;
+		text-align: center;
+		border: 1px solid #dcdfe6;
+		border-radius: 4px;
+		color: #606266;
+		font-size: 14px;
+		box-sizing: border-box;
+	}
+
+	.section-divider {
+		margin: 10px 0 0 74px;
+		border-top: 1px solid #dcdfe6;
+	}
+
+	.meta-label-col {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.meta-label,
+	.meta-val {
+		min-height: 22px;
+		line-height: 22px;
+		color: #606266;
+		box-sizing: border-box;
+	}
+
+	.meta-val-name {
+		font-weight: 600;
+		color: #303133;
+	}
+
+	.col-grid {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		gap: 8px;
+		width: 100%;
+	}
+
+	.col-header {
+		text-align: center;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.item-name {
+		font-size: 14px;
+		font-weight: 600;
+		color: #303133;
+		line-height: 1.4;
+		word-break: break-all;
+	}
+
+	.col-cell {
+		min-width: 0;
+		display: flex;
+		justify-content: center;
+	}
+
+	.col-grid-string .col-cell {
+		width: 100%;
+		justify-content: stretch;
+	}
+
+	.cell-input {
+		width: 100%;
+	}
+
+	.string-cell {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 10px;
+		width: 100%;
+	}
+
+	.string-cell .cell-input {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.matrix-result-btns {
+		display: flex;
+		gap: 8px;
+		font-size: 13px;
+		flex-shrink: 0;
+	}
+
+	.bool-group {
+		justify-content: center;
+		flex-wrap: wrap;
+		width: 100%;
+	}
+
+	.bool-group.is-picked .matrix-ng:not(.active),
+	.bool-group.is-picked .matrix-ok:not(.active) {
+		opacity: 0.35;
+	}
+
+	.string-result {
+		white-space: nowrap;
+	}
+
+	.matrix-ng,
+	.matrix-ok {
+		padding: 2px 8px;
+		border-radius: 12px;
+		border: 1px solid #dcdfe6;
+		color: #666;
+	}
+
+	.matrix-ng.active {
+		color: var(--color-theme1);
+		border-color: var(--color-theme1);
+		background: rgba(167, 33, 38, 0.08);
+	}
+
+	.matrix-ok.active {
+		color: var(--color-green);
+		border-color: var(--color-green);
+		background: rgba(103, 194, 58, 0.08);
+	}
+
+	.judge-confirm-btn {
+		background-color: var(--color-status-orange) !important;
+		color: #fff !important;
+		margin: 0;
+		min-width: 72px;
+	}
+
+	.judge-cancel-btn {
+		background-color: #eceff3 !important;
+		color: #333 !important;
+		margin: 0;
+		min-width: 72px;
 	}
 </style>

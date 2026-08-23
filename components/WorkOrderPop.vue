@@ -189,11 +189,6 @@ export default {
               Operator: 'Contains'
             });
           }
-          filter.push({
-            FieldName: 'WorkOrderStatus',
-            FieldValues: [210],
-            Operator: 'Equals'
-          });
 		  if(this.AreaId){
 			  filter.push({
 			    FieldName: 'AreaId',
