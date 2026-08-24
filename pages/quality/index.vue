@@ -8,6 +8,11 @@
 					</view>
 				</view>
 				<view v-if="isFirstArticleMode && InspOrderStatusList.length" class="view-switch">
+					<view
+						:class="['view-switch__item', { 'is-active': currentItem === statusFilterAll }]"
+						@click="clickState(statusFilterAll)">
+						全部
+					</view>
 					<view v-for="item in InspOrderStatusList" :key="item.RawValue"
 						:class="['view-switch__item', { 'is-active': currentItem == String(item.RawValue) }]"
 						@click="clickState(String(item.RawValue))">
@@ -134,6 +139,7 @@ import screenPopup from '../../components/screenPopup.vue';
 import FirstArticleCreatePopup from '../../components/FirstArticleCreatePopup.vue';
 import moment from '@/common/js/moment.js';
 
+const STATUS_FILTER_ALL = 'all';
 const STATUS_BORDER = {
   0: 'swipe-action-item-grey',
   100: 'swipe-action-item-green',
@@ -166,7 +172,8 @@ export default {
       loadingData: true,
       scrollToTop1: 0,
       scrollHeight: 0,
-      currentItem: '',
+      currentItem: STATUS_FILTER_ALL,
+      statusFilterAll: STATUS_FILTER_ALL,
       showCardList: false,
       PageIndex: 1,
       PageSize: 20,
@@ -246,22 +253,27 @@ export default {
     qualityType() {
       this.PageIndex = 1;
       this.cardList = [];
+      this.currentItem = STATUS_FILTER_ALL;
       if (this.isFirstArticleMode) {
-        this.loadInspOrderStatusList().then(() => this.loadData());
+        this.loadInspOrderStatusList().then(() => {
+          this.loadData();
+          this.initScrollHeight();
+        });
       } else {
         this.loadData();
+        this.initScrollHeight();
       }
     }
   },
   async mounted() {
     await this.getArea();
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
-    this.initScrollHeight();
     if (this.isFirstArticleMode) {
       await this.loadInspOrderStatusList();
     }
     this.loadData();
     this.getInspTypeList();
+    this.initScrollHeight();
     uni.$on('refreshQualityList', () => {
       this.PageIndex = 1;
       this.cardList = [];
@@ -295,8 +307,8 @@ export default {
       return this.$http.post('/api/QualityMgmt/GetInspOrderStatusList', JSON.stringify({})).then((res) => {
         if (this.$isApiSuccess(res)) {
           this.InspOrderStatusList = this.$getApiData(res) || [];
-          if (!this.currentItem && this.InspOrderStatusList.length) {
-            this.currentItem = String(this.InspOrderStatusList[0].RawValue);
+          if (!this.currentItem) {
+            this.currentItem = STATUS_FILTER_ALL;
           }
         }
       });
@@ -356,14 +368,26 @@ export default {
       this.loadData();
     },
     initScrollHeight() {
-      uni.getSystemInfo({
-        success: (res) => {
-          let offset = 65 + 52 + 30 + 10;
-          if (this.isFirstArticleMode && this.AreaList.length) {
-            offset += 44;
+      this.$nextTick(() => {
+        uni.getSystemInfo({
+          success: (sys) => {
+            const query = uni.createSelectorQuery().in(this);
+            query.select('.handle-container').boundingClientRect();
+            query.exec((rets) => {
+              const handleRect = rets && rets[0];
+              // 底部 tabBar 约 65px，列表与搜索栏间距 10px
+              const tabBarH = 66;
+              const margin = 10;
+              if (handleRect && handleRect.bottom) {
+                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin));
+              } else {
+                let offset = 56 + 52 + margin + tabBarH;
+                if (this.isFirstArticleMode && this.AreaList.length) offset += 50;
+                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - (sys.statusBarHeight || 0) - offset));
+              }
+            });
           }
-          this.scrollHeight = res.windowHeight - res.statusBarHeight - offset;
-        }
+        });
       });
     },
     reset() {
@@ -457,11 +481,6 @@ export default {
       this.loadLegacyData();
     },
     loadFirstArticleData() {
-      if (!this.currentItem) {
-        this.loadingData = false;
-        this.cardList = [];
-        return;
-      }
       if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
         this.type = 'error';
         this.message = '请选择日期范围';
@@ -470,10 +489,49 @@ export default {
       }
       this.loadingData = true;
       uni.showLoading({ mask: true });
+      const isAll = this.currentItem === STATUS_FILTER_ALL;
+      const statuses = isAll
+        ? (this.InspOrderStatusList || []).map((item) => Number(item.RawValue))
+        : [Number(this.currentItem)];
+      if (!statuses.length) {
+        this.loadingData = false;
+        uni.hideLoading();
+        this.cardList = [];
+        this.TotalCount0 = 0;
+        return;
+      }
+      Promise.all(statuses.map((status) => this.fetchFirstArticleList(status)))
+        .then((groups) => {
+          let list = [];
+          if (isAll) {
+            const seen = new Set();
+            groups.flat().forEach((row) => {
+              const id = row.InspOrderId;
+              if (id != null && seen.has(id)) return;
+              if (id != null) seen.add(id);
+              list.push(row);
+            });
+          } else {
+            list = groups[0] || [];
+          }
+          this.cardList = this.normalizeFirstArticleList(list);
+          this.TotalCount0 = this.cardList.length;
+        })
+        .catch(() => {
+          this.type = 'error';
+          this.message = '加载失败';
+          if (this.$refs.popup) this.$refs.popup.open();
+        })
+        .finally(() => {
+          this.loadingData = false;
+          uni.hideLoading();
+        });
+    },
+    fetchFirstArticleList(orderStatus) {
       const params = {
         startDate: this.searchData0.StartDateTime,
         endDate: this.searchData0.EndDateTime,
-        orderStatus: Number(this.currentItem),
+        orderStatus: Number(orderStatus),
         inspOrderNo: this.searchData0.InspOrderNo || undefined,
         mfgOrderNo: this.searchData0.MfgOrderNo || undefined,
         batchNo: this.searchData0.BatchNo || undefined
@@ -483,33 +541,27 @@ export default {
         .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== '')
         .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
         .join('&');
-      this.$http.post('/api/QualityMgmt/GetFirstArticleInspOrderList?' + qs, '{}').then((res) => {
-        this.loadingData = false;
-        uni.hideLoading();
+      return this.$http.post('/api/QualityMgmt/GetFirstArticleInspOrderList?' + qs, '{}').then((res) => {
         if (!this.$isApiSuccess(res)) {
-          this.type = 'error';
-          this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '加载失败';
-          if (this.$refs.popup) this.$refs.popup.open();
-          return;
+          return Promise.reject(res);
         }
         let list = this.$getApiData(res) || [];
         if (!Array.isArray(list)) list = list.Collection || [];
-        list = list.slice().sort((a, b) => {
-          const ta = a.CreatedAt ? new Date(a.CreatedAt).getTime() : 0;
-          const tb = b.CreatedAt ? new Date(b.CreatedAt).getTime() : 0;
-          if (tb !== ta) return tb - ta;
-          return (b.InspOrderId || 0) - (a.InspOrderId || 0);
-        });
-        if (this.searchData0.MfgOrderNo) {
-          const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
-          list = list.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
-        }
-        this.cardList = list;
-        this.TotalCount0 = list.length;
-      }).catch(() => {
-        this.loadingData = false;
-        uni.hideLoading();
+        return list;
       });
+    },
+    normalizeFirstArticleList(list) {
+      let normalized = (list || []).slice().sort((a, b) => {
+        const ta = a.CreatedAt ? new Date(a.CreatedAt).getTime() : 0;
+        const tb = b.CreatedAt ? new Date(b.CreatedAt).getTime() : 0;
+        if (tb !== ta) return tb - ta;
+        return (b.InspOrderId || 0) - (a.InspOrderId || 0);
+      });
+      if (this.searchData0.MfgOrderNo) {
+        const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
+        normalized = normalized.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
+      }
+      return normalized;
     },
     loadLegacyData() {
       this.loadingData = true;
@@ -560,14 +612,18 @@ export default {
 .container {
 	position: relative;
 	width: 100%;
-	overflow: auto;
+	height: 100%;
+	overflow: hidden;
 }
 
 .top-tit-container {
 	height: auto;
 	min-height: 44px;
 	line-height: normal;
-	padding: 8px 10px;
+	padding: 6px 10px;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
 }
 
 .top-tit-row {
@@ -576,10 +632,25 @@ export default {
 	flex-wrap: wrap;
 	gap: 8px;
 	justify-content: flex-start;
+	width: 100%;
 }
 
 .top-tit-item {
+	position: relative;
 	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	height: 32px;
+}
+
+.top-tit-item-name {
+	line-height: 32px;
+	padding-left: 12px;
+}
+
+.top-tit-item-name::before {
+	top: 50%;
+	transform: translateY(-50%);
 }
 
 .view-switch {

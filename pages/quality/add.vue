@@ -250,12 +250,18 @@
 				:disabled="DisabledBtn('QCM.InspOrder.Audit')?1:''" @click="enterJudgeMode">判定</view>
 		</view>
 		<view class="judge-footer" style="padding-bottom: env(safe-area-inset-bottom)" v-show="isJudgeMode">
-			<text class="judge-result-label">判定结果</text>
-			<uni-data-select v-if="isJudgeMode" ref="judgeResultSelect" class="judge-result-select"
-				v-model="judgeResult" :localdata="judgeResultOptions" placeholder="请选择" :clear="false"
-				placement="top" />
-			<button class="mybutton judge-confirm-btn" :loading="judgeLoading" @click="submitJudge">确定</button>
-			<button class="mybutton judge-cancel-btn" @click="cancelJudgeMode">取消</button>
+			<view class="judge-footer-inner">
+				<view class="judge-result-group">
+					<text class="judge-result-label">判定结果</text>
+					<uni-data-select v-if="isJudgeMode" ref="judgeResultSelect" class="judge-result-select"
+						v-model="judgeResult" :localdata="judgeResultOptions" placeholder="请选择" :clear="false"
+						placement="top" />
+				</view>
+				<view class="judge-action-group">
+					<button class="mybutton judge-confirm-btn" :loading="judgeLoading" @click="submitJudge">确定</button>
+					<button class="mybutton judge-cancel-btn" @click="cancelJudgeMode">取消</button>
+				</view>
+			</view>
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showJudgedActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
@@ -1741,31 +1747,69 @@ export default {
 		left: 0;
 		right: 0;
 		z-index: 1;
+		background: #fff;
+		border-top: 1px solid #e4e7ed;
+		box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+		box-sizing: border-box;
+	}
+
+	.judge-footer-inner {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		flex-wrap: wrap;
-		gap: 8px;
-		padding: 10px 12px;
-		background: var(--back-gray);
+		gap: 12px;
+		padding: 12px 16px;
+		min-height: 56px;
 		box-sizing: border-box;
+	}
+
+	.judge-result-group {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex: 1;
+		min-width: 0;
 	}
 
 	.judge-result-label {
 		font-size: 14px;
-		color: #606266;
+		font-weight: 500;
+		color: #303133;
 		flex-shrink: 0;
+		white-space: nowrap;
 	}
 
 	.judge-result-select {
-		flex: 1;
-		min-width: 160px;
-		max-width: 240px;
+		width: 180px;
+		flex-shrink: 0;
+	}
+
+	.judge-action-group {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		flex-shrink: 0;
+		margin-left: auto;
 	}
 
 	.judge-footer /deep/ .uni-stat__select,
 	.judge-footer /deep/ .uni-stat-box,
 	.judge-footer /deep/ .uni-select {
 		width: 100%;
+	}
+
+	.judge-footer /deep/ .uni-select {
+		height: 36px;
+		min-height: 36px;
+		border-radius: 6px;
+		border-color: #dcdfe6;
+		box-sizing: border-box;
+	}
+
+	.judge-footer /deep/ .uni-select__input-text {
+		font-size: 14px;
+		color: #606266;
 	}
 
 	.matrix-wrap {
@@ -1958,17 +2002,25 @@ export default {
 		background: rgba(103, 194, 58, 0.08);
 	}
 
+	.judge-confirm-btn,
+	.judge-cancel-btn {
+		margin: 0 !important;
+		height: 36px;
+		line-height: 36px;
+		font-size: 14px;
+		border-radius: 6px !important;
+		padding: 0 20px;
+		min-width: 80px;
+	}
+
 	.judge-confirm-btn {
 		background-color: var(--color-status-orange) !important;
 		color: #fff !important;
-		margin: 0;
-		min-width: 72px;
 	}
 
 	.judge-cancel-btn {
-		background-color: #eceff3 !important;
-		color: #333 !important;
-		margin: 0;
-		min-width: 72px;
+		background-color: #fff !important;
+		color: #606266 !important;
+		border: 1px solid #dcdfe6 !important;
 	}
 </style>

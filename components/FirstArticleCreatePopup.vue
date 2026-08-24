@@ -1,11 +1,14 @@
 <template>
-	<uni-popup ref="popup" type="bottom" :mask-click="false" background-color="#fff">
-		<view class="fa-create-popup">
-			<view class="fa-create-header">
-				<text class="fa-create-title">{{ step === 1 ? (isCreateFromWait ? '创建' : '新增') : '质检明细' }}</text>
-				<text class="fa-create-close" @click="close">×</text>
+	<view class="inventory-out" v-show="showValueIn" @click="close" @touchmove.prevent>
+		<view class="inventory-container" :style="{ top: inventoryTop + 'px' }" @click.stop @touchmove.stop>
+			<view class="tabs-container">
+				<view class="tabs-item tabs-item-current">
+					{{ step === 1 ? (isCreateFromWait ? '创建' : '新增') : '质检明细' }}
+					<view class="swiperIcon"></view>
+				</view>
 			</view>
-			<scroll-view scroll-y class="fa-create-body" :style="{ maxHeight: bodyMaxHeight + 'px' }">
+
+			<view class="list-container" :style="{ top: listTop + 'px', bottom: footerHeight + 'px' }" @touchmove.stop>
 				<view v-if="step === 1" class="fa-step1">
 					<uni-forms :modelValue="addForm" ref="step1Form" label-width="100px" label-align="right">
 						<uni-forms-item label="检验单号" name="InspOrderNo">
@@ -88,18 +91,20 @@
 					<view class="fa-section-title" style="margin-top:12px;">检测数量</view>
 					<uni-easyinput type="number" v-model="batchQty" placeholder="检测数量" />
 				</view>
-			</scroll-view>
-			<view class="fa-create-footer">
-				<button v-if="step === 1" class="mybutton fa-btn-primary" @click="goStep2">下一步</button>
+			</view>
+
+			<view class="button-out" :style="{ paddingBottom: (safeBottom + 16) + 'px' }">
+				<button v-if="step === 1" class="mybutton fa-btn-primary" @click.stop="goStep2">下一步</button>
 				<template v-else>
 					<button v-if="showContinueBtn" class="mybutton fa-btn-secondary" :loading="saving"
-						@click="stageCurrentBatch">继续</button>
+						@click.stop="stageCurrentBatch">继续</button>
 					<button v-if="showSaveBtn" class="mybutton fa-btn-primary" :loading="saving"
-						@click="finishAndSave">保存</button>
+						@click.stop="finishAndSave">保存</button>
 				</template>
-				<button class="mybutton fa-btn-cancel" @click="step === 1 ? close() : (step = 1)">{{ step === 1 ? '取消' : '上一步' }}</button>
+				<button class="mybutton fa-btn-cancel" @click.stop="step === 1 ? close() : (step = 1)">{{ step === 1 ? '取消' : '上一步' }}</button>
 			</view>
 		</view>
+
 		<uni-popup ref="msgPopup" type="message">
 			<uni-popup-message :type="msgType" :message="msgText"></uni-popup-message>
 		</uni-popup>
@@ -107,7 +112,7 @@
 			:choosedDataList="choosedWorkOrderList" @chooseData="onWorkOrderChoose"></work-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
 			:InventoryId="addForm.InventoryId" :InspType="inspType"></sip-pop>
-	</uni-popup>
+	</view>
 </template>
 
 <script>
@@ -125,7 +130,12 @@ export default {
   data() {
     return {
       step: 1,
-      bodyMaxHeight: 480,
+      showValueIn: false,
+      inventoryTop: 600,
+      listTop: 50,
+      footerHeight: 80,
+      barHeight: 0,
+      safeBottom: 0,
       isCreateFromWait: false,
       createOrderId: null,
       addForm: {},
@@ -179,7 +189,9 @@ export default {
   mounted() {
     uni.getSystemInfo({
       success: (res) => {
-        this.bodyMaxHeight = Math.floor(res.windowHeight * 0.62);
+        this.safeBottom = (res.safeAreaInsets && res.safeAreaInsets.bottom) || 0;
+        // 按钮区高度：上内边距12 + 按钮40 + 下内边距(16+safe) + 边框
+        this.footerHeight = 12 + 40 + 16 + this.safeBottom + 8;
       }
     });
   },
@@ -223,6 +235,13 @@ export default {
       this.batchInspectMode = 'full';
       this.addForm = {};
     },
+    showPanel() {
+      this.showValueIn = true;
+      const self = this;
+      setTimeout(() => {
+        self.inventoryTop = 120;
+      }, 50);
+    },
     openManual() {
       this.resetState();
       this.isCreateFromWait = false;
@@ -252,7 +271,7 @@ export default {
           this.$set(this.addForm, 'InspOrderNo', this.$getApiData(res));
         }
       });
-      if (this.$refs.popup) this.$refs.popup.open();
+      this.showPanel();
     },
     openFromWait(row) {
       this.resetState();
@@ -288,12 +307,16 @@ export default {
         if (this.addForm.SipId) {
           this.loadSipDetail(this.addForm.SipId);
         }
-        if (this.$refs.popup) this.$refs.popup.open();
+        this.showPanel();
       }).catch(() => uni.hideLoading());
     },
     close() {
-      if (this.$refs.popup) this.$refs.popup.close();
-      this.resetState();
+      this.inventoryTop = 600;
+      const self = this;
+      setTimeout(() => {
+        self.showValueIn = false;
+        self.resetState();
+      }, 200);
     },
     openWorkOrderPop() {
       if (this.isCreateFromWait) return;
@@ -514,49 +537,107 @@ export default {
 </script>
 
 <style scoped>
-.fa-create-popup {
-	background: #fff;
-	border-radius: 12px 12px 0 0;
-	padding-bottom: env(safe-area-inset-bottom);
+.inventory-out {
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	background-color: rgba(0, 0, 0, 0.4);
+	z-index: 100;
 }
 
-.fa-create-header {
+.inventory-container {
+	position: absolute;
+	width: 100%;
+	bottom: 0;
+	left: 0;
+	background-color: #ffffff;
+	border-top-left-radius: 10px;
+	border-top-right-radius: 10px;
+	transition: all ease-out 0.3s;
+	z-index: 101;
+}
+
+.tabs-container {
+	position: relative;
+	width: 85%;
+	height: 40px;
+	margin: auto;
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 12px 16px;
-	border-bottom: 1px solid var(--line-gray);
+	background-color: #ffffff;
+	margin-bottom: 10px;
 }
 
-.fa-create-title {
-	font-size: 16px;
+.tabs-item {
+	width: 100%;
+	height: 100%;
+	text-align: center;
+	line-height: 40px;
+	color: #333333;
+	font-size: 14px;
+}
+
+.tabs-item-current {
+	color: #000000;
 	font-weight: bold;
-	color: #333;
+	font-size: 16px;
 }
 
-.fa-create-close {
-	font-size: 24px;
-	color: #999;
-	padding: 0 4px;
+.swiperIcon {
+	height: 4px;
+	width: 16px;
+	z-index: 1;
+	margin: auto;
+	background-color: #dc3040;
+	border-radius: 2px;
 }
 
-.fa-create-body {
-	padding: 10px 12px;
+.list-container {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	overflow: auto;
+	padding: 0 12px;
 	box-sizing: border-box;
+	-webkit-overflow-scrolling: touch;
 }
 
-.fa-create-footer {
+.button-out {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 100%;
+	background-color: #ffffff;
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	padding: 10px 12px 12px;
-	border-top: 1px solid var(--line-gray);
+	padding: 12px 16px 16px;
+	box-sizing: border-box;
+	border-top: 1px solid #e9e8e8;
+	z-index: 2;
 }
 
-.fa-create-footer .mybutton {
+.button-out .mybutton {
 	flex: 1;
 	min-width: 40%;
 	margin: 0;
+	font-size: 14px;
+	border-radius: 20px;
+	height: 40px;
+	line-height: 40px;
+}
+
+.button-out .mybutton:after {
+	border: none;
+}
+
+/* 嵌套的工单/SIP 弹层需盖过本弹框 */
+.inventory-out ::v-deep .inventory-out,
+.inventory-out /deep/ .inventory-out {
+	z-index: 200 !important;
+	top: 0 !important;
 }
 
 .fa-btn-primary {
@@ -705,5 +786,16 @@ export default {
 	color: #999;
 	font-size: 13px;
 	padding: 12px 0;
+}
+
+.fa-step1,
+.fa-step2 {
+	padding-bottom: 10px;
+}
+
+/* 嵌套 WorkOrderPop / SipPop 需盖过本弹框 */
+.inventory-out ::v-deep .inventory-out {
+	z-index: 200 !important;
+	top: 0 !important;
 }
 </style>
