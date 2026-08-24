@@ -98,7 +98,8 @@
 								class="matrix-type-block">
 								<view v-for="(chunk, ci) in section.chunks" :key="'chk-' + group.rowCount + '-' + section.key + '-' + ci"
 									class="matrix-type-chunk">
-									<view class="matrix-table">
+									<scroll-view class="matrix-h-scroll" scroll-x="true" show-scrollbar="true">
+										<view class="matrix-table">
 											<view class="matrix-header-row">
 												<template v-if="section.key === 'numeric'">
 													<view class="meta-label-col">
@@ -109,7 +110,8 @@
 														<view class="meta-label">单位</view>
 														<view class="meta-label">测量设备</view>
 													</view>
-													<view class="col-grid" :style="chunkGridStyle(section.key)">
+													<view class="col-grid" :class="{ 'col-grid-string': section.key === 'string' }"
+														:style="chunkGridStyle(section.key, chunk.columns.length)">
 														<view class="col-header" v-for="col in chunk.columns"
 															:key="'h-' + col.SipInspItemId">
 															<view class="meta-val meta-val-name">{{ col.InspItemName || col._InspItemName || '-' }}</view>
@@ -124,7 +126,7 @@
 												<template v-else>
 													<view class="sn-spacer"></view>
 													<view class="col-grid" :class="{ 'col-grid-string': section.key === 'string' }"
-														:style="chunkGridStyle(section.key)">
+														:style="chunkGridStyle(section.key, chunk.columns.length)">
 														<view class="col-header" v-for="col in chunk.columns"
 															:key="'h-' + col.SipInspItemId">
 															<view class="item-name">{{ col.InspItemName || col._InspItemName }}</view>
@@ -137,7 +139,7 @@
 												:key="'sn-' + group.rowCount + '-' + section.key + '-' + ci + '-' + sn">
 												<view class="sn-badge">{{ sn }}</view>
 												<view class="col-grid" :class="{ 'col-grid-string': section.key === 'string' }"
-													:style="chunkGridStyle(section.key)">
+													:style="chunkGridStyle(section.key, chunk.columns.length)">
 													<view class="col-cell" v-for="col in chunk.columns"
 														:key="'c-' + col.SipInspItemId + '-' + sn">
 														<template v-if="cellOf(col.SipInspItemId, sn)">
@@ -172,7 +174,8 @@
 												</view>
 											</view>
 										</view>
-									</view>
+									</scroll-view>
+								</view>
 							</view>
 						</view>
 					</view>
@@ -297,8 +300,8 @@ import SipPop from '@/components/SipPop.vue';
 const STAGE_IPQC = 2000;
 const VALUE_BOOLEAN = 1000;
 const VALUE_NUMERIC = 2000;
-const MATRIX_COLS_PER_ROW = 8;
-const MATRIX_STRING_COLS = 2;
+const MATRIX_COL_WIDTH = 88;
+const MATRIX_STRING_COL_WIDTH = 280;
 
 export default {
   components: {
@@ -494,9 +497,9 @@ export default {
         byCount[key].push(col);
       });
       const typeDefs = [
-        { key: 'numeric', chunkSize: MATRIX_COLS_PER_ROW, match: (c) => this.isNumericType(c.ValueType) },
-        { key: 'boolean', chunkSize: MATRIX_COLS_PER_ROW, match: (c) => this.isBooleanType(c.ValueType) },
-        { key: 'string', chunkSize: MATRIX_STRING_COLS, match: (c) => !this.isNumericType(c.ValueType) && !this.isBooleanType(c.ValueType) }
+        { key: 'numeric', chunkSize: 0, match: (c) => this.isNumericType(c.ValueType) },
+        { key: 'boolean', chunkSize: 0, match: (c) => this.isBooleanType(c.ValueType) },
+        { key: 'string', chunkSize: 0, match: (c) => !this.isNumericType(c.ValueType) && !this.isBooleanType(c.ValueType) }
       ];
       return Object.keys(byCount)
         .map(Number)
@@ -674,11 +677,15 @@ export default {
         (d) => d.SipInspItemId == sipInspItemId && Number(d.InspSn) === Number(sn)
       );
     },
-    chunkGridStyle(typeKey) {
-      if (typeKey === 'string') {
-        return { gridTemplateColumns: `repeat(${MATRIX_STRING_COLS}, minmax(0, 1fr))` };
-      }
-      return { gridTemplateColumns: `repeat(${MATRIX_COLS_PER_ROW}, minmax(0, 1fr))` };
+    chunkGridStyle(typeKey, columnCount) {
+      const count = columnCount || 1;
+      const colWidth = typeKey === 'string' ? MATRIX_STRING_COL_WIDTH : MATRIX_COL_WIDTH;
+      const gap = 8;
+      const width = count * colWidth + Math.max(0, count - 1) * gap;
+      return {
+        gridTemplateColumns: `repeat(${count}, ${colWidth}px)`,
+        width: width + 'px'
+      };
     },
     isResultPicked(cell) {
       if (!cell) return false;
@@ -1837,8 +1844,13 @@ export default {
 		margin-bottom: 0;
 	}
 
-	.matrix-table {
+	.matrix-h-scroll {
 		width: 100%;
+	}
+
+	.matrix-table {
+		width: max-content;
+		min-width: 100%;
 		box-sizing: border-box;
 	}
 
@@ -1910,16 +1922,15 @@ export default {
 	}
 
 	.col-grid {
-		flex: 1;
-		min-width: 0;
+		flex: none;
 		display: grid;
 		gap: 8px;
-		width: 100%;
 	}
 
 	.col-header {
 		text-align: center;
-		min-width: 0;
+		width: 100%;
+		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 	}
@@ -1933,7 +1944,8 @@ export default {
 	}
 
 	.col-cell {
-		min-width: 0;
+		width: 100%;
+		box-sizing: border-box;
 		display: flex;
 		justify-content: center;
 	}
