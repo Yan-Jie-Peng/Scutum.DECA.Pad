@@ -2,9 +2,9 @@
   <!-- :style="{paddingBottom:$store.state.safeAreaInsets_bottom+'px'}" -->
   <view :class="$store.state.IsIpcRenderer?'tabBar tabBar-ipcRenderer':'tabBar tabBar-no-ipcRenderer'" :style="{top:$store.state.IsIpcRenderer?100+'px':'auto',bottom:0}">
     <view class="tabBar_out hiddenSplit">
-      <view :class="(currentTab=='workOrder'||currentTab=='downtime')?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('workOrder',false)">
-        <i class="scutumfont scutum-gongdan" v-show="currentTab=='workOrder'||currentTab=='downtime'"></i>
-        <i class="scutumfont scutum-gongdan" v-show="currentTab!='workOrder'&&currentTab!='downtime'"></i>
+      <view :class="(currentTab=='workOrder'||currentTab=='downtime'||currentTab=='materialPick')?'tabBar_item tabBar_item_current':'tabBar_item'" @click="tabTo('workOrder',false)">
+        <i class="scutumfont scutum-gongdan" v-show="currentTab=='workOrder'||currentTab=='downtime'||currentTab=='materialPick'"></i>
+        <i class="scutumfont scutum-gongdan" v-show="currentTab!='workOrder'&&currentTab!='downtime'&&currentTab!='materialPick'"></i>
         <view class='tabBar_item_text'>生产</view>
         <view v-if="showWorkOrderMenu" class="quality-menu" @click.stop>
           <view class="menu-item" @click="selectWorkOrderType('shift')">
@@ -12,6 +12,9 @@
           </view>
           <view class="menu-item" @click="selectWorkOrderType('downtime')">
             <text>停线管理</text>
+          </view>
+          <view class="menu-item" @click="selectWorkOrderType('materialPick')">
+            <text>原料管理</text>
           </view>
         </view>
       </view>
@@ -112,6 +115,8 @@ export default {
       this.showQualityMenu = false
       if (type === 'downtime') {
         this.$emit("changeTab", 'downtime', false)
+      } else if (type === 'materialPick') {
+        this.$emit("changeTab", 'materialPick', false)
       } else {
         this.$emit("changeTab", 'workOrder', false)
       }

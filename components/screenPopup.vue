@@ -56,7 +56,7 @@
 							<checkbox-group @change="(e)=>{checkboxChange1(e,item)}">
 								<label for="" v-for="(item1,index1) in getCheckArrayData(item.array)" :key="index1+'-'">
 									<checkbox :value="item1.value+''" :checked="getChecked(item,item1)" />
-									<text class="check-box-pop">{{item1.text}}</text> </checkbox>
+									<text class="check-box-pop">{{item1.text}}</text>
 								</label>
 							</checkbox-group>
 						</view>
@@ -135,11 +135,18 @@
 			},
 			getArrayData(arr) {
 				let arr1 = []
-				arr.forEach(item => {
-					arr1.push({
-						text: item,
-						value: item
-					})
+				;(arr || []).forEach(item => {
+					if (item && typeof item === 'object' && item.text != null) {
+						arr1.push({
+							text: item.text,
+							value: item.value
+						})
+					} else {
+						arr1.push({
+							text: item,
+							value: item
+						})
+					}
 				})
 				return arr1
 			},
@@ -209,7 +216,8 @@
 		left: 0;
 		background-color: #fff;
 		box-shadow: 1px -1px 2px rgba(0, 0, 0, 0.1);
-		overflow: auto;
+		overflow: visible;
+		z-index: 1;
 	}
 
 	.uni-list-cell {
@@ -225,6 +233,7 @@
 		height: auto;
 		/* height: 1.4em; */
 		line-height: 1.4em;
+		overflow: visible;
 	}
 
 	.uni-list-cell-db uni-picker {
@@ -254,6 +263,7 @@
 
 	.word-btn {
 		padding-left: 10px;
+		overflow: visible;
 	}
 
 	.tabBar {
@@ -316,7 +326,12 @@
 	}
 
 	>>>.uni-calendar--fixed {
-		bottom: calc(var(--window-bottom) + 40px) !important;
+		bottom: 0 !important;
+		z-index: 1001 !important;
+	}
+
+	>>>.uni-calendar__mask {
+		z-index: 1000 !important;
 	}
 
 	>>>.uni-select {
@@ -335,7 +350,22 @@
 	.check-box-pop {
 		margin-right: 15px
 	}
-	>>>.uni-date-single--x {
-	 transform: translateY(-400px) 
+
+	/* PC/Pad 浮层：向上弹出，避免被筛选面板裁切 */
+	>>>.uni-date-picker__container {
+		overflow: visible !important;
+		z-index: 1001 !important;
+	}
+
+	>>>.uni-date-single--x,
+	>>>.uni-date-range--x {
+		top: auto !important;
+		bottom: calc(100% + 8px) !important;
+		transform: none !important;
+		z-index: 1001 !important;
+	}
+
+	>>>.uni-date-mask--pc {
+		z-index: 1000 !important;
 	}
 </style>

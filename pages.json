@@ -315,6 +315,17 @@
 			"style": {
 				"navigationBarTitleText": ""
 			}
+		}, {
+			"path": "pages/product/materialMgmtDetail",
+			"style": {
+				"navigationBarTitleText": "订单详情",
+				"enablePullDownRefresh": true
+			}
+		}, {
+			"path": "pages/product/materialMgmtForm",
+			"style": {
+				"navigationBarTitleText": ""
+			}
 		}
 	],
 	"globalStyle": {
