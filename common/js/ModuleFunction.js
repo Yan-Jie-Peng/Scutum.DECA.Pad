@@ -212,6 +212,24 @@ let ModuleFunctionJson = {
   "ALM.Setting.Delete": "ALM.Setting." + Delete,
   "ALM.Setting.View": "ALM.Setting." + View,
 
+  "QCM.InspOrder.Add": "QCM.InspOrder." + Add,
+  "QCM.InspOrder.Edit": "QCM.InspOrder." + Edit,
+  "QCM.InspOrder.Delete": "QCM.InspOrder." + Delete,
+  "QCM.InspOrder.Audit": "QCM.InspOrder." + Audit,
+  "QCM.InspOrder.View": "QCM.InspOrder." + View,
+
+  "QCM.IPQCOrder.Add": "QCM.IPQCOrder." + Add,
+  "QCM.IPQCOrder.Edit": "QCM.IPQCOrder." + Edit,
+  "QCM.IPQCOrder.Delete": "QCM.IPQCOrder." + Delete,
+  "QCM.IPQCOrder.Audit": "QCM.IPQCOrder." + Audit,
+  "QCM.IPQCOrder.View": "QCM.IPQCOrder." + View,
+
+  "QCM.FQCOrder.Add": "QCM.FQCOrder." + Add,
+  "QCM.FQCOrder.Edit": "QCM.FQCOrder." + Edit,
+  "QCM.FQCOrder.Delete": "QCM.FQCOrder." + Delete,
+  "QCM.FQCOrder.Audit": "QCM.FQCOrder." + Audit,
+  "QCM.FQCOrder.View": "QCM.FQCOrder." + View,
+
   "ALM.Record.Add": "ALM.Record." + Add,
   "ALM.Record.Edit": "ALM.Record." + Edit,
   "ALM.Record.Delete": "ALM.Record." + Delete,

@@ -24,13 +24,13 @@
         <view class='tabBar_item_text'>质检</view>
         <view v-if="showQualityMenu" class="quality-menu" @click.stop>
           <view class="menu-item" @click="selectQualityType('1000')">
-            <text>首件检</text>
+            <text>IPQC-首件检</text>
           </view>
           <view class="menu-item" @click="selectQualityType('1100')">
-            <text>巡检</text>
+            <text>IPQC-巡检</text>
           </view>
           <view class="menu-item" @click="selectQualityType('1200')">
-            <text>末件检</text>
+            <text>FQC-最终检</text>
           </view>
         </view>
       </view>

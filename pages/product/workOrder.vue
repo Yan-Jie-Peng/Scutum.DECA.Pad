@@ -440,6 +440,10 @@ export default {
       if (areaName) {
         url += '&AreaName=' + encodeURIComponent(areaName)
       }
+      const status = (this.searchData0 && this.searchData0.WorkOrderStatus) || ''
+      if (status) {
+        url += '&WorkOrderStatus=' + encodeURIComponent(status)
+      }
       uni.navigateTo({ url })
     },
     getActiveAreaId() {

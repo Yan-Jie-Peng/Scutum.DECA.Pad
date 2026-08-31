@@ -4,10 +4,10 @@
 			<view class="top-tit-row">
 				<view class="top-tit-item">
 					<view class="top-tit-item-name">
-						{{qualityType==1000?'首件检列表':qualityType==1100?'巡检列表':qualityType==1200?'末件检列表':'质检列表'}}
+						{{ listTitle }}
 					</view>
 				</view>
-				<view v-if="isFirstArticleMode && InspOrderStatusList.length" class="view-switch">
+				<view v-if="isStatusTabMode && InspOrderStatusList.length" class="view-switch">
 					<view
 						:class="['view-switch__item', { 'is-active': currentItem === statusFilterAll }]"
 						@click="clickState(statusFilterAll)">
@@ -22,7 +22,7 @@
 			</view>
 		</view>
 
-		<view class="my-tab-out" style="padding-top: 6px;" v-if="isFirstArticleMode && AreaList.length">
+		<view class="my-tab-out" style="padding-top: 6px;" v-if="isStatusTabMode && AreaList.length">
 			<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true">
 				<view class="my-tab-in" :style="{width:tabWidth+'px'}">
 					<view
@@ -57,7 +57,7 @@
 							class="quality-card" @click="clickList(item)">
 							<view class="text-row" style="justify-content: space-between;align-items:center;">
 								<view class="text-title text-title-head" style="flex:1;overflow:hidden;text-overflow:ellipsis;">
-									{{ isFirstArticleMode ? (item.AreaName || '--') : item.InspOrderNo }}
+									{{ isStatusTabMode ? (item.AreaName || '--') : item.InspOrderNo }}
 								</view>
 								<view :class="getStatusBadgeClass(item.InspOrderStatus)" class="state-item">
 									{{ getInspOrderStatusText(item.InspOrderStatus) }}
@@ -94,8 +94,40 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.Qty != null ? item.Qty : '--' }}</view>
 									</view>
 									<view class="text-row">
-										<view class="text-title card-label">样件编号</view>
+										<view class="text-title card-label">批次</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
+									</view>
+								</view>
+							</template>
+							<template v-else-if="isFqcMode">
+								<view class="card-field-rows">
+									<view class="text-row">
+										<view class="text-title card-label">订单号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.MfgOrderNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">检验单号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InspOrderNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">产品编码</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InventoryCode || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">产品名称</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.InventoryName || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">批次</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">检测数量</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.Qty != null ? item.Qty : '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">合格数量</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.QualifiedQty != null ? item.QualifiedQty : '--' }}</view>
 									</view>
 								</view>
 							</template>
@@ -124,10 +156,11 @@
 			</view>
 		</scroll-view>
 
-		<screenPopup ref="screenPopupSearch" :height="240" :labelWidth="100"
+		<screenPopup ref="screenPopupSearch" :height="320" :labelWidth="100"
 			:screenPopupDataList.sync="screenPopupDataList" @reset="reset" @confirm="confirm"></screenPopup>
 		<first-article-create-popup ref="createPopup" :areaId="currentAreaId" :inspType="qualityType || 1000"
 			@success="refresh"></first-article-create-popup>
+		<fqc-create-popup ref="fqcCreatePopup" :areaId="currentAreaId" @success="refresh"></fqc-create-popup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
@@ -137,7 +170,9 @@
 <script>
 import screenPopup from '../../components/screenPopup.vue';
 import FirstArticleCreatePopup from '../../components/FirstArticleCreatePopup.vue';
+import FqcCreatePopup from '../../components/FqcCreatePopup.vue';
 import moment from '@/common/js/moment.js';
+import { getQualityListTitle, isFqcMenuType, STAGE_FQC } from '@/common/js/qualityLabels.js';
 
 const STATUS_FILTER_ALL = 'all';
 const STATUS_BORDER = {
@@ -156,7 +191,8 @@ const STATUS_BADGE = {
 export default {
   components: {
     screenPopup,
-    FirstArticleCreatePopup
+    FirstArticleCreatePopup,
+    FqcCreatePopup
   },
   props: {
     qualityType: {
@@ -183,6 +219,9 @@ export default {
       cardList: [],
       searchData0: {
         ProductName: '',
+        InventoryCode: '',
+        InventoryName: '',
+        InventoryId: '',
         MfgOrderNo: '',
         BatchNo: '',
         StartDateTime: startDate,
@@ -201,6 +240,15 @@ export default {
     isFirstArticleMode() {
       return String(this.qualityType) === '1000';
     },
+    isFqcMode() {
+      return isFqcMenuType(this.qualityType);
+    },
+    isStatusTabMode() {
+      return this.isFirstArticleMode || this.isFqcMode;
+    },
+    listTitle() {
+      return getQualityListTitle(this.qualityType);
+    },
     currentAreaId() {
       const area = this.AreaList[this.tabIndex];
       return area && area.AreaId ? area.AreaId : '';
@@ -217,16 +265,26 @@ export default {
         name: '结束日期',
         type: 'date'
       }];
-      if (this.isFirstArticleMode) {
+      if (this.isFirstArticleMode || this.isFqcMode) {
         base.unshift({
           key: 'MfgOrderNo',
           value: this.searchData0.MfgOrderNo,
-          name: 'ERP工单号',
+          name: this.isFqcMode ? '订单号' : 'ERP工单号',
           type: 'input'
         }, {
           key: 'BatchNo',
           value: this.searchData0.BatchNo,
-          name: '样件编号',
+          name: '批次',
+          type: 'input'
+        }, {
+          key: 'InventoryCode',
+          value: this.searchData0.InventoryCode,
+          name: '产品编码',
+          type: 'input'
+        }, {
+          key: 'InventoryName',
+          value: this.searchData0.InventoryName,
+          name: '产品名称',
           type: 'input'
         });
       } else {
@@ -254,7 +312,7 @@ export default {
       this.PageIndex = 1;
       this.cardList = [];
       this.currentItem = STATUS_FILTER_ALL;
-      if (this.isFirstArticleMode) {
+      if (this.isStatusTabMode) {
         this.loadInspOrderStatusList().then(() => {
           this.loadData();
           this.initScrollHeight();
@@ -268,7 +326,7 @@ export default {
   async mounted() {
     await this.getArea();
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
-    if (this.isFirstArticleMode) {
+    if (this.isStatusTabMode) {
       await this.loadInspOrderStatusList();
     }
     this.loadData();
@@ -382,7 +440,7 @@ export default {
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin));
               } else {
                 let offset = 56 + 52 + margin + tabBarH;
-                if (this.isFirstArticleMode && this.AreaList.length) offset += 50;
+                if (this.isStatusTabMode && this.AreaList.length) offset += 50;
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - (sys.statusBarHeight || 0) - offset));
               }
             });
@@ -398,6 +456,9 @@ export default {
       this.searchData0.MfgOrderNo = '';
       this.searchData0.BatchNo = '';
       this.searchData0.ProductName = '';
+      this.searchData0.InventoryCode = '';
+      this.searchData0.InventoryName = '';
+      this.searchData0.InventoryId = '';
       this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     },
     confirm() {
@@ -423,6 +484,10 @@ export default {
         if (this.$refs.createPopup) this.$refs.createPopup.openManual();
         return;
       }
+      if (this.isFqcMode) {
+        if (this.$refs.fqcCreatePopup) this.$refs.fqcCreatePopup.openManual();
+        return;
+      }
       let url = '/pages/quality/add?controlPlanStage=2000';
       if (this.AreaList[this.tabIndex] && this.AreaList[this.tabIndex].AreaId) {
         url += '&AreaId=' + this.AreaList[this.tabIndex].AreaId;
@@ -441,7 +506,7 @@ export default {
       this.loadData();
     },
     handleScrollToLower() {
-      if (!this.isFirstArticleMode) this.loadDataNext();
+      if (!this.isStatusTabMode) this.loadDataNext();
     },
     loadDataNext() {
       const totalPage = Math.ceil(this.TotalCount0 / this.PageSize);
@@ -471,6 +536,23 @@ export default {
           return;
         }
       }
+      if (this.isFqcMode) {
+        const base = '/pages/quality/add?id=' + id + '&fqc=1&controlPlanStage=' + STAGE_FQC + '&InspType=1200';
+        if (status === '100') {
+          uni.navigateTo({ url: base + '&mode=inspect' });
+          return;
+        }
+        if (status === '110') {
+          uni.navigateTo({ url: base + '&mode=view-judged' });
+          return;
+        }
+        if (status === '200') {
+          uni.navigateTo({ url: base + '&mode=view-reviewed' });
+          return;
+        }
+        uni.navigateTo({ url: base + '&mode=view-judged' });
+        return;
+      }
       uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&type=查看&controlPlanStage=2000' });
     },
     loadData() {
@@ -478,9 +560,13 @@ export default {
         this.loadFirstArticleData();
         return;
       }
+      if (this.isFqcMode) {
+        this.loadFinalInspData();
+        return;
+      }
       this.loadLegacyData();
     },
-    loadFirstArticleData() {
+    loadStatusGroupedList(fetchFn) {
       if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
         this.type = 'error';
         this.message = '请选择日期范围';
@@ -500,7 +586,7 @@ export default {
         this.TotalCount0 = 0;
         return;
       }
-      Promise.all(statuses.map((status) => this.fetchFirstArticleList(status)))
+      Promise.all(statuses.map((status) => fetchFn(status)))
         .then((groups) => {
           let list = [];
           if (isAll) {
@@ -527,21 +613,45 @@ export default {
           uni.hideLoading();
         });
     },
-    fetchFirstArticleList(orderStatus) {
+    loadFirstArticleData() {
+      this.loadStatusGroupedList((status) => this.fetchFirstArticleList(status));
+    },
+    loadFinalInspData() {
+      this.loadStatusGroupedList((status) => this.fetchFinalInspList(status));
+    },
+    buildListQueryParams(orderStatus) {
       const params = {
         startDate: this.searchData0.StartDateTime,
         endDate: this.searchData0.EndDateTime,
         orderStatus: Number(orderStatus),
         inspOrderNo: this.searchData0.InspOrderNo || undefined,
         mfgOrderNo: this.searchData0.MfgOrderNo || undefined,
-        batchNo: this.searchData0.BatchNo || undefined
+        batchNo: this.searchData0.BatchNo || undefined,
+        inventoryId: this.searchData0.InventoryId || undefined
       };
       if (this.currentAreaId) params.areaId = Number(this.currentAreaId);
-      const qs = Object.keys(params)
+      return params;
+    },
+    buildListQueryString(params) {
+      return Object.keys(params)
         .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== '')
         .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
         .join('&');
+    },
+    fetchFirstArticleList(orderStatus) {
+      const qs = this.buildListQueryString(this.buildListQueryParams(orderStatus));
       return this.$http.post('/api/QualityMgmt/GetFirstArticleInspOrderList?' + qs, '{}').then((res) => {
+        if (!this.$isApiSuccess(res)) {
+          return Promise.reject(res);
+        }
+        let list = this.$getApiData(res) || [];
+        if (!Array.isArray(list)) list = list.Collection || [];
+        return list;
+      });
+    },
+    fetchFinalInspList(orderStatus) {
+      const qs = this.buildListQueryString(this.buildListQueryParams(orderStatus));
+      return this.$http.post('/api/QualityMgmt/GetFinalInspOrderList?' + qs, '{}').then((res) => {
         if (!this.$isApiSuccess(res)) {
           return Promise.reject(res);
         }
@@ -560,6 +670,14 @@ export default {
       if (this.searchData0.MfgOrderNo) {
         const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
         normalized = normalized.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
+      }
+      if (this.searchData0.InventoryCode) {
+        const kw = String(this.searchData0.InventoryCode).toLowerCase();
+        normalized = normalized.filter((r) => String(r.InventoryCode || '').toLowerCase().includes(kw));
+      }
+      if (this.searchData0.InventoryName) {
+        const kw = String(this.searchData0.InventoryName).toLowerCase();
+        normalized = normalized.filter((r) => String(r.InventoryName || '').toLowerCase().includes(kw));
       }
       return normalized;
     },

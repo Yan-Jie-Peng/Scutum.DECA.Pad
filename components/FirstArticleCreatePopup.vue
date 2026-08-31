@@ -30,18 +30,22 @@
 						<uni-forms-item label="产品名称">
 							<uni-easyinput v-model="addForm.InventoryName" disabled />
 						</uni-forms-item>
+						<uni-forms-item label="检验类型">
+							<uni-easyinput :modelValue="inspTypeDisplayText" disabled />
+						</uni-forms-item>
 						<uni-forms-item label="质检规程">
 							<uni-easyinput class="input-readonly input-readonly-suffix" suffixIcon="search"
-								@iconClick="openSipPop" v-model="addForm.SipName" placeholder="请选择质检规程" disabled />
+								@iconClick="openSipPop" :modelValue="sipDisplayName" placeholder="请选择质检规程" disabled />
 						</uni-forms-item>
 						<uni-forms-item label="样本数量">
 							<uni-easyinput type="number" v-model="addForm.Qty" placeholder="样本数量" />
 						</uni-forms-item>
-						<uni-forms-item label="样件编号">
-							<uni-easyinput v-model="addForm.BatchNo" placeholder="请输入样件编号" />
+						<uni-forms-item label="批次">
+							<uni-easyinput v-model="addForm.BatchNo" placeholder="批次 YYYYMMDD" />
 						</uni-forms-item>
 						<uni-forms-item label="送样员">
-							<uni-easyinput v-model="addForm.GeneratedByName" disabled />
+							<uni-easyinput class="input-readonly input-readonly-suffix" suffixIcon="search"
+								@iconClick="openUserPop" v-model="addForm.GeneratedByName" placeholder="请选择送样员" disabled />
 						</uni-forms-item>
 						<uni-forms-item label="送样时间">
 							<uni-datetime-picker type="datetime" v-model="addForm.GeneratedAt" />
@@ -74,6 +78,7 @@
 								<view class="fa-item-main">
 									<view class="fa-item-line1">
 										<text class="col-name text-ellipsis">{{ item.InspItemName }}</text>
+										<text v-if="!isRiskItem(item)" class="optional-insp-tag">（非必检）</text>
 										<text class="col-type">{{ getValueTypeText(item.ValueType) }}</text>
 									</view>
 									<view v-if="isNumericType(item.ValueType)" class="fa-item-line2">
@@ -112,17 +117,24 @@
 			:choosedDataList="choosedWorkOrderList" @chooseData="onWorkOrderChoose"></work-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
 			:InventoryId="addForm.InventoryId" :InspType="inspType"></sip-pop>
+		<user-pop :showValue2.sync="showUserPop" @chooseUser="onUserChoose" :choosedUserList="choosedUserList"
+			:IsSingle="true" :zIndex="300"></user-pop>
 	</view>
 </template>
 
 <script>
 import WorkOrderPop from '@/components/WorkOrderPop.vue';
 import SipPop from '@/components/SipPop.vue';
+import UserPop from '@/components/userPop.vue';
+import {
+  defaultBatchNo,
+  formatSipDisplayName
+} from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
 
 export default {
-  components: { WorkOrderPop, SipPop },
+  components: { WorkOrderPop, SipPop, UserPop },
   props: {
     areaId: { type: [String, Number], default: '' },
     inspType: { type: [String, Number], default: 1000 }
@@ -140,6 +152,7 @@ export default {
       createOrderId: null,
       addForm: {},
       sipDetail: null,
+      inspTypeList: [],
       stagedBatches: [],
       selectedItemIds: [],
       batchQty: 1,
@@ -151,13 +164,25 @@ export default {
       saving: false,
       showWorkOrderPop: false,
       showSipPop: false,
+      showUserPop: false,
       choosedWorkOrderList: [],
       choosedSipList: [],
+      choosedUserList: [],
       msgType: '',
       msgText: ''
     };
   },
   computed: {
+    inspTypeDisplayText() {
+      const t = this.inspType;
+      const hit = (this.inspTypeList || []).find((a) => a.value == t);
+      return (hit && hit.text) || '';
+    },
+    sipDisplayName() {
+      if (!this.addForm.SipId && !this.addForm.SipName) return '';
+      const sip = this.sipDetail || { SipName: this.addForm.SipName };
+      return formatSipDisplayName(this.inspTypeDisplayText, sip) || this.addForm.SipName || '';
+    },
     stagedItemIdSet() {
       const set = new Set();
       this.stagedBatches.forEach((b) => (b.itemIds || []).forEach((id) => set.add(id)));
@@ -187,6 +212,7 @@ export default {
     }
   },
   mounted() {
+    this.loadInspTypeList();
     uni.getSystemInfo({
       success: (res) => {
         this.safeBottom = (res.safeAreaInsets && res.safeAreaInsets.bottom) || 0;
@@ -196,6 +222,17 @@ export default {
     });
   },
   methods: {
+    loadInspTypeList() {
+      this.$http.post('/api/QualityMgmt/GetInspTypeList').then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const result = this.$getApiData(res) || [];
+          this.inspTypeList = result.map((a) => ({
+            value: a.EnumValue,
+            text: a.DisplayName
+          }));
+        }
+      }).catch(() => {});
+    },
     formatLimit(val) {
       return val === '' || val == null ? '--' : val;
     },
@@ -260,7 +297,7 @@ export default {
         SipId: null,
         SipName: '',
         Qty: 1,
-        BatchNo: '',
+        BatchNo: defaultBatchNo(this.$moment),
         Memo: '',
         GeneratedBy: userId,
         GeneratedByName: userName,
@@ -271,7 +308,31 @@ export default {
           this.$set(this.addForm, 'InspOrderNo', this.$getApiData(res));
         }
       });
+      this.autoSelectWorkOrder();
       this.showPanel();
+    },
+    /** 当前产线下仅一条工单时，打开新建即回填，无需再点开选择弹框 */
+    autoSelectWorkOrder() {
+      if (this.isCreateFromWait) return;
+      const sortFilter = {
+        SortConditions: [{ FieldName: 'WorkOrderId', Operator: 'ASC' }],
+        FilterConditions: [],
+        PageCondition: { PageSize: 2, PageIndex: 1 }
+      };
+      if (this.areaId) {
+        sortFilter.FilterConditions.push({
+          FieldName: 'AreaId',
+          FieldValues: [this.areaId],
+          Operator: 'Equals'
+        });
+      }
+      this.$http.post('/api/OrderMgmt/GetWorkOrderList', JSON.stringify(sortFilter)).then((res) => {
+        if (!this.$isApiSuccess(res) || !this.showValueIn) return;
+        const list = (this.$getApiData(res) || {}).Collection || [];
+        if (list.length === 1) {
+          this.onWorkOrderChoose(list);
+        }
+      }).catch(() => {});
     },
     openFromWait(row) {
       this.resetState();
@@ -298,7 +359,7 @@ export default {
           SipId: data.SipId || null,
           SipName: data.SipName || '',
           Qty: data.Qty || 1,
-          BatchNo: data.BatchNo || '',
+          BatchNo: data.BatchNo || defaultBatchNo(this.$moment),
           Memo: data.Memo || '',
           GeneratedBy: data.GeneratedBy || uni.getStorageSync('UserId'),
           GeneratedByName: data.GeneratedByName || uni.getStorageSync('UserName') || '',
@@ -347,6 +408,24 @@ export default {
       }
       this.choosedSipList = this.addForm.SipId ? [{ SipId: this.addForm.SipId, SipName: this.addForm.SipName }] : [];
       this.showSipPop = true;
+    },
+    openUserPop() {
+      this.choosedUserList = this.addForm.GeneratedBy ? [{
+        UserId: this.addForm.GeneratedBy,
+        UserName: this.addForm.GeneratedByName
+      }] : [];
+      this.showUserPop = true;
+    },
+    onUserChoose(list) {
+      if (!list || !list.length) return;
+      this.$set(this.addForm, 'GeneratedBy', list[0].UserId);
+      this.$set(this.addForm, 'GeneratedByName', list[0].UserName || '');
+      this.choosedUserList = list;
+    },
+    isRiskItem(item) {
+      if (!item) return true;
+      const v = item.IsKey != null ? item.IsKey : item._IsKey;
+      return v === true || v === 1 || v === '1';
     },
     onSipChoose(list) {
       if (!list || !list.length) return;
@@ -752,6 +831,12 @@ export default {
 	font-size: 14px;
 	font-weight: 500;
 	color: #333;
+}
+
+.optional-insp-tag {
+	flex-shrink: 0;
+	font-size: 11px;
+	color: #909399;
 }
 
 .col-type {

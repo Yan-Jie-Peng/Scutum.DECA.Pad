@@ -21,7 +21,7 @@
             <view class="list-item" v-for="(item, index) in InventoryListIn" :key="index" v-show="!loadingIn" @click="adduser(item)">
               <view class="list-code">
                 <view style="line-height: 40px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 30px; display: flex; justify-content: space-between;">
-                  <view>{{ item.SipName }}</view>
+                  <view>{{ formatItemLabel(item) }}</view>
                 </view>
               </view>
               <view class="list-btn-check">
@@ -43,6 +43,8 @@
 </template>
 
 <script>
+import { formatSipDisplayName } from '@/common/js/qualityLabels.js';
+
 export default {
   props: {
     showValue2: {
@@ -84,6 +86,7 @@ export default {
       barHeight: 0,
       loadingIn: false,
       InventoryListIn: [],
+      inspTypeList: [],
       type: '',
       message: ''
     };
@@ -97,6 +100,7 @@ export default {
         this.PageCount = 1;
         this.PageIndex = 1;
         this.loadingIn = true;
+        this.ensureInspTypeList();
         this.getData();
         this.choosedId = this.choosedDataList && this.choosedDataList[0] ? this.choosedDataList[0].SipId : null;
         setTimeout(function () {
@@ -114,8 +118,31 @@ export default {
     this.barHeight = this.$store && this.$store.state.sysCustomBar ? this.$store.state.sysCustomBar : 0;
     // #endif
     this.listTop = 90;
+    this.ensureInspTypeList();
   },
   methods: {
+    ensureInspTypeList() {
+      if (this.inspTypeList && this.inspTypeList.length) return;
+      this.$http.post('/api/QualityMgmt/GetInspTypeList').then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const result = this.$getApiData(res) || [];
+          this.inspTypeList = (Array.isArray(result) ? result : []).map((a) => ({
+            value: a.EnumValue != null ? a.EnumValue : a.RawValue,
+            text: a.DisplayName || a.EnumString || ''
+          }));
+        }
+      }).catch(() => {});
+    },
+    formatItemLabel(item) {
+      if (!item) return '';
+      const typeVal = item.InspType != null && item.InspType !== '' ? item.InspType : this.InspType;
+      const hit = (this.inspTypeList || []).find((a) => a.value == typeVal);
+      const inspTypeText = (hit && hit.text)
+        || item.InspTypeName
+        || item.InspTypeDisplayName
+        || '';
+      return formatSipDisplayName(inspTypeText, item) || item.SipName || item.Name || '';
+    },
     hidden(n) {
       this.inventoryTop = 600;
       let self = this;

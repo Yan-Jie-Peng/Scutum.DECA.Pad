@@ -73,6 +73,7 @@ export default {
     return {
       AreaId: '',
       AreaName: '',
+      WorkOrderStatus: '',
       rowList: [],
       scrollHeight: 400,
       submitting: false,
@@ -88,6 +89,9 @@ export default {
     if (option && option.AreaName) {
       this.AreaName = decodeURIComponent(option.AreaName)
     }
+    this.WorkOrderStatus = (option && option.WorkOrderStatus)
+      ? decodeURIComponent(option.WorkOrderStatus)
+      : ''
     uni.setNavigationBarTitle({
       title: this.AreaName ? (this.AreaName + ' - 批量报工') : '批量报工'
     })
@@ -126,9 +130,12 @@ export default {
       return n1 >= n2 ? '#f0001a' : '#32ce7b'
     },
     getWorkOrderStatusText(status) {
+      if (status == 100) return '等待中'
+      if (status == 200) return '待生产'
       if (status == 210) return '进行中'
       if (status == 220) return '已挂起'
       if (status == 300) return '已完工'
+      if (status == 400) return '已关闭'
       return '-'
     },
     getDefaultUser() {
@@ -171,15 +178,39 @@ export default {
           Operator: 'ASC'
         }],
         FilterConditions: [{
-          FieldName: 'WorkOrderStatus',
-          FieldValues: [210, 220, 300],
-          Operator: 'Or'
-        }, {
           FieldName: 'AreaId',
           FieldValues: [this.AreaId],
           Operator: 'Equals'
         }]
       }
+      const allowedStatus = [210, 220, 300]
+      const rawStatus = String(this.WorkOrderStatus || '').trim()
+      let statusValues = allowedStatus.slice()
+      if (rawStatus) {
+        statusValues = rawStatus
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+          .map(s => {
+            const n = Number(s)
+            return Number.isNaN(n) ? s : n
+          })
+          .filter(s => allowedStatus.indexOf(Number(s)) > -1 || allowedStatus.indexOf(s) > -1)
+          .map(s => Number(s))
+      }
+      // 外面勾选了状态，但其中没有进行中/已挂起/已完工 → 不查
+      if (!statusValues.length) {
+        if (!silent) {
+          uni.hideLoading()
+        }
+        this.rowList = preserve ? this.rowList.filter(r => r.submitStatus === 'success') : []
+        return Promise.resolve()
+      }
+      sortFilter.FilterConditions.unshift({
+        FieldName: 'WorkOrderStatus',
+        FieldValues: statusValues,
+        Operator: 'Or'
+      })
       return this.$http.post('/api/OrderMgmt/GetWorkOrderList', JSON.stringify(sortFilter)).then(res => {
         if (!silent) {
           uni.hideLoading()

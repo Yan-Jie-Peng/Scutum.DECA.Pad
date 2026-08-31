@@ -1,8 +1,8 @@
 @font-face {
   font-family: "scutumfont"; /* Project id 4812565 */
-  src: url('~@/common/font/font_4812565/font_4812565_iconfont.woff2?t=1774345180607') format('woff2'),
-  url('~@/common/font/font_4812565/font_4812565_iconfont.woff?t=1774345180607') format('woff'),
-  url('~@/common/font/font_4812565/font_4812565_iconfont.ttf?t=1774345180607') format('truetype');
+  src: url('~@/common/font/font_4812565/font_4812565_iconfont.woff2?t=1787725807616') format('woff2'),
+       url('~@/common/font/font_4812565/font_4812565_iconfont.woff?t=1787725807616') format('woff'),
+       url('~@/common/font/font_4812565/font_4812565_iconfont.ttf?t=1787725807616') format('truetype');
 }
 
 .scutumfont {
@@ -11,6 +11,58 @@
   font-style: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.scutum-jiqiren:before {
+  content: "\e7d3";
+}
+
+.scutum-jiqiren1:before {
+  content: "\e7d4";
+}
+
+.scutum-jiqiren3:before {
+  content: "\e7d5";
+}
+
+.scutum-xiangshang2:before {
+  content: "\e7d2";
+}
+
+.scutum-zhishiku:before {
+  content: "\e7d1";
+}
+
+.scutum-zhishikuB:before {
+  content: "\101cd";
+}
+
+.scutum-pdfwenjian:before {
+  content: "\e7cf";
+}
+
+.scutum-dianying2:before {
+  content: "\e7d0";
+}
+
+.scutum-tupian:before {
+  content: "\e7ce";
+}
+
+.scutum-xiangshang4:before {
+  content: "\e7cc";
+}
+
+.scutum-xiangxia4:before {
+  content: "\e7cd";
+}
+
+.scutum-yewubaobiao:before {
+  content: "\e7ca";
+}
+
+.scutum-gantetu:before {
+  content: "\e7cb";
 }
 
 .scutum-a-2-shujudankai:before {

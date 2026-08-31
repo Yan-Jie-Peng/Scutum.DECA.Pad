@@ -10,12 +10,14 @@
       </template>
 
       <view v-if="pageType==1">
-        <view class="search-input-container" v-if="!hasList">
-          <view class="search-input">
-            <input placeholder="产品" v-model="searchRoleInputIn" @focus="showClear=true" />
+        <view class="handle-container" style="margin-top:0" v-if="!hasList">
+          <view class="input-container" style="width:calc(100% - 30px)">
+            <i class="scutum-saoma scutumfont icon0" @click.stop="toScan"></i>
+            <text class="line0">|</text>
+            <input type="text" class="input1" placeholder="请输入工单号" v-model="searchRoleInputIn"
+              confirm-type="search" @confirm="searchRole" />
           </view>
-          <text class="search-btn" @click='searchRole'>搜索</text>
-          <i class="hp-iconfont hp-icon-fork input-clear" v-show="showClear&&searchRoleInputIn.length>0" @click="searchRoleInputIn='';"></i>
+          <i class="scutum-chaxuntiaojiankuang scutumfont icon2" @click="searchRole"></i>
         </view>
         <view class="list-container" :style="{top:listTop +'px',bottom:IsSingle?'10px':'80px'}" @touchmove.stop>
           <view v-if="InventoryListIn.length>0">
@@ -30,10 +32,10 @@
                   <text class="text1">数量：</text> <text class="text0">{{item.Qty}}</text>
                 </view>
                 <view style="width: 50%;display: flex;align-items: center;">
-                  <text class="text1">产品名称：</text> <text class="text0">{{ item.ProductName }}</text>
+                  <text class="text1">产品编码：</text> <text class="text0">{{ item.ProductCode }}</text>
                 </view>
                 <view style="width: 50%;display: flex;align-items: center;">
-                  <text class="text1">产品规格：</text> <text class="text0">{{ item.ProductModelNo }}</text>
+                  <text class="text1">产品名称：</text> <text class="text0">{{ item.ProductName }}</text>
                 </view>
                 <view style="width: 50%;display: flex;align-items: center;">
                   <text class="text1">区域：</text> <text class="text0">{{ item.AreaName }}</text>
@@ -105,7 +107,7 @@ export default {
     },
     hasList: { type: Boolean, default: false },
     IsSingle: { type: Boolean, default: true },
-	AreaId:""
+    AreaId: ""
   },
   watch: {
     showValue2(newv) {
@@ -116,17 +118,21 @@ export default {
         this.PageCount = 1;
         this.PageIndex = 1;
         this.loadingIn = true;
-        this.getData();
-        setTimeout(function () {
-          self.showValueIn = true;
-          self.inventoryTop = 160;
-          self.choosedList = JSON.parse(JSON.stringify(self.choosedDataList));
-          let arr = [];
-          self.choosedDataList.forEach(item => {
-            arr.push(item.WorkOrderId);
-          });
-          self.choosedIDList = arr;
-        }, 100);
+        this.getData().then(() => {
+          if (self.tryAutoSelectSingle()) return;
+          if (!self.showValue2) return;
+          setTimeout(function () {
+            if (!self.showValue2) return;
+            self.showValueIn = true;
+            self.inventoryTop = 160;
+            self.choosedList = JSON.parse(JSON.stringify(self.choosedDataList));
+            let arr = [];
+            self.choosedDataList.forEach(item => {
+              arr.push(item.WorkOrderId);
+            });
+            self.choosedIDList = arr;
+          }, 100);
+        });
       } else {
         self.showValueIn = false;
         this.inventoryTop = 600;
@@ -160,11 +166,66 @@ export default {
       this.PageCount = 1;
       this.PageIndex = 1;
       this.loadingIn = true;
-      this.getData();
+      this.getData().then(() => {
+        this.tryAutoSelectSingle();
+      });
+    },
+    toScan() {
+      // #ifdef APP-PLUS
+      const doc = this;
+      uni.scanCode({
+        success(res) {
+          const code = String((res && res.result) || '').trim();
+          if (!code) {
+            doc.type = 'warn';
+            doc.message = '扫码结果无效';
+            doc.$refs.popup && doc.$refs.popup.open();
+            return;
+          }
+          doc.searchRoleInputIn = code;
+          doc.searchFromScan();
+        }
+      });
+      // #endif
+      // #ifndef APP-PLUS
+      this.type = 'warn';
+      this.message = '请在App中扫码';
+      this.$refs.popup && this.$refs.popup.open();
+      // #endif
+    },
+    searchFromScan() {
+      this.InventoryListIn = [];
+      this.PageCount = 1;
+      this.PageIndex = 1;
+      this.loadingIn = true;
+      this.getData().then(() => {
+        const code = String(this.searchRoleInputIn || '').trim();
+        const list = this.InventoryListIn || [];
+        const exact = list.find(a => String(a.WorkOrderNo || '').trim() === code);
+        if (exact) {
+          this.adduser(exact);
+          return;
+        }
+        if (list.length === 1) {
+          this.adduser(list[0]);
+          return;
+        }
+        if (!list.length) {
+          this.type = 'warn';
+          this.message = '未找到匹配的工单';
+          this.$refs.popup && this.$refs.popup.open();
+        }
+      });
     },
     getNext() {
       this.PageIndex = this.PageIndex + 1;
       this.getData();
+    },
+    tryAutoSelectSingle() {
+      if (!this.IsSingle) return false;
+      if (!this.InventoryListIn || this.InventoryListIn.length !== 1) return false;
+      this.adduser(this.InventoryListIn[0]);
+      return true;
     },
     getData() {
       var doc = this;
@@ -184,18 +245,18 @@ export default {
           var filter = [];
           if (this.searchRoleInputIn) {
             filter.push({
-              FieldName: 'ProductName',
+              FieldName: 'WorkOrderNo',
               FieldValues: [this.searchRoleInputIn],
               Operator: 'Contains'
             });
           }
-		  if(this.AreaId){
-			  filter.push({
-			    FieldName: 'AreaId',
-			    FieldValues: [this.AreaId],
-			    Operator: 'Equals'
-			  });
-		  }
+          if (this.AreaId) {
+            filter.push({
+              FieldName: 'AreaId',
+              FieldValues: [this.AreaId],
+              Operator: 'Equals'
+            });
+          }
           sortFilter.FilterConditions = filter;
           sortFilter.PageCondition = {
             PageSize: this.PageSize,
@@ -219,9 +280,11 @@ export default {
               doc.type = 'error';
               doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(res))) || '加载失败';
               doc.$refs.popup && doc.$refs.popup.open();
+              resolve();
             }
           }).catch(() => {
             this.loadingIn = false;
+            resolve();
           });
         }
       });
@@ -326,6 +389,57 @@ export default {
   margin: auto;
   background-color: #efedf1;
   border-radius: 4px;
+}
+
+.handle-container {
+  position: relative;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+
+.input-container {
+  position: relative;
+  width: calc(100% - 60px);
+  height: 100%;
+  border-radius: 5px;
+  box-sizing: border-box;
+  background-color: #ededed;
+}
+
+.icon2 {
+  font-size: 19px;
+  position: absolute;
+  top: 0;
+  right: 10px;
+  color: #333;
+  height: 30px;
+  line-height: 30px;
+}
+
+.icon0 {
+  position: absolute;
+  font-size: 23px;
+  left: 6px;
+  top: 3px;
+  color: #333;
+}
+
+.line0 {
+  position: absolute;
+  left: 34px;
+  font-size: 12px;
+  top: 4px;
+  color: #333;
+}
+
+.input1 {
+  position: absolute;
+  left: 44px;
+  right: 10px;
+  height: 100%;
+  font-size: 14px;
 }
 
 .search-input {

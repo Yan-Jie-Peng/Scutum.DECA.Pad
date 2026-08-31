@@ -6,6 +6,97 @@
   "description": "无锡数腾云计算Scutum@APP专用",
   "glyphs": [
     {
+      "icon_id": "12365230",
+      "name": "机器人",
+      "font_class": "jiqiren",
+      "unicode": "e7d3",
+      "unicode_decimal": 59347
+    },
+    {
+      "icon_id": "36374263",
+      "name": "机器人-copy",
+      "font_class": "jiqiren1",
+      "unicode": "e7d4",
+      "unicode_decimal": 59348
+    },
+    {
+      "icon_id": "43762446",
+      "name": "机器人-copy-copy",
+      "font_class": "jiqiren3",
+      "unicode": "e7d5",
+      "unicode_decimal": 59349
+    },
+    {
+      "icon_id": "1115084",
+      "name": "向上",
+      "font_class": "xiangshang2",
+      "unicode": "e7d2",
+      "unicode_decimal": 59346
+    },
+    {
+      "icon_id": "9509959",
+      "name": "知识库",
+      "font_class": "zhishiku",
+      "unicode": "e7d1",
+      "unicode_decimal": 59345
+    },
+    {
+      "icon_id": "42319510",
+      "name": "知识库B",
+      "font_class": "zhishikuB",
+      "unicode": "101cd",
+      "unicode_decimal": 65997
+    },
+    {
+      "icon_id": "11179910",
+      "name": "pdf文件",
+      "font_class": "pdfwenjian",
+      "unicode": "e7cf",
+      "unicode_decimal": 59343
+    },
+    {
+      "icon_id": "33445473",
+      "name": "电影",
+      "font_class": "dianying2",
+      "unicode": "e7d0",
+      "unicode_decimal": 59344
+    },
+    {
+      "icon_id": "2018142",
+      "name": "图片 ",
+      "font_class": "tupian",
+      "unicode": "e7ce",
+      "unicode_decimal": 59342
+    },
+    {
+      "icon_id": "630342",
+      "name": "向上4",
+      "font_class": "xiangshang4",
+      "unicode": "e7cc",
+      "unicode_decimal": 59340
+    },
+    {
+      "icon_id": "630343",
+      "name": "向下4",
+      "font_class": "xiangxia4",
+      "unicode": "e7cd",
+      "unicode_decimal": 59341
+    },
+    {
+      "icon_id": "1128944",
+      "name": "列表",
+      "font_class": "yewubaobiao",
+      "unicode": "e7ca",
+      "unicode_decimal": 59338
+    },
+    {
+      "icon_id": "11964307",
+      "name": "甘特图",
+      "font_class": "gantetu",
+      "unicode": "e7cb",
+      "unicode_decimal": 59339
+    },
+    {
       "icon_id": "41769224",
       "name": "2-数据弹开",
       "font_class": "a-2-shujudankai",

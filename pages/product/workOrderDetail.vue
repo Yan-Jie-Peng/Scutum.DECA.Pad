@@ -277,27 +277,16 @@
 											style="display:flex;padding:10px;justify-content: space-between;align-items: center">
 											<view>{{getInspTypeName(item)}}</view>
 											<view>{{item.InspOrderNo}}</view>
-											<view class="state-item state-item-orange"
-												v-if="item.InspOrderStatus==0||item.InspOrderStatus=='0'"
-												style="margin: initial;">待检</view>
-											<view class="state-item state-item-green"
-												v-else-if="item.InspOrderStatus==100||item.InspOrderStatus=='100'"
-												style="margin: initial;">检验中</view>
-											<view class="state-item state-item-purple"
-												v-else-if="item.InspOrderStatus==110||item.InspOrderStatus=='110'"
-												style="margin: initial;">已判定</view>
-											<view class="state-item state-item-blue"
-												v-else-if="item.InspOrderStatus==200||item.InspOrderStatus=='200'"
-												style="margin: initial;">已审核</view>
+											<view>{{getInspOrderResultText(item)}}</view>
 											<view style="min-width: 45px;">{{item.OpUserName}}</view>
-											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD")}}</view>
+											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD HH:mm")}}</view>
 											<!-- <view class="action-items">
 												<image :src="require('@/common/images/edit.png')"
-													:class="DisabledBtn('QCM.InspOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
+													:class="DisabledBtn('QCM.IPQCOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
 													style="width: 24px;height: 24px;" @click.stop="editInspOrder(item)">
 												</image>
 												<image :src="require('@/common/images/delete.png')"
-													:class="DisabledBtn('QCM.InspOrder.Delete')||(item.InspOrderStatus!=0&&item.InspOrderStatus!='0'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
+													:class="DisabledBtn('QCM.IPQCOrder.Delete')||(item.InspOrderStatus!=0&&item.InspOrderStatus!='0'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
 													style="width: 24px;height: 24px;"
 													@click.stop="deleteInspOrder(item)">
 												</image>
@@ -312,7 +301,7 @@
 						</view>
 						<view class="data-btn-out">
 							<!-- v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210" -->
-							<view class="data-btn" v-if="!DisabledBtn('QCM.InspOrder.Add')" @click="addInspOrder">申请首件检</view>
+							<view class="data-btn" v-if="!DisabledBtn('QCM.IPQCOrder.Add')" @click="addInspOrder">申请首件检</view>
 						</view>
 					</view>
 				</view>
@@ -377,6 +366,7 @@
 import * as echarts from 'echarts'
 import moment from '@/common/js/moment.js'
 import FirstArticleCreatePopup from '@/components/FirstArticleCreatePopup.vue'
+import { getInspOrderResultText as formatInspOrderResultText } from '@/common/js/qualityLabels.js'
 // import alarmCard from "../alarm/alarmCard.vue"
 export default {
   data() {
@@ -1640,6 +1630,9 @@ export default {
         return obj.text
       }
     },
+    getInspOrderResultText(item) {
+      return formatInspOrderResultText(item)
+    },
     addInspOrder() {
       if (!this.orderDetail.WorkOrderId) {
         this.type = 'error'
@@ -1748,7 +1741,7 @@ export default {
         })
     },
     editInspOrder(item) {
-      if (this.DisabledBtn('QCM.InspOrder.Edit') || (item.InspOrderStatus != 200 && item.InspOrderStatus != '200' && item.InspOrderStatus != 100 && item.InspOrderStatus != '100')) {
+      if (this.DisabledBtn('QCM.IPQCOrder.Edit') || (item.InspOrderStatus != 200 && item.InspOrderStatus != '200' && item.InspOrderStatus != 100 && item.InspOrderStatus != '100')) {
         return;
       }
       setTimeout(() => {
@@ -1759,7 +1752,7 @@ export default {
     },
     deleteInspOrder(item) {
       const status = String(item.InspOrderStatus)
-      if (this.DisabledBtn('QCM.InspOrder.Delete') || (status !== '0' && status !== '100')) {
+      if (this.DisabledBtn('QCM.IPQCOrder.Delete') || (status !== '0' && status !== '100')) {
         return;
       }
       let doc = this
@@ -1795,7 +1788,7 @@ export default {
         this.clickSwipe = false;
       }, 500);
       var doc = this;
-      if (item1.content.text === '编辑' && !this.DisabledBtn('QCM.InspOrder.Edit')) {
+      if (item1.content.text === '编辑' && !this.DisabledBtn('QCM.IPQCOrder.Edit')) {
         setTimeout(() => {
           uni.navigateTo({
             url: '/pages/quality/add?id=' + item.InspOrderId +
@@ -1807,7 +1800,7 @@ export default {
       let url;
       let content;
       if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn(
-        'QCM.InspOrder.Delete')) {
+        'QCM.IPQCOrder.Delete')) {
         url = '/api/QualityMgmt/DeleteInspOrder?id=' + item.InspOrderId;
         content = "删除";
       }

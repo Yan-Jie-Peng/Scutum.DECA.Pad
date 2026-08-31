@@ -21,6 +21,7 @@
       </view>
     </view>
     <tabBarHome @changeTab="tabToPath" :currentTab="currentTab" :onShow="onShow"></tabBarHome>
+    <KnowledgeFab />
     <uni-popup ref="popup" type="message">
       <uni-popup-message :type="type" :message="message"></uni-popup-message>
     </uni-popup>
@@ -38,6 +39,7 @@ import materialMgmt from "@/pages/product/materialMgmt.vue"
 import quality from "@/pages/quality/index.vue"
 // import find from "./find.vue"
 import personalCenter from "../personalCenter/mySetting.vue"
+import KnowledgeFab from "@/components/KnowledgeFab.vue"
 export default {
   data() {
     return {
@@ -89,7 +91,8 @@ export default {
     materialMgmt,
     quality,
     // find,
-    personalCenter
+    personalCenter,
+    KnowledgeFab
   },
   watch: {
     currentTab(newv) {

@@ -230,7 +230,7 @@ export default {
         if (this.$isApiSuccess(res)) {
           this.MaterialReciveStatusList = this.$getApiData(res) || [];
         }
-      }).catch(() => {});
+      }).catch(() => { });
     },
     getArea() {
       return new Promise((resolve) => {
