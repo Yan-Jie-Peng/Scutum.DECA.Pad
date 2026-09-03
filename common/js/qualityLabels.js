@@ -63,16 +63,121 @@ export function formatSipDisplayName(inspTypeText, sip) {
   return parts.join('-');
 }
 
-/** 已审核单据 Result → 合格/不合格；其它状态 → 待检验 */
+/**
+ * 工单 IPQC 结果展示：
+ * 已审核 → 合格/不合格；状态 0 → 待检；其它未审核 → 检验中
+ */
+export function resolveInspOrderResultValue(item) {
+  if (!item) return null;
+  if (item.Result != null && item.Result !== '') return item.Result;
+  if (item.InspResult != null && item.InspResult !== '') return item.InspResult;
+  return null;
+}
+
 export function getInspOrderResultText(item) {
-  if (!item) return '待检验';
-  if (Number(item.InspOrderStatus) !== 200) return '待检验';
-  const r = Number(item.Result);
+  if (!item) return '待检';
+  const status = Number(item.InspOrderStatus);
+  if (status === 200) {
+    const raw = resolveInspOrderResultValue(item);
+    const r = Number(raw);
+    if (r === 1) return '合格';
+    if (r === -1) return '不合格';
+    if (item.ResultName) return item.ResultName;
+    if (item.ResultDisplayName) return item.ResultDisplayName;
+    if (item.InspResultName) return item.InspResultName;
+    if (!Number.isNaN(r) && raw !== null && raw !== '') {
+      return r > 0 ? '合格' : (r < 0 ? '不合格' : '--');
+    }
+    return '--';
+  }
+  if (status === 0) return '待检';
+  return '检验中';
+}
+
+/** 待检紫 / 检验中橙 / 合格绿 / 不合格红 */
+export function getInspOrderResultClass(item) {
+  if (!item) return 'state-item-purple';
+  const status = Number(item.InspOrderStatus);
+  if (status === 200) {
+    const text = getInspOrderResultText(item);
+    if (text === '不合格' || String(text).indexOf('不合格') >= 0) return 'state-item-red';
+    if (text === '合格' || String(text).indexOf('合格') >= 0) return 'state-item-green';
+    const r = Number(resolveInspOrderResultValue(item));
+    if (r === 1 || r > 0) return 'state-item-green';
+    if (r === -1 || r < 0) return 'state-item-red';
+    return 'state-item-gray';
+  }
+  if (status === 0) return 'state-item-purple';
+  return 'state-item-orange';
+}
+
+/** 已审核卡片印章：有明确合格/不合格结果时返回文案，否则空 */
+export function getInspOrderResultStampText(item) {
+  if (!item || Number(item.InspOrderStatus) !== 200) return '';
+  const text = getInspOrderResultText(item);
+  if (!text || text === '--' || text === '待检' || text === '检验中') return '';
+  return text;
+}
+
+export function getInspOrderResultStampClass(item) {
+  const text = getInspOrderResultStampText(item);
+  if (!text) return '';
+  if (String(text).indexOf('合格') >= 0) return 'insp-result-stamp-ok';
+  return 'insp-result-stamp-ng';
+}
+
+/** 从判定结果字典构建 RawValue -> DisplayName 映射（4 种判定结果） */
+export function buildResultTextMap(resultList) {
+  const map = {};
+  (resultList || []).forEach((x) => {
+    const v = x.RawValue != null ? x.RawValue : x.EnumValue;
+    const text = x.DisplayName != null ? x.DisplayName : x.DisplayText;
+    if (v != null && text) map[String(v)] = text;
+  });
+  return map;
+}
+
+/**
+ * FQC 检测结果文本：
+ * 未判定（0/100）显示 '-'；已判定（110）/已审核（200）显示判定结果（4 种）
+ */
+export function getFqcResultText(item, resultTextMap) {
+  if (!item) return '-';
+  const status = Number(item.InspOrderStatus);
+  if (status !== 110 && status !== 200) return '-';
+  const raw = resolveInspOrderResultValue(item);
+  if (raw == null || raw === '') return '-';
+  if (resultTextMap && resultTextMap[String(raw)]) return resultTextMap[String(raw)];
+  const r = Number(raw);
   if (r === 1) return '合格';
   if (r === -1) return '不合格';
   if (item.ResultName) return item.ResultName;
   if (item.ResultDisplayName) return item.ResultDisplayName;
-  return r > 0 ? '合格' : (r < 0 ? '不合格' : '--');
+  if (item.InspResultName) return item.InspResultName;
+  return String(raw);
+}
+
+/** 判定结果是否合格（合格绿，其余红） */
+export function isQualifiedResult(item, resultTextMap) {
+  const raw = resolveInspOrderResultValue(item);
+  if (raw == null || raw === '') return false;
+  if (resultTextMap && resultTextMap[String(raw)] === '合格') return true;
+  return Number(raw) === 1;
+}
+
+/** FQC 已审核印章文案：仅已审核且结果非空 */
+export function getFqcResultStampText(item, resultTextMap) {
+  if (!item || Number(item.InspOrderStatus) !== 200) return '';
+  const text = getFqcResultText(item, resultTextMap);
+  if (!text || text === '-') return '';
+  return text;
+}
+
+/** FQC 印章颜色：合格绿，其余红 */
+export function getFqcResultStampClass(item, resultTextMap) {
+  const text = getFqcResultStampText(item, resultTextMap);
+  if (!text) return '';
+  return isQualifiedResult(item, resultTextMap) ? 'insp-result-stamp-ok' : 'insp-result-stamp-ng';
 }
 
 export function formatDefectOption(d) {
@@ -99,11 +204,10 @@ export function validateFqcQtyAndDefects(qualified, unqualified, defectRows) {
   if (q + u <= 0) return '请填写检测数量';
   const allRows = defectRows || [];
   if (allRows.some((d) => !d.DefectId)) return '请选择不良原因';
-  const rows = allRows.filter((d) => d.DefectId);
-  if (rows.length) {
-    const defectQty = rows.reduce((sum, d) => sum + (Number(d.Quantity) || 0), 0);
-    if (defectQty <= 0) return '请填写缺陷数量';
-    if (defectQty !== u) return '缺陷数量须等于不合格数量';
+  for (let i = 0; i < allRows.length; i++) {
+    const qty = Number(allRows[i].Quantity);
+    if (!qty || qty <= 0) return (i + 1) + '行，缺陷数量不能为空或为0';
+    if (qty > u) return (i + 1) + '行，缺陷数量不能大于不合格数量';
   }
   return null;
 }

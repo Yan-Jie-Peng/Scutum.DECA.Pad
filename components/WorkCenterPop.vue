@@ -202,6 +202,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }, {
+            FieldName: 'HasWorkCenter',
+            FieldValues: [true],
+            Operator: 'Equals'
           }],
           SortConditions: [{
             FieldName: 'SortNo',

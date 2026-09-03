@@ -84,6 +84,7 @@
 									<text v-else-if="isCallPartialSelected" class="table-check-mark">-</text>
 								</view>
 							</view>
+							<view class="table-col table-col-type">类型</view>
 							<view class="table-col table-col-code">物料编码</view>
 							<view class="table-col table-col-name">物料名称</view>
 							<view class="table-col table-col-batch">批次号</view>
@@ -105,12 +106,19 @@
 										<text v-if="isCallSelected(item)" class="table-check-mark">✓</text>
 									</view>
 								</view>
+								<view class="table-col table-col-type">{{ formatRequestBiz(item.RequestBiz) }}</view>
 								<view class="table-col table-col-code">{{ item.InventoryCode || '' }}</view>
 								<view class="table-col table-col-name">{{ item.InventoryName || '' }}</view>
 								<view class="table-col table-col-batch">{{ item.BatchNo || '' }}</view>
 								<view class="table-col table-col-qty">{{ item.RequestQty != null ? item.RequestQty : '' }}</view>
 								<view class="table-col table-col-unit">{{ getInventoryUnitName(item) }}</view>
-								<view class="table-col table-col-received">{{ isCallReceived(item) ? '是' : '否' }}</view>
+								<view class="table-col table-col-received">
+									<view class="state-item"
+										:class="isCallReceived(item) ? 'state-item-green' : 'state-item-orange'"
+										style="width: 44px; margin: 0 auto;">
+										{{ isCallReceived(item) ? '是' : '否' }}
+									</view>
+								</view>
 							</view>
 						</view>
 						</view>
@@ -230,18 +238,18 @@
 					<view class="do-action-btn-label"><text>叫料</text></view>
 				</view> -->
 				<view class="do-action-btn do-action-btn-manual" @click="startReceiveManual">
-					<view class="do-action-btn-label"><text>手工</text><text>确认</text></view>
+					<view class="do-action-btn-label"><text>手工</text><text>收料</text></view>
 				</view>
 				<view class="do-action-btn do-action-btn-scan" @click="startReceiveScan">
-					<view class="do-action-btn-label"><text>扫码</text><text>确认</text></view>
+					<view class="do-action-btn-label"><text>扫码</text><text>收料</text></view>
 				</view>
 			</template>
 			<template v-else-if="detailTab === 'receive'">
 				<view class="do-action-btn do-action-btn-manual" @click="startReturnManual">
-					<view class="do-action-btn-label"><text>手工</text><text>确认</text></view>
+					<view class="do-action-btn-label"><text>手工</text><text>退料</text></view>
 				</view>
 				<view class="do-action-btn do-action-btn-scan" @click="startReturnScan">
-					<view class="do-action-btn-label"><text>扫码</text><text>确认</text></view>
+					<view class="do-action-btn-label"><text>扫码</text><text>退料</text></view>
 				</view>
 			</template>
 		</view>
@@ -261,15 +269,15 @@
 				<scroll-view scroll-y="true" class="action-batch-scroll">
 					<view class="action-batch-item" v-for="(row, idx) in actionFormList" :key="'form-' + idx">
 						<view class="shift-form-row">
-							<view class="shift-form-label">物料名称</view>
-							<view class="shift-form-control">
-								<uni-easyinput class="input-readonly" type="text" :value="row.InventoryName || ''" disabled />
-							</view>
-						</view>
-						<view class="shift-form-row">
 							<view class="shift-form-label">物料编码</view>
 							<view class="shift-form-control">
 								<uni-easyinput class="input-readonly" type="text" :value="row.InventoryCode || ''" disabled />
+							</view>
+						</view>
+						<view class="shift-form-row">
+							<view class="shift-form-label">物料名称</view>
+							<view class="shift-form-control">
+								<uni-easyinput class="input-readonly" type="text" :value="row.InventoryName || ''" disabled />
 							</view>
 						</view>
 						<view class="shift-form-row">
@@ -491,6 +499,16 @@ export default {
       if (typeof val === 'string' && val.indexOf('0001-01-01') === 0) return '';
       const m = moment(val);
       return m.isValid() ? m.format('YYYY-MM-DD HH:mm') : '';
+    },
+    formatRequestBiz(biz) {
+      const key = String(biz || '').trim().toUpperCase();
+      if (!key) return '';
+      const map = {
+        HW3B: '欠补发料',
+        HW3A: '成套发料',
+        HW3C: '超领料'
+      };
+      return map[key] || '其他';
     },
     getCurrentUserId() {
       return Number(uni.getStorageSync('UserId')) || 0;
@@ -1003,8 +1021,9 @@ export default {
 	width: auto;
 	margin-left: 10px;
 	padding: 0 8px;
-	font-size: 14px;
+	font-size: 13px;
 	line-height: 24px;
+	height: 24px;
 }
 
 .state-item[state|="100"] {
@@ -1025,6 +1044,18 @@ export default {
 }
 
 .state-item[state|="400"] {
+	background-color: var(--color-status-gray);
+}
+
+.state-item-green {
+	background-color: var(--color-status-green);
+}
+
+.state-item-orange {
+	background-color: var(--color-status-orange);
+}
+
+.state-item-gray {
 	background-color: var(--color-status-gray);
 }
 
@@ -1263,11 +1294,16 @@ export default {
 }
 
 .table-out-call {
-	min-width: 600px;
+	min-width: 680px;
 }
 
 .table-out-receive {
 	min-width: 760px;
+}
+
+.table-out-call .table-col-type {
+	min-width: 72px;
+	flex-shrink: 0;
 }
 
 .table-out-call .table-col-code,

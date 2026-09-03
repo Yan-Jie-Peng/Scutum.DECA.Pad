@@ -489,6 +489,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }, {
+            FieldName: 'HasWorkCenter',
+            FieldValues: [true],
+            Operator: 'Equals'
           }],
           SortConditions: [{
             FieldName: 'SortNo',
@@ -1006,6 +1010,13 @@ export default {
 		width: 100%;
 		/* height: 100%; */
 		overflow: auto;
+		background: #f5f6f8;
+	}
+
+	.top-tit-container,
+	.my-tab-out,
+	.handle-container {
+		background: #fff;
 	}
 
 	.action-memo-wrap {
@@ -1074,47 +1085,6 @@ export default {
 		position: relative;
 	}
 
-	.list-item:before {
-		position: absolute;
-		content: "";
-		width: 4px;
-		left: -15px;
-		top: -12px;
-		bottom: -12px;
-		border-top-left-radius: 12px;
-		border-bottom-left-radius: 12px;
-	}
-
-	/* //新建 */
-	.list-item[state|="100"]:before {
-		background-color: var(--color-status-orange);
-	}
-
-	/* //等待 */
-	.list-item[state|="200"]:before {
-		background-color: var(--color-status-purple);
-	}
-
-	/* //执行 */
-	.list-item[state|="210"]:before {
-		background-color: var(--color-status-green);
-	}
-
-	/* //暂停 */
-	.list-item[state|="220"]:before {
-		background-color: var(--color-status-yellow);
-	}
-
-	/* //完成 */
-	.list-item[state|="300"]:before {
-		background-color: var(--color-status-blue);
-	}
-
-	/* //已关闭 */
-	.list-item[state|="400"]:before {
-		background-color: var(--color-status-gray);
-	}
-
 	>>>.uni-list-cell-left,
 	>>>.uni-label-pointer {
 		width: 100px !important;
@@ -1132,6 +1102,11 @@ export default {
 	.swipe-action-item {
 		width: calc(50% - 5px);
 		box-sizing: border-box;
+		background: #fff;
+		overflow: hidden;
+		border-radius: 12px;
+		border: 1px solid #e8e8e8;
+		border-left: 4px solid var(--color-status-orange);
 	}
 
 	.swipe-action-item:nth-child(2n-1) {
@@ -1140,32 +1115,32 @@ export default {
 
 	/* //新建 */
 	.swipe-action-item-100 {
-		border: 1px solid var(--color-status-orange);
+		border-left-color: var(--color-status-orange);
 	}
 
 	/* //等待 */
 	.swipe-action-item-200 {
-		border: 1px solid var(--color-status-purple) !important;
+		border-left-color: var(--color-status-purple);
 	}
 
 	/* //执行 */
 	.swipe-action-item-210 {
-		border: 1px solid var(--color-status-green) !important;
+		border-left-color: var(--color-status-green);
 	}
 
 	/* //暂停 */
 	.swipe-action-item-220 {
-		border: 1px solid var(--color-status-yellow) !important;
+		border-left-color: var(--color-status-yellow);
 	}
 
 	/* //完成 */
 	.swipe-action-item-300 {
-		border: 1px solid var(--color-status-blue) !important;
+		border-left-color: var(--color-status-blue);
 	}
 
 	/* //已关闭 */
 	.swipe-action-item-400 {
-		border: 1px solid var(--color-status-gray) !important;
+		border-left-color: var(--color-status-gray);
 	}
 
 	.state-item {

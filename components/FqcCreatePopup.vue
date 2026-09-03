@@ -371,16 +371,6 @@ export default {
         });
       });
     },
-    findProdCpltOrderIdByOrderNo(orderNo) {
-      return this.$http.post('/api/OrderMgmt/GetProdCpltOrderList', JSON.stringify({
-        PageCondition: { PageIndex: 1, PageSize: 1 },
-        FilterConditions: [{ FieldName: 'OrderNo', FieldValues: [orderNo], Operator: 'Equals' }]
-      })).then((res) => {
-        if (!this.$isApiSuccess(res)) return null;
-        const list = (this.$getApiData(res) || {}).Collection || [];
-        return list[0] ? list[0].ProdCpltOrderId : null;
-      });
-    },
     saveFqcOrder() {
       if (this.saving) return;
       const qualified = Number(this.addForm.FqcQualifiedQty) || 0;
@@ -429,30 +419,29 @@ export default {
           if (!this.$isApiSuccess(cpltRes)) {
             return Promise.reject(new Error((this.$errorMsg && this.$errorMsg(this.$getApiBody(cpltRes))) || '创建完工单失败'));
           }
-          return this.findProdCpltOrderIdByOrderNo(orderNo).then((prodCpltOrderId) => {
-            if (!prodCpltOrderId) return Promise.reject(new Error('保存失败'));
-            const inspPayload = {
-              InspOrderDate: this.addForm.InspOrderDate,
-              InspOrderNo: this.addForm.InspOrderNo,
-              SourceType: 'ProdCpltOrder',
-              SourceId: prodCpltOrderId,
-              ControlPlanStage: STAGE_FQC,
-              InspType: INSP_TYPE_FULL,
-              InventoryId: this.addForm.InventoryId,
-              BatchNo: this.addForm.BatchNo || '',
-              SipId: sipId,
-              Qty: qualified + unqualified,
-              QualifiedQty: qualified,
-              Memo: this.addForm.Memo || '',
-              CreatedBy: uni.getStorageSync('UserId'),
-              CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss'),
-              GeneratedBy: this.addForm.GeneratedBy || uni.getStorageSync('UserId'),
-              GeneratedAt: this.addForm.GeneratedAt || this.$moment().format('YYYY-MM-DD HH:mm:ss'),
-              InspOrderDetail: [],
-              InspOrderDefectDetail: buildFqcDefectPayload(this.fqcDefectRows)
-            };
-            return this.$http.post('/api/QualityMgmt/CreateInspOrder', JSON.stringify(inspPayload));
-          });
+          const prodCpltOrderId = this.$getApiData(cpltRes);
+          if (!prodCpltOrderId) return Promise.reject(new Error('保存失败'));
+          const inspPayload = {
+            InspOrderDate: this.addForm.InspOrderDate,
+            InspOrderNo: this.addForm.InspOrderNo,
+            SourceType: 'ProdCpltOrder',
+            SourceId: prodCpltOrderId,
+            ControlPlanStage: STAGE_FQC,
+            InspType: INSP_TYPE_FULL,
+            InventoryId: this.addForm.InventoryId,
+            BatchNo: this.addForm.BatchNo || '',
+            SipId: sipId,
+            Qty: qualified + unqualified,
+            QualifiedQty: qualified,
+            Memo: this.addForm.Memo || '',
+            CreatedBy: uni.getStorageSync('UserId'),
+            CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss'),
+            GeneratedBy: this.addForm.GeneratedBy || uni.getStorageSync('UserId'),
+            GeneratedAt: this.addForm.GeneratedAt || this.$moment().format('YYYY-MM-DD HH:mm:ss'),
+            InspOrderDetail: [],
+            InspOrderDefectDetail: buildFqcDefectPayload(this.fqcDefectRows)
+          };
+          return this.$http.post('/api/QualityMgmt/CreateInspOrder', JSON.stringify(inspPayload));
         });
       }).then((inspRes) => {
         this.saving = false;

@@ -91,15 +91,17 @@
 						</checkbox-group>
 					</view>
 					<view v-else class="fa-empty">{{ allItemsStaged ? '已选择全部项目' : '暂无数据' }}</view>
-					<view class="fa-section-title" style="margin-top:12px;">检测类型</view>
-					<uni-data-select v-model="batchInspectMode" :localdata="inspectModeList" @change="onBatchModeChange" />
 					<view class="fa-section-title" style="margin-top:12px;">检测数量</view>
 					<uni-easyinput type="number" v-model="batchQty" placeholder="检测数量" />
 				</view>
 			</view>
 
 			<view class="button-out" :style="{ paddingBottom: (safeBottom + 16) + 'px' }">
-				<button v-if="step === 1" class="mybutton fa-btn-primary" @click.stop="goStep2">下一步</button>
+				<template v-if="step === 1">
+					<button class="mybutton fa-btn-primary" @click.stop="goStep2">下一步</button>
+					<button v-if="isCreateFromWait" class="mybutton fa-btn-danger" :loading="saving"
+						@click.stop="deleteFromWait">删除</button>
+				</template>
 				<template v-else>
 					<button v-if="showContinueBtn" class="mybutton fa-btn-secondary" :loading="saving"
 						@click.stop="stageCurrentBatch">继续</button>
@@ -156,11 +158,6 @@ export default {
       stagedBatches: [],
       selectedItemIds: [],
       batchQty: 1,
-      batchInspectMode: 'full',
-      inspectModeList: [
-        { value: 'full', text: '全检' },
-        { value: 'sample', text: '抽检' }
-      ],
       saving: false,
       showWorkOrderPop: false,
       showSipPop: false,
@@ -239,6 +236,42 @@ export default {
     isNumericType(val) {
       return val == 2000 || val == '2000';
     },
+    isBooleanType(val) {
+      return val == 1000 || val == '1000';
+    },
+    hasNumericLimit(val) {
+      if (val === '' || val == null) return false;
+      const n = typeof val === 'number' ? val : parseFloat(val);
+      return !Number.isNaN(n);
+    },
+    toNumericLimit(val) {
+      return typeof val === 'number' ? val : parseFloat(val);
+    },
+    /** 建单骨架：按 SIP 项 ValueDefault 预填检验值/结果（对齐 Web） */
+    resolveDefaultInspValue(sipItem) {
+      const def = sipItem.ValueDefault;
+      const empty = def === '' || def == null;
+      if (this.isBooleanType(sipItem.ValueType)) {
+        if (empty) return { InspItemValue: '', InspResult: 0 };
+        const ok = def === '1' || def === 1 || def === true || def === 'OK';
+        const ng = def === '0' || def === 0 || def === false || def === 'NG';
+        if (ok) return { InspItemValue: 'OK', InspResult: 1 };
+        if (ng) return { InspItemValue: 'NG', InspResult: -1 };
+        return { InspItemValue: '', InspResult: 0 };
+      }
+      if (this.isNumericType(sipItem.ValueType)) {
+        if (empty) return { InspItemValue: '', InspResult: 0 };
+        const val = typeof def === 'number' ? def : parseFloat(def);
+        if (Number.isNaN(val)) return { InspItemValue: '', InspResult: 0 };
+        let pass = true;
+        if (this.hasNumericLimit(sipItem.LslValue) && val < this.toNumericLimit(sipItem.LslValue)) pass = false;
+        if (this.hasNumericLimit(sipItem.UslValue) && val > this.toNumericLimit(sipItem.UslValue)) pass = false;
+        return { InspItemValue: String(val), InspResult: pass ? 1 : -1 };
+      }
+      // 字符型：只预填值，结果仍需手选
+      if (empty) return { InspItemValue: '', InspResult: 0 };
+      return { InspItemValue: String(def), InspResult: 0 };
+    },
     getValueTypeText(val) {
       if (val == 1000 || val == '1000') return '布尔';
       if (this.isNumericType(val)) return '数值';
@@ -269,7 +302,6 @@ export default {
       this.stagedBatches = [];
       this.selectedItemIds = [];
       this.batchQty = 1;
-      this.batchInspectMode = 'full';
       this.addForm = {};
     },
     showPanel() {
@@ -370,6 +402,32 @@ export default {
         }
         this.showPanel();
       }).catch(() => uni.hideLoading());
+    },
+    deleteFromWait() {
+      if (!this.createOrderId) return;
+      if (this.DisabledBtn('QCM.IPQCOrder.Delete')) {
+        this.toast('error', '无删除权限');
+        return;
+      }
+      const doc = this;
+      uni.showModal({
+        title: '提示',
+        content: '确定删除该质检单吗？',
+        success(res) {
+          if (!res.confirm) return;
+          doc.saving = true;
+          doc.$http.get('/api/QualityMgmt/DeleteInspOrderById?id=' + doc.createOrderId).then((res2) => {
+            doc.saving = false;
+            if (doc.$isApiSuccess(res2)) {
+              doc.toast('success', '删除成功');
+              doc.$emit('success');
+              doc.close();
+            } else {
+              doc.toast('error', (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(res2))) || '删除失败');
+            }
+          }).catch(() => { doc.saving = false; });
+        }
+      });
     },
     close() {
       this.inventoryTop = 600;
@@ -499,45 +557,34 @@ export default {
       if (!this.validateStep1()) return;
       this.stagedBatches = [];
       this.selectedItemIds = [];
-      this.batchQty = Number(this.addForm.Qty) > 0 ? Number(this.addForm.Qty) : 1;
-      this.batchInspectMode = 'full';
+      this.resetDefaultBatchQty();
       this.step = 2;
     },
     onItemCheckChange(e) {
       this.selectedItemIds = (e.detail.value || []).map((v) => parseInt(v, 10));
     },
-    onBatchModeChange() {
-      if (this.batchInspectMode === 'sample') {
-        this.batchQty = 0;
-      } else {
-        this.batchQty = Number(this.addForm.Qty) > 0 ? Number(this.addForm.Qty) : 1;
-      }
+    getDefaultBatchQty() {
+      return Number(this.addForm.Qty) > 0 ? Number(this.addForm.Qty) : 1;
     },
-    validateSelectedItemTypes() {
-      const selected = this.remainingSipItems.filter((item) => this.selectedItemIds.includes(item.SipInspItemId));
-      const types = new Set(selected.map((item) => item.InspItemType));
-      if (types.size > 1) {
-        this.toast('error', '所选项目类型必须相同');
-        return false;
-      }
-      return true;
+    resetDefaultBatchQty() {
+      this.batchQty = this.getDefaultBatchQty();
     },
     stageCurrentBatch() {
       if (!this.selectedItemIds.length) {
         this.toast('error', '请选择项目');
         return false;
       }
-      if (!this.validateSelectedItemTypes()) return false;
-      if (!this.batchQty || Number(this.batchQty) < 1) {
+      const qty = Number(this.batchQty);
+      if (!qty || qty < 1) {
         this.toast('error', '请填写检测数量');
         return false;
       }
       this.stagedBatches.push({
         itemIds: this.selectedItemIds.slice(),
-        qty: Number(this.batchQty),
-        inspectMode: this.batchInspectMode
+        qty
       });
       this.selectedItemIds = [];
+      this.resetDefaultBatchQty();
       return true;
     },
     buildDetailSkeleton() {
@@ -548,14 +595,16 @@ export default {
       const details = [];
       this.stagedBatches.forEach((batch) => {
         (batch.itemIds || []).forEach((itemId) => {
-          if (!itemMap[itemId]) return;
+          const sipItem = itemMap[itemId];
+          if (!sipItem) return;
+          const { InspItemValue, InspResult } = this.resolveDefaultInspValue(sipItem);
           for (let sn = 1; sn <= batch.qty; sn++) {
             details.push({
               InspSn: sn,
               InventorySn: String(sn),
               SipInspItemId: itemId,
-              InspItemValue: '',
-              InspResult: 0
+              InspItemValue,
+              InspResult
             });
           }
         });
@@ -571,7 +620,7 @@ export default {
         this.toast('error', '请完成项目选择');
         return;
       }
-      const maxQty = Math.max(...this.stagedBatches.map((b) => b.qty), 0);
+      const maxQty = Math.max(...this.stagedBatches.map((b) => b.qty), 0) || this.getDefaultBatchQty();
       const payload = {
         InspOrderDate: this.addForm.InspOrderDate,
         InspOrderNo: this.addForm.InspOrderNo,
@@ -582,7 +631,7 @@ export default {
         InventoryId: this.addForm.InventoryId,
         BatchNo: this.addForm.BatchNo || '',
         SipId: this.addForm.SipId,
-        Qty: maxQty || Number(this.addForm.Qty),
+        Qty: maxQty,
         QualifiedQty: 0,
         Memo: this.addForm.Memo || '',
         CreatedBy: uni.getStorageSync('UserId'),
@@ -732,6 +781,11 @@ export default {
 .fa-btn-cancel {
 	background-color: #eceff3 !important;
 	color: #333 !important;
+}
+
+.fa-btn-danger {
+	background-color: var(--color-status-red, #f7514a) !important;
+	color: #fff !important;
 }
 
 .fa-section-title {

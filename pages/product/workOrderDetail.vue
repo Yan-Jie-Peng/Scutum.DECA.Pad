@@ -266,36 +266,33 @@
 
 				<!-- IPQC -->
 				<view class="data-out" v-show="detailTab === 'ipqc'">
-					<view class="table-out" style="background:inherit;">
-						<uni-swipe-action class="swipe-action-container" v-show="InspOrderList.length>0">
-							<uni-list :border="false">
-								<uni-swipe-action-item class="item-container" v-for="item,index in InspOrderList"
-									:key="index" :threshold="0" :right-options="item.btnList"
-									@click="clickInspOrderBtn($event, item)">
-									<view @click="clickInspOrderList(item)">
-										<view
-											style="display:flex;padding:10px;justify-content: space-between;align-items: center">
-											<view>{{getInspTypeName(item)}}</view>
-											<view>{{item.InspOrderNo}}</view>
-											<view>{{getInspOrderResultText(item)}}</view>
-											<view style="min-width: 45px;">{{item.OpUserName}}</view>
-											<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD HH:mm")}}</view>
-											<!-- <view class="action-items">
-												<image :src="require('@/common/images/edit.png')"
-													:class="DisabledBtn('QCM.IPQCOrder.Edit')||(item.InspOrderStatus!=200&&item.InspOrderStatus!='200'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
-													style="width: 24px;height: 24px;" @click.stop="editInspOrder(item)">
-												</image>
-												<image :src="require('@/common/images/delete.png')"
-													:class="DisabledBtn('QCM.IPQCOrder.Delete')||(item.InspOrderStatus!=0&&item.InspOrderStatus!='0'&&item.InspOrderStatus!=100&&item.InspOrderStatus!='100')?'action-icon action-icon-disabled':'action-icon'"
-													style="width: 24px;height: 24px;"
-													@click.stop="deleteInspOrder(item)">
-												</image>
-											</view> -->
+					<view class="table-out" style="background:inherit;" v-show="InspOrderList.length>0">
+						<view class="swipe-action-container">
+							<view class="item-container" v-for="item,index in InspOrderList"
+								:key="item.InspOrderId || index">
+								<view @click="clickInspOrderList(item)">
+									<view
+										style="display:flex;padding:10px;justify-content: space-between;align-items: center">
+										<view>{{getInspTypeName(item)}}</view>
+										<view>{{item.InspOrderNo}}</view>
+										<view class="state-item" :class="getInspOrderResultClass(item)"
+											style="width: 70px;margin: 0;flex-shrink: 0;">
+											{{getInspOrderResultText(item)}}
+										</view>
+										<view style="min-width: 45px;">{{item.OpUserName}}</view>
+										<view>{{$moment(item.InspOrderDate).format("YYYY-MM-DD HH:mm")}}</view>
+										<view class="action-items">
+											<image :src="require('@/common/images/delete.png')"
+												:class="canDeleteInspOrder(item) ? 'action-icon' : 'action-icon action-icon-disabled'"
+												style="width: 24px;height: 24px;"
+												@click.stop="deleteInspOrder(item)">
+											</image>
 										</view>
 									</view>
-								</uni-swipe-action-item>
-							</uni-list>
-						</uni-swipe-action>
+								</view>
+							</view>
+						</view>
+					</view>
 						<view v-show="InspOrderList.length==0" class="no-data-out">
 							<no-data></no-data>
 						</view>
@@ -303,7 +300,6 @@
 							<!-- v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210" -->
 							<view class="data-btn" v-if="!DisabledBtn('QCM.IPQCOrder.Add')" @click="addInspOrder">申请首件检</view>
 						</view>
-					</view>
 				</view>
 
 				<!-- SOP -->
@@ -366,7 +362,10 @@
 import * as echarts from 'echarts'
 import moment from '@/common/js/moment.js'
 import FirstArticleCreatePopup from '@/components/FirstArticleCreatePopup.vue'
-import { getInspOrderResultText as formatInspOrderResultText } from '@/common/js/qualityLabels.js'
+import {
+  getInspOrderResultText as formatInspOrderResultText,
+  getInspOrderResultClass as formatInspOrderResultClass
+} from '@/common/js/qualityLabels.js'
 // import alarmCard from "../alarm/alarmCard.vue"
 export default {
   data() {
@@ -1633,6 +1632,16 @@ export default {
     getInspOrderResultText(item) {
       return formatInspOrderResultText(item)
     },
+    getInspOrderResultClass(item) {
+      return formatInspOrderResultClass(item)
+    },
+    canDeleteInspOrder(item) {
+      if (!item || this.DisabledBtn('QCM.IPQCOrder.Delete')) return false
+      if (String(item.InspOrderStatus) !== '0') return false
+      const uid = this.getCurrentUserId()
+      const applicant = Number(item.GeneratedBy || item.CreatedBy || 0)
+      return !!(uid && applicant && uid === applicant)
+    },
     addInspOrder() {
       if (!this.orderDetail.WorkOrderId) {
         this.type = 'error'
@@ -1751,8 +1760,7 @@ export default {
       }, 100);
     },
     deleteInspOrder(item) {
-      const status = String(item.InspOrderStatus)
-      if (this.DisabledBtn('QCM.IPQCOrder.Delete') || (status !== '0' && status !== '100')) {
+      if (!this.canDeleteInspOrder(item)) {
         return;
       }
       let doc = this
@@ -2071,7 +2079,9 @@ export default {
 		width: auto;
 		margin-left: 10px;
 		padding: 0 8px;
-		font-size: 14px;
+		font-size: 13px;
+		line-height: 24px;
+		height: 24px;
 	}
 
 	/* //新建 */

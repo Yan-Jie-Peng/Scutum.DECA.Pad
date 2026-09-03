@@ -29,9 +29,21 @@
 					<uni-easyinput v-if="fqcCanEditDefects" type="number" v-model="formData._unqualifiedQty" />
 					<uni-easyinput v-else type="text" :modelValue="fqcUnqualifiedQty" disabled />
 				</uni-forms-item>
-				<uni-forms-item v-for="field in detailPersonnelFlatFields" :key="field.key" :label="field.label">
-					<uni-easyinput type="text" :modelValue="field.value" disabled />
-				</uni-forms-item>
+				<template v-if="fqcCanEditDefects">
+					<uni-forms-item required label="检验员">
+						<uni-easyinput class="input-readonly input-readonly-suffix" type="text" suffixIcon="search"
+							@iconClick="openFqcCreatedByPop" :modelValue="formData.CreatedByName" placeholder="请选择检验员"
+							disabled />
+					</uni-forms-item>
+					<uni-forms-item required label="检验时间">
+						<uni-datetime-picker type="datetime" v-model="formData.CreatedAt" placeholder="请选择检验时间" />
+					</uni-forms-item>
+				</template>
+				<template v-else>
+					<uni-forms-item v-for="field in detailPersonnelFlatFields" :key="field.key" :label="field.label">
+						<uni-easyinput type="text" :modelValue="field.value" disabled />
+					</uni-forms-item>
+				</template>
 				<uni-forms-item label="备注" style="width: 100%;">
 					<uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注"
 						:disabled="!fqcCanEditDefects" />
@@ -117,6 +129,29 @@
 				<text v-if="fqcCanEditDefects" class="fqc-defect-del" @click.stop="removeFqcDefectRow(index)">删除</text>
 			</view>
 		</view>
+		<view v-if="showFqcResultSection" class="fqc-defect-section fqc-result-section">
+			<view class="section-title-row">
+				<text class="section-title">检测结果</text>
+				<text class="fqc-result-value" :class="fqcJudgeResultClass">{{ fqcJudgeResultText }}</text>
+			</view>
+			<view v-if="fqcJudgeStampText" class="fqc-result-stamp" :class="fqcJudgeStampClass">
+				<view class="fqc-stamp-ring">
+					<view class="fqc-stamp-stars">
+						<text class="fqc-stamp-star">★</text>
+						<text class="fqc-stamp-star">★</text>
+						<text class="fqc-stamp-star">★</text>
+					</view>
+					<view class="fqc-stamp-label">
+						<text class="fqc-stamp-text">{{ fqcJudgeStampText }}</text>
+					</view>
+					<view class="fqc-stamp-stars">
+						<text class="fqc-stamp-star">★</text>
+						<text class="fqc-stamp-star">★</text>
+						<text class="fqc-stamp-star">★</text>
+					</view>
+				</view>
+			</view>
+		</view>
 		<view style="padding: 10px 20px 0 20px;" v-if="!isFqc">
 			<!--  <view class="data-out">
         <view class="content-title">操作记录
@@ -145,9 +180,9 @@
 					<view class="section-content matrix-wrap" v-if="countGroups.length">
 						<view v-for="group in countGroups" :key="group.key" class="matrix-count-box">
 							<view v-for="(chunk, ci) in group.chunks" :key="group.key + '-chk-' + ci" class="matrix-type-chunk">
-								<scroll-view class="matrix-h-scroll" scroll-x="true" show-scrollbar="true">
-									<view class="matrix-table">
-										<view class="matrix-header-row">
+								<view class="matrix-header-wrap">
+									<view class="matrix-split-row matrix-header-split">
+										<view class="matrix-left-col">
 											<template v-if="group.typeKey === 'numeric'">
 												<view class="meta-label-col">
 													<view class="meta-label">项目</view>
@@ -157,8 +192,16 @@
 													<view class="meta-label">单位</view>
 													<view class="meta-label">测量设备</view>
 												</view>
-												<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
-													:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
+											</template>
+											<view v-else class="sn-spacer"></view>
+										</view>
+										<scroll-view scroll-x class="matrix-h-scroll matrix-h-scroll-head"
+											:scroll-left="matrixScrollLeft[matrixScrollKey(group, ci)] || 0"
+											:show-scrollbar="false"
+											@scroll="onMatrixHScroll($event, matrixScrollKey(group, ci))">
+											<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
+												:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
+												<template v-if="group.typeKey === 'numeric'">
 													<view class="col-header" v-for="col in chunk.columns"
 														:key="'h-' + col.SipInspItemId">
 														<view class="meta-val meta-val-name">
@@ -171,12 +214,8 @@
 														<view class="meta-val">{{ col.UnitSymbol || '-' }}</view>
 														<view class="meta-val">{{ col.MeasurementDevice || '-' }}</view>
 													</view>
-												</view>
-											</template>
-											<template v-else>
-												<view class="sn-spacer"></view>
-												<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
-													:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
+												</template>
+												<template v-else>
 													<view class="col-header" v-for="col in chunk.columns"
 														:key="'h-' + col.SipInspItemId">
 														<view class="item-name">
@@ -184,13 +223,20 @@
 															<text v-if="!isRiskItem(col)" class="optional-insp-tag">（非必检）</text>
 														</view>
 													</view>
-												</view>
-											</template>
-										</view>
-										<view class="section-divider"></view>
+												</template>
+											</view>
+										</scroll-view>
+									</view>
+									<view class="section-divider"></view>
+								</view>
+								<scroll-view scroll-x class="matrix-h-scroll matrix-h-scroll-body"
+									:scroll-left="matrixScrollLeft[matrixScrollKey(group, ci)] || 0"
+									show-scrollbar="true"
+									@scroll="onMatrixHScroll($event, matrixScrollKey(group, ci))">
+									<view class="matrix-body-scroll-inner">
 										<view class="matrix-data-row" v-for="sn in group.sns"
 											:key="'sn-' + group.key + '-' + ci + '-' + sn">
-											<view class="sn-badge">{{ sn }}</view>
+											<view class="sn-badge sn-badge-sticky">{{ sn }}</view>
 											<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
 												:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
 												<view class="col-cell" v-for="col in chunk.columns"
@@ -303,6 +349,8 @@
 				:disabled="DisabledBtn(permEdit)?1:''" @click="saveInspectDetails">保存</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
 				:disabled="DisabledBtn(permAudit)?1:''" @click="enterJudgeMode">判定</view>
+			<view v-if="canDelete" class="do-action-btn" style="background-color: var(--color-status-red);"
+				@click="deleteOrder">删除</view>
 		</view>
 		<view class="judge-footer" style="padding-bottom: env(safe-area-inset-bottom)" v-show="isJudgeMode">
 			<view class="judge-footer-inner">
@@ -320,13 +368,19 @@
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showJudgedActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('unjudge')">取消判定</view>
+				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('unjudge')">取消<br>判定</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
 				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('check')">审核</view>
+			<view v-if="canDelete" class="do-action-btn" style="background-color: var(--color-status-red);"
+				@click="deleteOrder">删除</view>
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showReviewedActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
 				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('uncheck')">撤审</view>
+		</view>
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showDeleteOnly">
+			<view class="do-action-btn" style="background-color: var(--color-status-red);"
+				@click="deleteOrder">删除</view>
 		</view>
 		<view class="button-out" style="padding-bottom: env(safe-area-inset-bottom)">
 			<button @click="saveEdit" class="mybutton"
@@ -341,6 +395,8 @@
 			:choosedDataList="choosedMfgOrderList" :IsSingle="true"></mfg-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
 			:InventoryId="formData.InventoryId" :InspType="formData.InspType"></sip-pop>
+		<user-pop :showValue2.sync="showFqcCreatedByPop" @chooseUser="onFqcCreatedByChoose"
+			:choosedUserList="choosedFqcCreatedByList" :IsSingle="true" :zIndex="120"></user-pop>
 		<view v-if="showFqcDefectPicker" class="defect-picker-mask" @click.stop="closeFqcDefectPicker" @touchmove.prevent>
 			<view class="defect-picker-panel" @click.stop>
 				<view class="defect-picker-title">选择不良原因</view>
@@ -368,6 +424,7 @@
 import moment from '@/common/js/moment.js'
 import MfgOrderPop from '@/components/MfgOrderPop.vue';
 import SipPop from '@/components/SipPop.vue';
+import UserPop from '@/components/userPop.vue';
 import {
   getQualityTypeLabel,
   defaultBatchNo,
@@ -375,7 +432,13 @@ import {
   STAGE_FQC,
   formatDefectOption,
   buildFqcDefectPayload,
-  validateFqcQtyAndDefects
+  validateFqcQtyAndDefects,
+  resolveInspOrderResultValue,
+  buildResultTextMap,
+  getFqcResultText,
+  getFqcResultStampText,
+  getFqcResultStampClass,
+  isQualifiedResult
 } from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
@@ -387,7 +450,8 @@ const MATRIX_STRING_COL_WIDTH = 280;
 export default {
   components: {
     MfgOrderPop,
-    SipPop
+    SipPop,
+    UserPop
   },
   data() {
     return {
@@ -405,8 +469,10 @@ export default {
       message: '',
       showMfgOrderPop: false,
       showSipPop: false,
+      showFqcCreatedByPop: false,
       choosedMfgOrderList: [],
       choosedSipList: [],
+      choosedFqcCreatedByList: [],
       sipMeta: null,
       fqcDefectRows: [],
       fqcDefectList: [],
@@ -414,6 +480,7 @@ export default {
       showFqcDefectPicker: false,
       fqcDefectPickIndex: -1,
       fqcDefectSearchKeyword: '',
+      matrixScrollLeft: {},
       controlPlanStage: STAGE_IPQC,
       formData: {
         InspOrderNo: '',
@@ -536,8 +603,24 @@ export default {
       if (this.isFqc) return 'QCM.FQCOrder.Audit';
       return this.isFirstArticle ? 'QCM.IPQCOrder.Audit' : 'QCM.InspOrder.Audit';
     },
+    permDelete() {
+      if (this.isFqc) return 'QCM.FQCOrder.Delete';
+      return this.isFirstArticle ? 'QCM.IPQCOrder.Delete' : 'QCM.InspOrder.Delete';
+    },
+    canDelete() {
+      if (!this.InspOrderId) return false;
+      const status = Number(this.formData.InspOrderStatus);
+      if (status !== 0 && status !== 100) return false;
+      return !this.DisabledBtn(this.permDelete);
+    },
+    showDeleteOnly() {
+      return this.canDelete && !this.isJudgeMode && !this.showInspectActions && !this.showJudgedActions && !this.showReviewedActions;
+    },
     bottomPadding() {
-      if (this.showInspectActions || this.showJudgedActions || this.showReviewedActions) {
+      if (this.showFqcResultSection) {
+        return 'calc(160px + env(safe-area-inset-bottom))';
+      }
+      if (this.showInspectActions || this.showJudgedActions || this.showReviewedActions || this.showDeleteOnly) {
         return 'calc(100px + env(safe-area-inset-bottom))';
       }
       if (this.isJudgeMode) return 'calc(120px + env(safe-area-inset-bottom))';
@@ -562,9 +645,33 @@ export default {
       });
     },
     judgeResultOptions() {
-      return (this.InspOrderResultList || [])
-        .filter((x) => Number(x.RawValue) !== 0)
-        .map((x) => ({ value: Number(x.RawValue), text: x.DisplayName }));
+      let list = (this.InspOrderResultList || []).filter((x) => Number(x.RawValue) !== 0);
+      if (this.isFirstArticle) {
+        list = list.filter((x) => x.DisplayName === '合格' || x.DisplayName === '不合格');
+      }
+      return list.map((x) => ({ value: Number(x.RawValue), text: x.DisplayName }));
+    },
+    resultTextMap() {
+      return buildResultTextMap(this.InspOrderResultList);
+    },
+    showFqcResultSection() {
+      if (!this.isFqc) return false;
+      const status = Number(this.formData.InspOrderStatus);
+      return status === 110 || status === 200;
+    },
+    fqcJudgeResultText() {
+      return getFqcResultText(this.formData, this.resultTextMap);
+    },
+    fqcJudgeResultClass() {
+      const text = this.fqcJudgeResultText;
+      if (!text || text === '-') return '';
+      return isQualifiedResult(this.formData, this.resultTextMap) ? 'fqc-result-ok' : 'fqc-result-ng';
+    },
+    fqcJudgeStampText() {
+      return getFqcResultStampText(this.formData, this.resultTextMap);
+    },
+    fqcJudgeStampClass() {
+      return getFqcResultStampClass(this.formData, this.resultTextMap);
     },
     inspTypeDisplayText() {
       const t = this.formData.InspType;
@@ -591,6 +698,7 @@ export default {
             SipInspItemId: id,
             InspItemName: d.InspItemName || d._InspItemName || '',
             ValueType: d.ValueType != null ? d.ValueType : d._ValueType,
+            ValuePrecision: d._ValuePrecision || d.ValuePrecision || 0,
             NominalValue: d._NominalValue != null ? d._NominalValue : d.NominalValue,
             LslValue: d._LslValue != null ? d._LslValue : d.LslValue,
             UslValue: d._UslValue != null ? d._UslValue : d.UslValue,
@@ -610,46 +718,47 @@ export default {
       });
       const chunkItems = (items, chunkSize) => {
         const cols = items.slice().sort((a, b) => (a.InspItemSn || 0) - (b.InspItemSn || 0));
-        if (!chunkSize || chunkSize <= 0) {
-          return cols.length ? [{ columns: cols }] : [];
-        }
         const chunks = [];
         for (let i = 0; i < cols.length; i += chunkSize) {
           chunks.push({ columns: cols.slice(i, i + chunkSize) });
         }
         return chunks;
       };
-      const byCount = {};
-      Object.values(byItem).forEach((col) => {
-        const key = col.rowCount;
-        if (!byCount[key]) byCount[key] = [];
-        byCount[key].push(col);
-      });
       const typeDefs = [
-        { key: 'numeric', chunkSize: 0, match: (c) => this.isNumericType(c.ValueType) },
-        { key: 'boolean', chunkSize: 0, match: (c) => this.isBooleanType(c.ValueType) },
-        { key: 'string', chunkSize: 0, match: (c) => !this.isNumericType(c.ValueType) && !this.isBooleanType(c.ValueType) }
+        { key: 'numeric', chunkSize: 8, match: (c) => this.isNumericType(c.ValueType) },
+        { key: 'boolean', chunkSize: 8, match: (c) => this.isBooleanType(c.ValueType) },
+        { key: 'string', chunkSize: 2, match: (c) => !this.isNumericType(c.ValueType) && !this.isBooleanType(c.ValueType) }
       ];
-      const groups = [];
-      Object.keys(byCount)
-        .map(Number)
-        .sort((a, b) => b - a)
-        .forEach((rowCount) => {
-          const items = byCount[rowCount];
-          const sns = Array.from({ length: rowCount }, (_, i) => i + 1);
-          typeDefs.forEach((tdef) => {
-            const chunks = chunkItems(items.filter(tdef.match), tdef.chunkSize);
-            if (!chunks.length) return;
-            groups.push({
-              key: rowCount + '-' + tdef.key,
-              rowCount,
-              typeKey: tdef.key,
-              sns,
-              chunks
-            });
-          });
-        });
-      return groups;
+      const typeOrder = { numeric: 0, boolean: 1, string: 2 };
+      // 按「条数 + 值类型」分组，与 Web Order.vue 一致
+      const byCountAndType = {};
+      Object.values(byItem).forEach((col) => {
+        const tdef = typeDefs.find((t) => t.match(col));
+        if (!tdef) return;
+        const key = `${col.rowCount}_${tdef.key}`;
+        if (!byCountAndType[key]) {
+          byCountAndType[key] = {
+            rowCount: col.rowCount,
+            typeKey: tdef.key,
+            chunkSize: tdef.chunkSize,
+            items: []
+          };
+        }
+        byCountAndType[key].items.push(col);
+      });
+      return Object.values(byCountAndType)
+        .sort((a, b) => {
+          if (b.rowCount !== a.rowCount) return b.rowCount - a.rowCount;
+          return (typeOrder[a.typeKey] || 0) - (typeOrder[b.typeKey] || 0);
+        })
+        .map((g) => ({
+          key: g.rowCount + '-' + g.typeKey,
+          rowCount: g.rowCount,
+          typeKey: g.typeKey,
+          sns: Array.from({ length: g.rowCount }, (_, i) => i + 1),
+          chunks: chunkItems(g.items, g.chunkSize)
+        }))
+        .filter((g) => g.chunks.length);
     },
     detailPersonnelFields() {
       const status = Number(this.formData.InspOrderStatus);
@@ -692,6 +801,7 @@ export default {
     detailPersonnelFlatFields() {
       const rows = [];
       (this.detailPersonnelFields || []).forEach((field) => {
+        if (this.isFqc && field.key === 'generated') return;
         rows.push({ key: field.key, label: field.label, value: field.name });
         rows.push({ key: field.key + '-time', label: field.timeLabel, value: field.timeText });
       });
@@ -812,6 +922,9 @@ export default {
         _qualifiedQty: this.formData._qualifiedQty,
         _unqualifiedQty: this.formData._unqualifiedQty,
         Memo: this.formData.Memo || '',
+        CreatedBy: this.formData.CreatedBy,
+        CreatedByName: this.formData.CreatedByName || '',
+        CreatedAt: this.formData.CreatedAt,
         defects: this.fqcDefectRows
       });
     },
@@ -820,8 +933,24 @@ export default {
         _qualifiedQty: this.formData._qualifiedQty,
         _unqualifiedQty: this.formData._unqualifiedQty,
         Memo: this.formData.Memo || '',
+        CreatedBy: this.formData.CreatedBy,
+        CreatedByName: this.formData.CreatedByName || '',
+        CreatedAt: this.formData.CreatedAt,
         defects: this.fqcDefectRows
       });
+    },
+    openFqcCreatedByPop() {
+      if (!this.fqcCanEditDefects) return;
+      this.choosedFqcCreatedByList = this.formData.CreatedBy
+        ? [{ UserId: this.formData.CreatedBy, UserName: this.formData.CreatedByName || '' }]
+        : [];
+      this.showFqcCreatedByPop = true;
+    },
+    onFqcCreatedByChoose(list) {
+      if (!list || !list.length) return;
+      this.$set(this.formData, 'CreatedBy', list[0].UserId);
+      this.$set(this.formData, 'CreatedByName', list[0].UserName || '');
+      this.choosedFqcCreatedByList = list;
     },
     addFqcDefectRow() {
       this.fqcDefectRows.push({ DefectClass: null, DefectId: null, Quantity: null });
@@ -863,7 +992,20 @@ export default {
       data._unqualifiedQty = Math.max(qty - qualified, 0);
       data.MfgOrderNo = data.MfgOrderNo || data.ErpMfgOrderNo || '';
       data.InspOrderDetail = [];
+      if (!data.CreatedBy) {
+        data.CreatedBy = uni.getStorageSync('UserId');
+        data.CreatedByName = uni.getStorageSync('UserName') || '';
+      }
+      if (!data.CreatedAt) {
+        data.CreatedAt = this.$moment().format('YYYY-MM-DD HH:mm:ss');
+      } else {
+        const m = this.$moment(data.CreatedAt);
+        data.CreatedAt = m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : data.CreatedAt;
+      }
       this.formData = Object.assign({}, this.formData, data);
+      this.choosedFqcCreatedByList = data.CreatedBy
+        ? [{ UserId: data.CreatedBy, UserName: data.CreatedByName || '' }]
+        : [];
       this.fqcDefectRows = (data.InspOrderDefectDetail || []).map((d) => ({
         InspOrderDefectDetailId: d.InspOrderDefectDetailId || 0,
         DefectId: d.DefectId,
@@ -883,6 +1025,18 @@ export default {
         if (this.$refs.popup) this.$refs.popup.open();
         return;
       }
+      if (!this.formData.CreatedBy) {
+        this.type = 'error';
+        this.message = '请选择检验员';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
+      }
+      if (!this.formData.CreatedAt) {
+        this.type = 'error';
+        this.message = '请填写检验时间';
+        if (this.$refs.popup) this.$refs.popup.open();
+        return;
+      }
       this.loadingSubmit = true;
       const payload = {
         ...this.prepareFormDataForSave(),
@@ -890,8 +1044,8 @@ export default {
         QualifiedQty: qualified,
         InspOrderDetail: [],
         InspOrderDefectDetail: buildFqcDefectPayload(this.fqcDefectRows),
-        CreatedBy: uni.getStorageSync('UserId'),
-        CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss')
+        CreatedBy: this.formData.CreatedBy,
+        CreatedAt: this.formData.CreatedAt
       };
       Object.keys(payload).forEach((key) => {
         if (key.startsWith('_')) delete payload[key];
@@ -906,6 +1060,13 @@ export default {
           this.formData.QualifiedQty = payload.QualifiedQty;
           this.updateFqcSnapshot();
           uni.$emit('refreshQualityList');
+          this.syncProdCpltOrderQty(qualified).then((ok) => {
+            if (ok === false) {
+              this.type = 'error';
+              this.message = '质检单已保存，但完工单数量同步失败';
+              if (this.$refs.popup) this.$refs.popup.open();
+            }
+          });
         } else {
           this.type = 'error';
           this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '保存失败';
@@ -914,6 +1075,29 @@ export default {
       }).catch(() => {
         this.loadingSubmit = false;
       });
+    },
+    syncProdCpltOrderQty(qualified) {
+      const sourceId = this.formData.SourceId;
+      if (!sourceId || String(this.formData.SourceType) !== 'ProdCpltOrder') {
+        return Promise.resolve(null);
+      }
+      return this.$http.post('/api/OrderMgmt/GetProdCpltOrderList', JSON.stringify({
+        PageCondition: { PageIndex: 1, PageSize: 1 },
+        FilterConditions: [{
+          FieldName: 'ProdCpltOrderId',
+          FieldValues: [sourceId],
+          Operator: 'Equals'
+        }]
+      })).then((res) => {
+        if (!this.$isApiSuccess(res)) return false;
+        const list = (this.$getApiData(res) || {}).Collection || [];
+        const cplt = list[0];
+        if (!cplt) return false;
+        cplt.Qty = qualified;
+        return this.$http.post('/api/OrderMgmt/UpdateProdCpltOrder', JSON.stringify(cplt)).then((updRes) => {
+          return this.$isApiSuccess(updRes);
+        });
+      }).catch(() => false);
     },
     formatDateTime(val) {
       if (!val) return '--';
@@ -970,6 +1154,14 @@ export default {
         gridTemplateColumns: `repeat(${count}, ${colWidth}px)`,
         width: width + 'px'
       };
+    },
+    matrixScrollKey(group, ci) {
+      return `${group.key}-${ci}`;
+    },
+    onMatrixHScroll(e, key) {
+      const left = (e.detail && e.detail.scrollLeft) || 0;
+      if ((this.matrixScrollLeft[key] || 0) === left) return;
+      this.$set(this.matrixScrollLeft, key, left);
     },
     isResultPicked(cell) {
       if (!cell) return false;
@@ -1029,23 +1221,50 @@ export default {
     },
     buildDetailFromSip(sip) {
       const items = (sip.SipInspItem || []).slice().sort((a, b) => a.InspItemSn - b.InspItemSn);
-      return items.map((item) => ({
-        InspSn: item.InspItemSn,
-        SipInspItemId: item.SipInspItemId,
-        InspItemValue: item.ValueType == 1000 || item.ValueType == '1000' ? '' : (item.ValueType == 2000 || item.ValueType == '2000' ? null : ''),
-        InspResult: 0,
-        _InspItemName: item.InspItemName,
-        _InspItemType: item.InspItemType,
-        _ValueType: item.ValueType,
-        _ValuePrecision: item.ValuePrecision,
-        _NominalValue: item.NominalValue,
-        _LslValue: item.LslValue,
-        _UslValue: item.UslValue,
-        _Specification: item.Specification,
-        _IsSpcItem: item.IsSpcItem,
-        _IsKey: item.IsKey,
-        IsKey: item.IsKey
-      }));
+      return items.map((item) => {
+        const { InspItemValue, InspResult } = this.resolveDefaultInspValue(item);
+        return {
+          InspSn: item.InspItemSn,
+          SipInspItemId: item.SipInspItemId,
+          InspItemValue,
+          InspResult,
+          _InspItemName: item.InspItemName,
+          _InspItemType: item.InspItemType,
+          _ValueType: item.ValueType,
+          _ValuePrecision: item.ValuePrecision,
+          _NominalValue: item.NominalValue,
+          _LslValue: item.LslValue,
+          _UslValue: item.UslValue,
+          _Specification: item.Specification,
+          _IsSpcItem: item.IsSpcItem,
+          _IsKey: item.IsKey,
+          IsKey: item.IsKey
+        };
+      });
+    },
+    /** 按 SIP 项 ValueDefault 预填检验值/结果（对齐 Web） */
+    resolveDefaultInspValue(sipItem) {
+      const def = sipItem.ValueDefault;
+      const empty = def === '' || def == null;
+      if (this.isBooleanType(sipItem.ValueType)) {
+        if (empty) return { InspItemValue: '', InspResult: 0 };
+        const ok = def === '1' || def === 1 || def === true || def === 'OK';
+        const ng = def === '0' || def === 0 || def === false || def === 'NG';
+        if (ok) return { InspItemValue: 'OK', InspResult: 1 };
+        if (ng) return { InspItemValue: 'NG', InspResult: -1 };
+        return { InspItemValue: '', InspResult: 0 };
+      }
+      if (this.isNumericType(sipItem.ValueType)) {
+        if (empty) return { InspItemValue: '', InspResult: 0 };
+        const val = typeof def === 'number' ? def : parseFloat(def);
+        if (Number.isNaN(val)) return { InspItemValue: '', InspResult: 0 };
+        let pass = true;
+        if (this.hasNumericLimit(sipItem.LslValue) && val < this.toNumericLimit(sipItem.LslValue)) pass = false;
+        if (this.hasNumericLimit(sipItem.UslValue) && val > this.toNumericLimit(sipItem.UslValue)) pass = false;
+        return { InspItemValue: String(val), InspResult: pass ? 1 : -1 };
+      }
+      if (empty) return { InspItemValue: '', InspResult: 0 };
+      return { InspItemValue: String(def), InspResult: 0 };
     },
     enrichDetailFromSip(sip, details) {
       const map = {};
@@ -1402,8 +1621,15 @@ export default {
         return;
       }
       this.isJudgeMode = true;
-      this.judgeResult = null;
+      this.judgeResult = this.resolveDefaultJudgeResult();
       this.applyNavTitle('判定');
+    },
+    resolveDefaultJudgeResult() {
+      if (!this.isFqc) return null;
+      const prev = resolveInspOrderResultValue(this.formData);
+      if (prev != null && prev !== '' && Number(prev) !== 0) return Number(prev);
+      const qualified = (this.InspOrderResultList || []).find((x) => x.DisplayName === '合格');
+      return qualified ? Number(qualified.RawValue) : 1;
     },
     cancelJudgeMode() {
       this.isJudgeMode = false;
@@ -1487,6 +1713,30 @@ export default {
           doc.loadingSubmit = false;
         });
       }).catch(() => { });
+    },
+    deleteOrder() {
+      if (!this.canDelete) return;
+      const doc = this;
+      uni.showModal({
+        title: '提示',
+        content: '确定删除该质检单吗？',
+        success(res) {
+          if (!res.confirm) return;
+          doc.$http.get('/api/QualityMgmt/DeleteInspOrderById?id=' + doc.InspOrderId).then((res2) => {
+            if (doc.$isApiSuccess(res2)) {
+              doc.type = 'success';
+              doc.message = '删除成功';
+              if (doc.$refs.popup) doc.$refs.popup.open();
+              uni.$emit('refreshQualityList');
+              setTimeout(() => { uni.navigateBack(); }, 800);
+            } else {
+              doc.type = 'error';
+              doc.message = doc.$errorMsg(doc.$getApiBody(res2));
+              if (doc.$refs.popup) doc.$refs.popup.open();
+            }
+          }).catch(() => {});
+        }
+      });
     },
     doAction(type) {
       if (!type) return;
@@ -1955,7 +2205,7 @@ export default {
 		bottom: 0;
 		height: 100px;
 		width: 100%;
-		z-index: 1;
+		z-index: 5;
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -2140,6 +2390,11 @@ export default {
 
 	.matrix-wrap {
 		padding: 0;
+		overflow: visible;
+	}
+
+	.section-content.matrix-wrap {
+		overflow: visible;
 	}
 
 	.matrix-count-box {
@@ -2148,15 +2403,12 @@ export default {
 		border-radius: 4px;
 		padding: 12px;
 		margin-bottom: 12px;
-	}
-
-	.matrix-type-block + .matrix-type-block {
-		padding-top: 12px;
-		border-top: 1px dashed #e4e7ed;
+		overflow: visible;
 	}
 
 	.matrix-type-chunk {
 		margin-bottom: 12px;
+		overflow: visible;
 	}
 
 	.matrix-type-chunk:last-child {
@@ -2164,7 +2416,71 @@ export default {
 	}
 
 	.matrix-h-scroll {
+		flex: 1;
+		width: 0;
+		min-width: 0;
+	}
+
+	.matrix-h-scroll-head {
+		height: auto;
+	}
+
+	.matrix-h-scroll-body {
 		width: 100%;
+	}
+
+	.matrix-body-scroll-inner {
+		width: max-content;
+		min-width: 100%;
+		box-sizing: border-box;
+	}
+
+	.matrix-split-row {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.matrix-left-col {
+		flex-shrink: 0;
+		width: 64px;
+	}
+
+	.matrix-header-wrap {
+		position: -webkit-sticky;
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: #fff;
+		border-bottom: 1px solid #dcdfe6;
+	}
+
+	/* #ifdef H5 */
+	.matrix-header-wrap {
+		top: var(--window-top, 44px);
+	}
+
+	/* #endif */
+
+	.matrix-body-block .matrix-data-row,
+	.matrix-body-scroll-inner .matrix-data-row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		margin-top: 10px;
+	}
+
+	.matrix-body-scroll-inner .matrix-data-row:first-child {
+		margin-top: 0;
+	}
+
+	.sn-badge-sticky {
+		position: -webkit-sticky;
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		background: #fff;
+		box-shadow: 4px 0 6px -4px rgba(0, 0, 0, 0.08);
 	}
 
 	.matrix-table {
@@ -2181,7 +2497,7 @@ export default {
 	}
 
 	.matrix-data-row {
-		margin-top: 10px;
+		margin-top: 0;
 		align-items: center;
 	}
 
@@ -2189,6 +2505,10 @@ export default {
 	.sn-spacer {
 		flex-shrink: 0;
 		width: 64px;
+	}
+
+	.sn-spacer {
+		height: 28px;
 	}
 
 	.meta-label {
@@ -2218,7 +2538,7 @@ export default {
 	}
 
 	.section-divider {
-		margin: 10px 0 0 74px;
+		margin: 10px 0 0;
 		border-top: 1px solid #dcdfe6;
 	}
 
@@ -2376,6 +2696,103 @@ export default {
 		font-size: 15px;
 		font-weight: 600;
 		color: #333;
+	}
+
+	.fqc-result-section {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: calc(100px + env(safe-area-inset-bottom));
+		padding: 12px 20px;
+		background: #fff;
+		z-index: 4;
+	}
+
+	.fqc-result-value {
+		font-size: 15px;
+		font-weight: 600;
+		color: #333;
+	}
+
+	.fqc-result-value.fqc-result-ok {
+		color: var(--color-status-green, #32ce7b);
+	}
+
+	.fqc-result-value.fqc-result-ng {
+		color: var(--color-status-red, #f7514a);
+	}
+
+	.fqc-result-stamp {
+		position: fixed;
+		left: 50%;
+		bottom: calc(150px + env(safe-area-inset-bottom));
+		width: 76px;
+		height: 76px;
+		transform: translateX(-50%) rotate(-24deg);
+		opacity: 0.92;
+		pointer-events: none;
+		z-index: 4;
+	}
+
+	.fqc-result-stamp.insp-result-stamp-ok {
+		color: var(--color-status-green, #32ce7b);
+	}
+
+	.fqc-result-stamp.insp-result-stamp-ng {
+		color: var(--color-status-red, #f7514a);
+	}
+
+	.fqc-stamp-ring {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		border: 2px solid currentColor;
+		box-sizing: border-box;
+		box-shadow: inset 0 0 0 1px currentColor;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 6px 4px;
+	}
+
+	.fqc-stamp-stars {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		line-height: 1;
+	}
+
+	.fqc-stamp-star {
+		font-size: 8px;
+		line-height: 1;
+		margin: 0 2px;
+		color: currentColor;
+	}
+
+	.fqc-stamp-label {
+		min-width: 58px;
+		max-width: 66px;
+		padding: 4px 5px;
+		border: 2px solid currentColor;
+		border-radius: 4px;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: rgba(255, 255, 255, 0.78);
+		margin: 2px 0;
+	}
+
+	.fqc-stamp-text {
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 1px;
+		line-height: 1.15;
+		white-space: nowrap;
+		color: currentColor;
 	}
 
 	.mini-btn {

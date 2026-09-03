@@ -114,7 +114,7 @@ const RECEIVE_STATUS_BORDER = {
 };
 const RECEIVE_STATUS_BADGE = {
   0: 'state-item-orange',
-  1: 'state-item-yellow',
+  1: 'state-item-purple',
   2: 'state-item-green'
 };
 const DEFAULT_RECEIVE_STATUS = '0,1';
@@ -239,6 +239,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }, {
+            FieldName: 'HasWorkCenter',
+            FieldValues: [true],
+            Operator: 'Equals'
           }],
           SortConditions: [{ FieldName: 'SortNo', Operator: 'ASC' }]
         };
@@ -484,6 +488,7 @@ export default {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
+	background: #f5f6f8;
 }
 
 .top-tit-container {
@@ -491,6 +496,12 @@ export default {
 	min-height: 44px;
 	padding: 6px 10px;
 	box-sizing: border-box;
+	background: #fff;
+}
+
+.my-tab-out,
+.handle-container {
+	background: #fff;
 }
 
 .top-tit-item {
@@ -584,7 +595,8 @@ export default {
 	box-sizing: border-box;
 	background: #fff;
 	overflow: hidden;
-	border: 1px solid var(--border-color2);
+	border: 1px solid #e8e8e8;
+	border-left: 4px solid var(--color-status-orange);
 }
 
 .swipe-action-item:nth-child(2n-1) {
@@ -616,20 +628,24 @@ export default {
 	background-color: var(--color-status-yellow);
 }
 
+.state-item-purple {
+	background-color: var(--color-status-purple);
+}
+
 .state-item-green {
 	background-color: var(--color-status-green);
 }
 
 .swipe-action-item-receive-0 {
-	border: 1px solid var(--color-status-orange) !important;
+	border-left-color: var(--color-status-orange);
 }
 
 .swipe-action-item-receive-1 {
-	border: 1px solid var(--color-status-yellow) !important;
+	border-left-color: var(--color-status-purple);
 }
 
 .swipe-action-item-receive-2 {
-	border: 1px solid var(--color-status-green) !important;
+	border-left-color: var(--color-status-green);
 }
 
 </style>

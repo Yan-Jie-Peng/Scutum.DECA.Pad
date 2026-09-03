@@ -206,6 +206,11 @@ export default {
           FieldValues: [uni.getStorageSync('defaultSiteId')],
           Operator: 'equals'
         })
+        filter.push({
+          FieldName: 'HasWorkCenter',
+          FieldValues: [true],
+          Operator: 'Equals'
+        })
         if (this.searchRoleInputIn) {
           filter.push({
             FieldName: 'AreaName',

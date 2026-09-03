@@ -12,11 +12,13 @@
 						:class="['view-switch__item', { 'is-active': currentItem === statusFilterAll }]"
 						@click="clickState(statusFilterAll)">
 						全部
+						<text v-if="getStatusTabCount(statusFilterAll) > 0" class="insp-status-tab-badge">{{ getStatusTabCount(statusFilterAll) }}</text>
 					</view>
 					<view v-for="item in InspOrderStatusList" :key="item.RawValue"
 						:class="['view-switch__item', { 'is-active': currentItem == String(item.RawValue) }]"
 						@click="clickState(String(item.RawValue))">
 						{{ item.DisplayName }}
+						<text v-if="getStatusTabCount(item.RawValue) > 0" class="insp-status-tab-badge">{{ getStatusTabCount(item.RawValue) }}</text>
 					</view>
 				</view>
 			</view>
@@ -57,7 +59,7 @@
 							class="quality-card" @click="clickList(item)">
 							<view class="text-row" style="justify-content: space-between;align-items:center;">
 								<view class="text-title text-title-head" style="flex:1;overflow:hidden;text-overflow:ellipsis;">
-									{{ isStatusTabMode ? (item.AreaName || '--') : item.InspOrderNo }}
+									{{ item.InspOrderNo }}
 								</view>
 								<view :class="getStatusBadgeClass(item.InspOrderStatus)" class="state-item">
 									{{ getInspOrderStatusText(item.InspOrderStatus) }}
@@ -70,10 +72,6 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.MfgOrderNo || '--' }}</view>
 									</view>
 									<view class="text-row">
-										<view class="text-title card-label">检验单号</view>
-										<view class="text-normal text-ellipsis card-value">{{ item.InspOrderNo || '--' }}</view>
-									</view>
-									<view class="text-row">
 										<view class="text-title card-label">产品编码</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.InventoryCode || '--' }}</view>
 									</view>
@@ -82,20 +80,20 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.InventoryName || '--' }}</view>
 									</view>
 									<view class="text-row">
-										<view class="text-title card-label">送样员</view>
-										<view class="text-normal text-ellipsis card-value">{{ item.GeneratedByName || '--' }}</view>
-									</view>
-									<view class="text-row">
-										<view class="text-title card-label">送样时间</view>
-										<view class="text-normal text-ellipsis card-value">{{ formatDateTime(item.GeneratedAt) }}</view>
-									</view>
-									<view class="text-row">
 										<view class="text-title card-label">样本数量</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.Qty != null ? item.Qty : '--' }}</view>
 									</view>
 									<view class="text-row">
 										<view class="text-title card-label">批次</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">送样员</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.GeneratedByName || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">送样时间</view>
+										<view class="text-normal text-ellipsis card-value">{{ formatDateTime(item.GeneratedAt) }}</view>
 									</view>
 								</view>
 							</template>
@@ -106,10 +104,6 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.MfgOrderNo || '--' }}</view>
 									</view>
 									<view class="text-row">
-										<view class="text-title card-label">检验单号</view>
-										<view class="text-normal text-ellipsis card-value">{{ item.InspOrderNo || '--' }}</view>
-									</view>
-									<view class="text-row">
 										<view class="text-title card-label">产品编码</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.InventoryCode || '--' }}</view>
 									</view>
@@ -118,16 +112,20 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.InventoryName || '--' }}</view>
 									</view>
 									<view class="text-row">
-										<view class="text-title card-label">批次</view>
-										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
-									</view>
-									<view class="text-row">
-										<view class="text-title card-label">检测数量</view>
+										<view class="text-title card-label">数量</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.Qty != null ? item.Qty : '--' }}</view>
 									</view>
 									<view class="text-row">
 										<view class="text-title card-label">合格数量</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.QualifiedQty != null ? item.QualifiedQty : '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">批次</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.BatchNo || '--' }}</view>
+									</view>
+									<view class="text-row">
+										<view class="text-title card-label">检测结果</view>
+										<view class="text-normal text-ellipsis card-value" :class="fqcResultClass(item)">{{ fqcResultText(item) }}</view>
 									</view>
 								</view>
 							</template>
@@ -149,6 +147,24 @@
 									<view class="text-normal text-right text-ellipsis">{{ item.Qty != null ? item.Qty : '--' }}</view>
 								</view>
 							</template>
+							<view v-if="getResultStampText(item)" class="insp-result-stamp"
+								:class="getResultStampClass(item)">
+								<view class="insp-stamp-ring">
+									<view class="insp-stamp-stars insp-stamp-stars-top">
+										<text class="insp-stamp-star">★</text>
+										<text class="insp-stamp-star">★</text>
+										<text class="insp-stamp-star">★</text>
+									</view>
+									<view class="insp-stamp-label">
+										<text class="insp-stamp-text">{{ getResultStampText(item) }}</text>
+									</view>
+									<view class="insp-stamp-stars insp-stamp-stars-bottom">
+										<text class="insp-stamp-star">★</text>
+										<text class="insp-stamp-star">★</text>
+										<text class="insp-stamp-star">★</text>
+									</view>
+								</view>
+							</view>
 						</view>
 					</view>
 					<no-data v-else-if="!loadingData"></no-data>
@@ -172,11 +188,11 @@ import screenPopup from '../../components/screenPopup.vue';
 import FirstArticleCreatePopup from '../../components/FirstArticleCreatePopup.vue';
 import FqcCreatePopup from '../../components/FqcCreatePopup.vue';
 import moment from '@/common/js/moment.js';
-import { getQualityListTitle, isFqcMenuType, STAGE_FQC } from '@/common/js/qualityLabels.js';
+import { getQualityListTitle, isFqcMenuType, STAGE_FQC, getInspOrderResultStampText, getInspOrderResultStampClass, buildResultTextMap, getFqcResultText, getFqcResultStampText, getFqcResultStampClass, isQualifiedResult } from '@/common/js/qualityLabels.js';
 
 const STATUS_FILTER_ALL = 'all';
 const STATUS_BORDER = {
-  0: 'swipe-action-item-grey',
+  0: 'swipe-action-item-orange',
   100: 'swipe-action-item-green',
   110: 'swipe-action-item-purple',
   200: 'swipe-action-item-blue'
@@ -230,7 +246,10 @@ export default {
       },
       screenPopupDataList: [],
       InspOrderStatusList: [],
+      statusCountMap: {},
       InspTypeList: [],
+      InspOrderResultList: [],
+      resultTextMap: {},
       tabWidth: 0,
       tabIndex: 0,
       AreaList: []
@@ -314,6 +333,12 @@ export default {
       this.currentItem = STATUS_FILTER_ALL;
       if (this.isStatusTabMode) {
         this.loadInspOrderStatusList().then(() => {
+          if (this.isFqcMode) {
+            return this.loadInspOrderResultList().then(() => {
+              this.loadData();
+              this.initScrollHeight();
+            });
+          }
           this.loadData();
           this.initScrollHeight();
         });
@@ -328,6 +353,9 @@ export default {
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     if (this.isStatusTabMode) {
       await this.loadInspOrderStatusList();
+      if (this.isFqcMode) {
+        await this.loadInspOrderResultList();
+      }
     }
     this.loadData();
     this.getInspTypeList();
@@ -361,6 +389,22 @@ export default {
     getStatusBadgeClass(status) {
       return STATUS_BADGE[String(status)] || 'state-item-grey';
     },
+    getResultStampText(item) {
+      if (this.isFqcMode) return getFqcResultStampText(item, this.resultTextMap);
+      return getInspOrderResultStampText(item);
+    },
+    getResultStampClass(item) {
+      if (this.isFqcMode) return getFqcResultStampClass(item, this.resultTextMap);
+      return getInspOrderResultStampClass(item);
+    },
+    fqcResultText(item) {
+      return getFqcResultText(item, this.resultTextMap);
+    },
+    fqcResultClass(item) {
+      const text = this.fqcResultText(item);
+      if (!text || text === '-') return '';
+      return isQualifiedResult(item, this.resultTextMap) ? 'fqc-result-ok' : 'fqc-result-ng';
+    },
     loadInspOrderStatusList() {
       return this.$http.post('/api/QualityMgmt/GetInspOrderStatusList', JSON.stringify({})).then((res) => {
         if (this.$isApiSuccess(res)) {
@@ -368,6 +412,14 @@ export default {
           if (!this.currentItem) {
             this.currentItem = STATUS_FILTER_ALL;
           }
+        }
+      });
+    },
+    loadInspOrderResultList() {
+      return this.$http.post('/api/QualityMgmt/GetInspOrderResultList', JSON.stringify({})).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          this.InspOrderResultList = this.$getApiData(res) || [];
+          this.resultTextMap = buildResultTextMap(this.InspOrderResultList);
         }
       });
     },
@@ -385,6 +437,10 @@ export default {
             FieldName: 'SiteId',
             FieldValues: [uni.getStorageSync('defaultSiteId')],
             Operator: 'equals'
+          }, {
+            FieldName: 'HasWorkCenter',
+            FieldValues: [true],
+            Operator: 'Equals'
           }],
           SortConditions: [{ FieldName: 'SortNo', Operator: 'ASC' }]
         };
@@ -575,35 +631,35 @@ export default {
       }
       this.loadingData = true;
       uni.showLoading({ mask: true });
-      const isAll = this.currentItem === STATUS_FILTER_ALL;
-      const statuses = isAll
-        ? (this.InspOrderStatusList || []).map((item) => Number(item.RawValue))
-        : [Number(this.currentItem)];
+      const statuses = (this.InspOrderStatusList || []).map((item) => Number(item.RawValue));
       if (!statuses.length) {
         this.loadingData = false;
         uni.hideLoading();
         this.cardList = [];
         this.TotalCount0 = 0;
+        this.statusCountMap = {};
         return;
       }
       Promise.all(statuses.map((status) => fetchFn(status)))
         .then((groups) => {
-          let list = [];
-          if (isAll) {
-            const seen = new Set();
-            groups.flat().forEach((row) => {
-              const id = row.InspOrderId;
-              if (id != null && seen.has(id)) return;
-              if (id != null) seen.add(id);
-              list.push(row);
-            });
-          } else {
-            list = groups[0] || [];
-          }
-          this.cardList = this.normalizeFirstArticleList(list);
+          this.updateStatusCountMap(groups, statuses);
+          const merged = [];
+          const seen = new Set();
+          const isAll = this.currentItem === STATUS_FILTER_ALL;
+          const sourceGroups = isAll
+            ? groups
+            : [groups[statuses.findIndex((s) => String(s) === String(this.currentItem))] || []];
+          sourceGroups.flat().forEach((row) => {
+            const id = row.InspOrderId;
+            if (id != null && seen.has(id)) return;
+            if (id != null) seen.add(id);
+            merged.push(row);
+          });
+          this.cardList = this.normalizeFirstArticleList(merged);
           this.TotalCount0 = this.cardList.length;
         })
         .catch(() => {
+          this.statusCountMap = {};
           this.type = 'error';
           this.message = '加载失败';
           if (this.$refs.popup) this.$refs.popup.open();
@@ -612,6 +668,20 @@ export default {
           this.loadingData = false;
           uni.hideLoading();
         });
+    },
+    getStatusTabCount(status) {
+      const key = String(status);
+      if (key === STATUS_FILTER_ALL) {
+        return Object.keys(this.statusCountMap || {}).reduce((sum, k) => sum + (Number(this.statusCountMap[k]) || 0), 0);
+      }
+      return Number(this.statusCountMap[key]) || 0;
+    },
+    updateStatusCountMap(groups, statuses) {
+      const map = {};
+      (statuses || []).forEach((status, idx) => {
+        map[String(status)] = this.normalizeFirstArticleList(groups[idx] || []).length;
+      });
+      this.statusCountMap = map;
     },
     loadFirstArticleData() {
       this.loadStatusGroupedList((status) => this.fetchFirstArticleList(status));
@@ -662,10 +732,13 @@ export default {
     },
     normalizeFirstArticleList(list) {
       let normalized = (list || []).slice().sort((a, b) => {
-        const ta = a.CreatedAt ? new Date(a.CreatedAt).getTime() : 0;
-        const tb = b.CreatedAt ? new Date(b.CreatedAt).getTime() : 0;
-        if (tb !== ta) return tb - ta;
-        return (b.InspOrderId || 0) - (a.InspOrderId || 0);
+        const sa = Number(a.InspOrderStatus) || 0;
+        const sb = Number(b.InspOrderStatus) || 0;
+        if (sa !== sb) return sa - sb;
+        const ta = a.GeneratedAt ? new Date(a.GeneratedAt).getTime() : 0;
+        const tb = b.GeneratedAt ? new Date(b.GeneratedAt).getTime() : 0;
+        if (ta !== tb) return ta - tb;
+        return (a.InspOrderId || 0) - (b.InspOrderId || 0);
       });
       if (this.searchData0.MfgOrderNo) {
         const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
@@ -732,6 +805,7 @@ export default {
 	width: 100%;
 	height: 100%;
 	overflow: hidden;
+	background: #f5f6f8;
 }
 
 .top-tit-container {
@@ -742,6 +816,12 @@ export default {
 	display: flex;
 	align-items: center;
 	box-sizing: border-box;
+	background: #fff;
+}
+
+.my-tab-out,
+.handle-container {
+	background: #fff;
 }
 
 .top-tit-row {
@@ -786,10 +866,13 @@ export default {
 .view-switch__item {
 	color: #333;
 	text-align: center;
-	padding: 4px 14px;
+	padding: 4px 10px;
 	border-radius: 999px;
 	box-sizing: border-box;
 	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 
 .view-switch__item.is-active {
@@ -799,6 +882,21 @@ export default {
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+.insp-status-tab-badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: 8px;
+	background: #f56c6c;
+	color: #fff;
+	font-size: 11px;
+	line-height: 1;
+	font-weight: 600;
+}
+
 .card-grid {
 	display: flex;
 	flex-wrap: wrap;
@@ -806,12 +904,98 @@ export default {
 }
 
 .quality-card {
+	position: relative;
 	background: #fff;
 	border-radius: 12px;
 	padding: 12px 10px;
 	margin-bottom: 10px;
 	box-sizing: border-box;
 	width: calc(50% - 5px);
+	border: 1px solid #e8e8e8;
+	border-left: 4px solid var(--color-status-orange);
+	overflow: hidden;
+}
+
+.insp-result-stamp {
+	position: absolute;
+	left: 50%;
+	bottom: 8px;
+	z-index: 2;
+	width: 88px;
+	height: 88px;
+	margin-left: -44px;
+	transform: rotate(-28deg);
+	opacity: 0.92;
+	pointer-events: none;
+	color: #666;
+}
+
+.insp-stamp-ring {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+	border: 2px solid currentColor;
+	box-sizing: border-box;
+	box-shadow: inset 0 0 0 1px currentColor;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 5px;
+}
+
+.insp-stamp-stars {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	line-height: 1;
+}
+
+.insp-stamp-stars-top {
+	margin-bottom: 3px;
+}
+
+.insp-stamp-stars-bottom {
+	margin-top: 3px;
+}
+
+.insp-stamp-star {
+	font-size: 9px;
+	line-height: 1;
+	margin: 0 3px;
+	color: currentColor;
+}
+
+.insp-stamp-label {
+	min-width: 68px;
+	max-width: 78px;
+	padding: 5px 6px;
+	border: 2px solid currentColor;
+	border-radius: 4px;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: rgba(255, 255, 255, 0.78);
+}
+
+.insp-stamp-text {
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: 1px;
+	line-height: 1.15;
+	white-space: nowrap;
+	color: currentColor;
+}
+
+.insp-result-stamp-ok {
+	color: var(--color-status-green, #32ce7b);
+}
+
+.insp-result-stamp-ng {
+	color: var(--color-status-red, #f7514a);
 }
 
 .card-field-rows {
@@ -840,6 +1024,14 @@ export default {
 	text-align: right;
 }
 
+.card-value.fqc-result-ok {
+	color: var(--color-status-green, #32ce7b);
+}
+
+.card-value.fqc-result-ng {
+	color: var(--color-status-red, #f7514a);
+}
+
 .card-fields-grid {
 	display: flex;
 	flex-wrap: wrap;
@@ -865,20 +1057,23 @@ export default {
 }
 
 .quality-card-border.swipe-action-item-green {
-	border: 1px solid var(--color-status-green);
+	border-left-color: var(--color-status-green);
 }
 
-.quality-card-border.swipe-action-item-orange,
+.quality-card-border.swipe-action-item-orange{
+	border-left-color: var(--color-status-orange);
+}
+
 .quality-card-border.swipe-action-item-grey {
-	border: 1px solid var(--color-status-gray);
+	border-left-color: var(--color-status-gray);
 }
 
 .quality-card-border.swipe-action-item-purple {
-	border: 1px solid var(--color-status-purple);
+	border-left-color: var(--color-status-purple);
 }
 
 .quality-card-border.swipe-action-item-blue {
-	border: 1px solid var(--color-status-blue);
+	border-left-color: var(--color-status-blue);
 }
 
 .text-title {
