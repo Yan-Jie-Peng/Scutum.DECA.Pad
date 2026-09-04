@@ -732,12 +732,12 @@ export default {
     },
     normalizeFirstArticleList(list) {
       let normalized = (list || []).slice().sort((a, b) => {
-        const sa = Number(a.InspOrderStatus) || 0;
-        const sb = Number(b.InspOrderStatus) || 0;
-        if (sa !== sb) return sa - sb;
+        // const sa = Number(a.InspOrderStatus) || 0;
+        // const sb = Number(b.InspOrderStatus) || 0;
+        // if (sa !== sb) return sa - sb; 
         const ta = a.GeneratedAt ? new Date(a.GeneratedAt).getTime() : 0;
         const tb = b.GeneratedAt ? new Date(b.GeneratedAt).getTime() : 0;
-        if (ta !== tb) return ta - tb;
+        if (ta !== tb) return tb - ta;
         return (a.InspOrderId || 0) - (b.InspOrderId || 0);
       });
       if (this.searchData0.MfgOrderNo) {
@@ -905,6 +905,7 @@ export default {
 
 .quality-card {
 	position: relative;
+	z-index: 0;
 	background: #fff;
 	border-radius: 12px;
 	padding: 12px 10px;

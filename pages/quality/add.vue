@@ -243,6 +243,7 @@
 													:key="'c-' + col.SipInspItemId + '-' + sn">
 													<template v-if="cellOf(col.SipInspItemId, sn)">
 														<uni-easyinput v-if="group.typeKey === 'numeric'" class="cell-input"
+															:class="{ 'cell-input-out-range': isNumericOutOfRange(cellOf(col.SipInspItemId, sn), col) }"
 															type="digit" v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
 															:disabled="detailDisabled" placeholder="值"
 															@change="onNumericChange(cellOf(col.SipInspItemId, sn), col)" />
@@ -311,6 +312,7 @@
 											@change="(e)=>{item.InspItemValue=e.target.value?'OK':'NG'; changeInspItemValue(item)}"
 											v-if="item._ValueType==1000 || item._ValueType=='1000' || item.ValueType==1000" />
 										<uni-easyinput class="value-input" type="number" v-model="item.InspItemValue"
+											:class="{ 'value-input-out-range': isInspItemOutOfRange(item) }"
 											placeholder="请输入检测值" :disabled="detailDisabled" v-else-if="item._ValueType==2000 || item._ValueType=='2000' || item.ValueType==2000"
 											@change="changeInspItemValue(item)" />
 										<uni-easyinput class="value-input" type="text" v-model="item.InspItemValue"
@@ -1172,6 +1174,16 @@ export default {
       const sel = this.$refs.judgeResultSelect;
       if (sel && sel.showSelector) sel.showSelector = false;
     },
+    isNumericOutOfRange(cell, col) {
+      if (!cell) return false;
+      const raw = cell.InspItemValue;
+      if (raw === '' || raw == null) return false;
+      const val = parseFloat(raw);
+      if (Number.isNaN(val)) return false;
+      if (this.hasNumericLimit(col.LslValue) && val < this.toNumericLimit(col.LslValue)) return true;
+      if (this.hasNumericLimit(col.UslValue) && val > this.toNumericLimit(col.UslValue)) return true;
+      return false;
+    },
     onNumericChange(cell, col) {
       if (!cell) return;
       const val = parseFloat(cell.InspItemValue);
@@ -1205,6 +1217,22 @@ export default {
       if (val === null || val === undefined) return val;
       const n = typeof val === 'string' ? parseInt(val, 10) : val;
       return Number.isNaN(n) ? val : n;
+    },
+    isInspItemOutOfRange(item) {
+      if (!item) return false;
+      const valueType = item._ValueType != null ? item._ValueType : item.ValueType;
+      if (valueType != 2000 && valueType != '2000') return false;
+      const raw = item.InspItemValue;
+      if (raw === '' || raw == null) return false;
+      const val = parseFloat(raw);
+      if (Number.isNaN(val)) return false;
+      const lsl = item._LslValue != null ? item._LslValue : item.LslValue;
+      const usl = item._UslValue != null ? item._UslValue : item.UslValue;
+      const nominal = item._NominalValue != null ? item._NominalValue : item.NominalValue;
+      if (lsl && val < parseFloat(lsl)) return true;
+      if (usl && val > parseFloat(usl)) return true;
+      if (!lsl && !usl && nominal && parseFloat(nominal) !== val) return true;
+      return false;
     },
     changeInspItemValue(item) {
       const valueType = item._ValueType != null ? item._ValueType : item.ValueType;
@@ -2048,6 +2076,16 @@ export default {
 		flex: 1;
 	}
 
+	.value-input-out-range /deep/ .uni-easyinput__content-input {
+		color: #f7514a;
+		font-weight: 600;
+	}
+
+	.value-input-out-range /deep/ .uni-easyinput__content {
+		border-color: #f7514a;
+		background-color: rgba(247, 81, 74, 0.06);
+	}
+
 	.defect-block {
 		overflow: hidden;
 		margin-top: 12px;
@@ -2602,6 +2640,16 @@ export default {
 
 	.cell-input {
 		width: 100%;
+	}
+
+	.cell-input-out-range /deep/ .uni-easyinput__content-input {
+		color: #f7514a;
+		font-weight: 600;
+	}
+
+	.cell-input-out-range /deep/ .uni-easyinput__content {
+		border-color: #f7514a;
+		background-color: rgba(247, 81, 74, 0.06);
 	}
 
 	.string-cell {
