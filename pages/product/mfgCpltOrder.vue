@@ -46,7 +46,10 @@
 					</uni-forms-item> -->
 
           <uni-forms-item required label="合格数量" name="Qty">
-            <uni-easyinput :disabled="pageDisabled" type="number" v-model="formData.Qty" :placeholder="$t('Placeholder.WorkOrder_Qty')" />
+            <view class="qty-row">
+              <uni-easyinput :disabled="pageDisabled" type="number" v-model="formData.Qty" :placeholder="$t('Placeholder.WorkOrder_Qty')" />
+              <view v-if="!pageDisabled" class="auto-read-btn" @click="autoReadQty">读取</view>
+            </view>
           </uni-forms-item>
           <uni-forms-item label="不合格数量" name="BadQty">
             <uni-easyinput :disabled="pageDisabled" type="number" v-model="formData.BadQty" :placeholder="$t('Placeholder.WorkOrder_Qty')" />
@@ -249,6 +252,57 @@ export default {
       this.$set(this.formData, 'OpUserId', list[0].UserId)
       this.$set(this.formData, 'OpUserName', list[0].UserName)
       this.choosedUserList = list
+    },
+    autoReadQty() {
+      const workOrderId = this.formData.WorkOrderId || this.WorkOrderId;
+      if (!workOrderId) {
+        this.type = 'warn';
+        this.message = '请先选择生产工单';
+        this.$refs.popup.open();
+        return;
+      }
+      this.$http.post('/api/OrderMgmt/GetWorkOrderAutoCpltQty', JSON.stringify([Number(workOrderId)])).then(res => {
+        if (this.$isApiSuccess(res)) {
+          const list = this.$getApiData(res) || [];
+          const dto = list[0];
+          if (!dto || dto.CurrentCpltQty == null || dto.CurrentCpltQty === '') {
+            this.type = 'warn';
+            this.message = '未获取到报工数量';
+            this.$refs.popup.open();
+            return;
+          }
+          this.showAutoCpltConfirm(dto, (qty) => {
+            this.$set(this.formData, 'Qty', qty);
+          });
+        } else {
+          this.type = 'error';
+          this.message = this.$errorMsg(this.$getApiBody(res)) || '读取失败';
+          this.$refs.popup.open();
+        }
+      }).catch(() => {
+        this.type = 'error';
+        this.message = '读取失败';
+        this.$refs.popup.open();
+      });
+    },
+    showAutoCpltConfirm(dto, onConfirm) {
+      const content = '开始生产时间：' + this.formatAutoTime(dto.LastestProductDateTime) + '\n' +
+        '最新报工时间：' + this.formatAutoTime(dto.LastestCpltDateTime) + '\n' +
+        '自动采集数量：' + dto.CurrentCpltQty;
+      uni.showModal({
+        title: '读取报工数量',
+        content: content,
+        success: (res) => {
+          if (res.confirm && onConfirm) {
+            onConfirm(dto.CurrentCpltQty);
+          }
+        }
+      });
+    },
+    formatAutoTime(val) {
+      if (val == null || val === '') return '--';
+      const m = this.$moment(val);
+      return m && m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : String(val);
     },
     loadWorkOrderInfo(workOrderId) {
       if (!workOrderId) return;
@@ -553,6 +607,30 @@ export default {
   right: 0;
   background-color: rgba(0, 0, 0, 0.4);
   z-index: 10;
+}
+
+.qty-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.qty-row /deep/ .uni-easyinput {
+  flex: 1;
+  min-width: 0;
+}
+
+.auto-read-btn {
+  flex-shrink: 0;
+  margin-left: 8px;
+  height: 36px;
+  line-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #dc3040;
+  border: 1px solid #dc3040;
+  border-radius: 4px;
+  background: #fff;
 }
 
 .tabs-container {

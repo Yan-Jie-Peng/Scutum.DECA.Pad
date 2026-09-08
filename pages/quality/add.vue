@@ -81,6 +81,9 @@
 					<uni-easyinput type="text" v-model="formData.BatchNo" :placeholder="isFirstArticle ? '批次' : '请输入产品批次'"
 						:disabled="headerDisabled" />
 				</uni-forms-item>
+				<uni-forms-item label="工单数量" v-if="isFirstArticle">
+					<uni-easyinput type="number" :modelValue="formData.WorkOrderQty" disabled />
+				</uni-forms-item>
 				<uni-forms-item label="样本数量" v-if="isFirstArticle">
 					<uni-easyinput type="number" v-model="formData.Qty" disabled />
 				</uni-forms-item>
@@ -492,6 +495,7 @@ export default {
         SourceType: 'MfgOrder',
         WorkOrderNo: '',
         WorkOrderId: null,
+        WorkOrderQty: '',
         InventoryCode: '',
         InventoryName: '',
         InventoryModelNo: '',
@@ -1338,6 +1342,7 @@ export default {
       delete data.SourceNo;
       delete data.WorkOrderNo;
       delete data.WorkOrderId;
+      delete data.WorkOrderQty;
       delete data.MfgOrderNo;
       delete data.ErpMfgOrderNo;
       delete data.GeneratedByName;
@@ -1412,6 +1417,7 @@ export default {
       this.$set(this.formData, 'SourceId', row.MfgOrderId);
       this.$set(this.formData, 'SourceNo', row.MfgOrderNo);
       this.$set(this.formData, 'SourceType', 'MfgOrder');
+      this.$set(this.formData, 'WorkOrderQty', row.Qty);
       this.$set(this.formData, 'InventoryId', row.ProductId);
       this.$set(this.formData, 'InventoryName', row.ProductName);
       this.$set(this.formData, 'InventoryCode', row.ProductCode || '');
@@ -1509,6 +1515,7 @@ export default {
           this.$set(this.formData, 'InventoryName', row.ProductName);
           this.$set(this.formData, 'InventoryCode', row.ProductCode);
           this.$set(this.formData, 'InventoryModelNo', row.ProductModelNo);
+          this.$set(this.formData, 'WorkOrderQty', row.Qty);
           if (row.MfgOrderId) {
             this.$set(this.formData, 'SourceId', row.MfgOrderId);
             this.$set(this.formData, 'SourceNo', row.MfgOrderNo || this.formData.SourceNo);

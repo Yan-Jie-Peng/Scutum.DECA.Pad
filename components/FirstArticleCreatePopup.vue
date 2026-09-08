@@ -37,6 +37,9 @@
 							<uni-easyinput class="input-readonly input-readonly-suffix" suffixIcon="search"
 								@iconClick="openSipPop" :modelValue="sipDisplayName" placeholder="请选择质检规程" disabled />
 						</uni-forms-item>
+						<uni-forms-item label="工单数量">
+							<uni-easyinput type="number" :modelValue="addForm.WorkOrderQty" disabled />
+						</uni-forms-item>
 						<uni-forms-item label="样本数量">
 							<uni-easyinput type="number" v-model="addForm.Qty" placeholder="样本数量" />
 						</uni-forms-item>
@@ -322,6 +325,7 @@ export default {
         InspOrderDate: this.$moment().format('YYYY-MM-DD'),
         SourceId: '',
         WorkOrderNo: '',
+        WorkOrderQty: '',
         ErpMfgOrderNo: '',
         InventoryId: '',
         InventoryCode: '',
@@ -384,6 +388,7 @@ export default {
           InspOrderDate: data.InspOrderDate ? this.$moment(data.InspOrderDate).format('YYYY-MM-DD') : this.$moment().format('YYYY-MM-DD'),
           SourceId: data.SourceId || '',
           WorkOrderNo: data.SourceOrderNo || '',
+          WorkOrderQty: data.WorkOrderQty || '',
           ErpMfgOrderNo: data.MfgOrderNo || '',
           InventoryId: data.InventoryId || '',
           InventoryCode: data.InventoryCode || '',
@@ -450,6 +455,7 @@ export default {
       const row = list[0];
       this.$set(this.addForm, 'SourceId', row.WorkOrderId);
       this.$set(this.addForm, 'WorkOrderNo', row.WorkOrderNo || '');
+      this.$set(this.addForm, 'WorkOrderQty', row.Qty);
       this.$set(this.addForm, 'ErpMfgOrderNo', row.MfgOrderNo || '');
       this.$set(this.addForm, 'InventoryId', row.ProductId);
       this.$set(this.addForm, 'InventoryCode', row.ProductCode || '');

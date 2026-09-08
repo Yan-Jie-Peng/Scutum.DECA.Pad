@@ -8,7 +8,7 @@
 					<view class="col" style="flex:2.2;min-width:160px;text-align:left;padding-left:8px">产品编码</view>
 					<view class="col" style="flex:0.8;min-width:62px">状态</view>
 					<view class="col" style="flex:2.4;min-width:210px;padding-left:8px;padding-right:8px">进度</view>
-					<view class="col col-edit-head" style="flex:1.2;min-width:80px">合格数量</view>
+					<view class="col col-edit-head" style="flex:1.8;min-width:150px">合格数量</view>
 					<view class="col col-edit-head" style="flex:1.2;min-width:80px">不合格数量</view>
 					<view class="col col-edit-head" style="flex:1.2;min-width:80px">报工人</view>
 					<view class="col" style="flex:0 0 28px;min-width:28px;padding:4px 0"></view>
@@ -28,9 +28,12 @@
 							<text class="progress-text">{{ formatNumber(item.CpltQty) }} / {{ formatNumber(item.Qty) }}</text>
 						</view>
 					</view>
-					<view class="col" style="flex:1.2;min-width:80px">
-						<uni-easyinput type="number" v-model="item.inputQty" :disabled="item.submitStatus === 'success'"
-							:placeholder="$t('Placeholder.WorkOrder_Qty')" :clearable="false" />
+					<view class="col" style="flex:1.8;min-width:150px">
+						<view class="qty-cell">
+							<uni-easyinput type="number" v-model="item.inputQty" :disabled="item.submitStatus === 'success'"
+								:placeholder="$t('Placeholder.WorkOrder_Qty')" :clearable="false" />
+							<text v-if="item.submitStatus !== 'success'" class="auto-read-btn" @click="autoReadQty(item)">读取</text>
+						</view>
 					</view>
 					<view class="col" style="flex:1.2;min-width:80px">
 						<uni-easyinput type="number" v-model="item.inputBadQty" :disabled="item.submitStatus === 'success'"
@@ -280,6 +283,51 @@ export default {
       this.choosedUserList = list
       this.editingUserIndex = -1
     },
+    autoReadQty(item) {
+      if (!item || !item.WorkOrderId) return;
+      this.$http.post('/api/OrderMgmt/GetWorkOrderAutoCpltQty', JSON.stringify([Number(item.WorkOrderId)])).then(res => {
+        if (this.$isApiSuccess(res)) {
+          const list = this.$getApiData(res) || [];
+          const dto = list[0];
+          if (!dto || dto.CurrentCpltQty == null || dto.CurrentCpltQty === '') {
+            this.type = 'warn';
+            this.message = '未获取到报工数量';
+            this.$refs.popup.open();
+            return;
+          }
+          this.showAutoCpltConfirm(dto, (qty) => {
+            this.$set(item, 'inputQty', qty);
+          });
+        } else {
+          this.type = 'error';
+          this.message = this.$errorMsg(this.$getApiBody(res)) || '读取失败';
+          this.$refs.popup.open();
+        }
+      }).catch(() => {
+        this.type = 'error';
+        this.message = '读取失败';
+        this.$refs.popup.open();
+      });
+    },
+    showAutoCpltConfirm(dto, onConfirm) {
+      const content = '开始生产时间：' + this.formatAutoTime(dto.LastestProductDateTime) + '\n' +
+        '最新报工时间：' + this.formatAutoTime(dto.LastestCpltDateTime) + '\n' +
+        '自动采集数量：' + dto.CurrentCpltQty;
+      uni.showModal({
+        title: '读取报工数量',
+        content: content,
+        success: (res) => {
+          if (res.confirm && onConfirm) {
+            onConfirm(dto.CurrentCpltQty);
+          }
+        }
+      });
+    },
+    formatAutoTime(val) {
+      if (val == null || val === '') return '--';
+      const m = moment(val);
+      return m && m.isValid() ? m.format('YYYY-MM-DD HH:mm:ss') : String(val);
+    },
     isSubmittable(item) {
       if (!item || item.submitStatus === 'success') return false
       const qty = parseFloat(item.inputQty)
@@ -450,6 +498,31 @@ export default {
 .col-edit-head {
 	background: #c45c5c;
 	color: #fff;
+}
+
+.qty-cell {
+	display: flex;
+	align-items: center;
+	width: 100%;
+}
+
+.qty-cell /deep/ .uni-easyinput {
+	flex: 1;
+	min-width: 0;
+}
+
+.auto-read-btn {
+	flex-shrink: 0;
+	margin-left: 6px;
+	height: 30px;
+	line-height: 30px;
+	padding: 0 10px;
+	font-size: 12px;
+	color: #dc3040;
+	border: 1px solid #dc3040;
+	border-radius: 4px;
+	background: #fff;
+	white-space: nowrap;
 }
 
 .progress-wrap {

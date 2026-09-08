@@ -27,8 +27,12 @@
 					<uni-forms-item label="产品名称">
 						<uni-easyinput v-model="addForm.InventoryName" disabled />
 					</uni-forms-item>
+					<uni-forms-item label="ERP剩余量">
+						<uni-easyinput :modelValue="erpRemainDisplay" disabled
+							:class="{ 'erp-qty-error': erpQtyFailed }" />
+					</uni-forms-item>
 					<uni-forms-item label="批次">
-						<uni-easyinput v-model="addForm.BatchNo" placeholder="批次 YYYYMMDD" />
+						<uni-easyinput v-model="addForm.BatchNo" placeholder="批次" />
 					</uni-forms-item>
 					<uni-forms-item label="合格数量">
 						<uni-easyinput type="number" v-model="addForm.FqcQualifiedQty" placeholder="合格数量" />
@@ -98,7 +102,6 @@ import {
   INSP_TYPE_FULL,
   ORDER_TYPE_INSP,
   ORDER_TYPE_PROD_CPLT,
-  defaultBatchNo,
   formatDefectOption,
   buildFqcDefectPayload,
   validateFqcQtyAndDefects
@@ -125,6 +128,8 @@ export default {
       fqcDefectRows: [],
       defectList: [],
       saving: false,
+      erpQtyLoading: false,
+      erpQtyFailed: false,
       showMfgOrderPop: false,
       choosedMfgOrderList: [],
       showDefectPicker: false,
@@ -137,6 +142,16 @@ export default {
   computed: {
     fqcAddUnqualifiedQty() {
       return Number(this.addForm.FqcUnqualifiedQty) || 0;
+    },
+    erpRemainDisplay() {
+      if (this.erpQtyLoading) return '加载中';
+      if (this.erpQtyFailed) return '数据获取失败';
+      if (this.addForm.ErpQty === '' || this.addForm.ErpQty == null) return '';
+      return this.addForm.ErpQty;
+    },
+    hasValidErpRemainQty() {
+      const remain = this.addForm.ErpQty;
+      return remain !== '' && remain != null && !Number.isNaN(Number(remain));
     },
     filteredDefectList() {
       const kw = String(this.defectSearchKeyword || '').trim().toLowerCase();
@@ -177,6 +192,8 @@ export default {
       this.defectPickIndex = -1;
       this.defectSearchKeyword = '';
       this.saving = false;
+      this.erpQtyLoading = false;
+      this.erpQtyFailed = false;
       this.addForm = {};
     },
     showPanel() {
@@ -198,7 +215,8 @@ export default {
         InventoryId: '',
         InventoryCode: '',
         InventoryName: '',
-        BatchNo: defaultBatchNo(this.$moment),
+        BatchNo: '',
+        ErpQty: null,
         FqcQualifiedQty: '',
         FqcUnqualifiedQty: '',
         Memo: '',
@@ -269,10 +287,12 @@ export default {
       this.fqcMfgOrderRow = row;
       this.$set(this.addForm, 'SourceId', row.MfgOrderId);
       this.$set(this.addForm, 'ErpMfgOrderNo', row.MfgOrderNo || '');
+      this.$set(this.addForm, 'BatchNo', row.MfgOrderNo || '');
       this.$set(this.addForm, 'InventoryId', row.ProductId || row.InventoryId || '');
       this.$set(this.addForm, 'InventoryCode', row.ProductCode || row.InventoryCode || '');
       this.$set(this.addForm, 'InventoryName', row.ProductName || row.InventoryName || '');
       this.choosedMfgOrderList = list;
+      this.loadErpRemainQty(row.MfgOrderNo || '');
     },
     addDefectRow() {
       this.fqcDefectRows.push({ DefectClass: null, DefectId: null, Quantity: null });
@@ -371,6 +391,53 @@ export default {
         });
       });
     },
+    /** 按 ERP 工单号拉取剩余量 */
+    loadErpRemainQty(erpMfgOrderNo) {
+      const orderNo = (erpMfgOrderNo || '').trim();
+      this.addForm.ErpQty = null;
+      this.erpQtyFailed = false;
+      if (!orderNo) return;
+      this.erpQtyLoading = true;
+      this.$http.post('/api/QualityMgmt/GetErpAvailableQty?mfgOrderNo=' + orderNo).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const qty = this.parseErpRemainQty(this.$getApiData(res));
+          if (qty == null) {
+            this.addForm.ErpQty = null;
+            this.erpQtyFailed = true;
+          } else {
+            this.addForm.ErpQty = qty;
+            this.erpQtyFailed = false;
+          }
+        } else {
+          this.addForm.ErpQty = null;
+          this.erpQtyFailed = true;
+        }
+      }).catch(() => {
+        this.addForm.ErpQty = null;
+        this.erpQtyFailed = true;
+      }).finally(() => {
+        this.erpQtyLoading = false;
+      });
+    },
+    parseErpRemainQty(data) {
+      if (data == null || data === '') return null;
+      if (typeof data === 'number' && !Number.isNaN(data)) return data;
+      if (typeof data === 'string' && data !== '' && !Number.isNaN(Number(data))) return Number(data);
+      if (typeof data === 'object') {
+        const v = data.RemainQty ?? data.ErpRemainQty ?? data.ErpQty ?? data.RemainingQty ?? data.Qty ?? data.AvailableQty;
+        if (v != null && v !== '' && !Number.isNaN(Number(v))) return Number(v);
+      }
+      return null;
+    },
+    /** 合格数量不可超过 ERP 剩余量；获取失败时跳过校验 */
+    validateQualifiedAgainstErpRemain(qualified) {
+      if (this.erpQtyFailed || !this.hasValidErpRemainQty) return true;
+      if (Number(qualified) > Number(this.addForm.ErpQty)) {
+        this.toast('error', '合格数量不能大于ERP剩余量');
+        return false;
+      }
+      return true;
+    },
     saveFqcOrder() {
       if (this.saving) return;
       const qualified = Number(this.addForm.FqcQualifiedQty) || 0;
@@ -380,6 +447,11 @@ export default {
         this.toast('error', err);
         return;
       }
+      if (this.erpQtyLoading) {
+        this.toast('error', '加载中');
+        return;
+      }
+      if (!this.validateQualifiedAgainstErpRemain(qualified)) return;
       if (!this.fqcMfgOrderRow || !this.fqcMfgOrderRow.MfgOrderId) {
         this.toast('error', '请选择订单');
         return;
@@ -572,6 +644,11 @@ export default {
 .fa-btn-cancel {
 	background-color: #f5f5f5 !important;
 	color: #666 !important;
+}
+
+.erp-qty-error /deep/ .uni-easyinput__content-input {
+	color: #f56c6c;
+	-webkit-text-fill-color: #f56c6c;
 }
 
 .fa-section-title {

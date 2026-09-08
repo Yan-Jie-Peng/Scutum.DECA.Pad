@@ -182,7 +182,7 @@ export function getFqcResultStampClass(item, resultTextMap) {
 
 export function formatDefectOption(d) {
   if (!d) return '';
-  return [d.DefectClass, d.DefectName].filter(Boolean).join(' / ') || (d.DefectName || '');
+  return [d.DefectClass, d.DefectCode, d.DefectName].filter(Boolean).join(' / ') || (d.DefectName || '');
 }
 
 export function buildFqcDefectPayload(rows) {
