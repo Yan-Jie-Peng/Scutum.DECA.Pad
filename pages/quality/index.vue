@@ -1,13 +1,8 @@
 <template>
 	<view class="container page-list-container">
-		<view class="top-tit-container">
+		<view class="top-tit-container" v-if="isStatusTabMode && InspOrderStatusList.length">
 			<view class="top-tit-row">
-				<view class="top-tit-item">
-					<view class="top-tit-item-name">
-						{{ listTitle }}
-					</view>
-				</view>
-				<view v-if="isStatusTabMode && InspOrderStatusList.length" class="view-switch">
+				<view class="view-switch">
 					<view
 						:class="['view-switch__item', { 'is-active': currentItem === statusFilterAll }]"
 						@click="clickState(statusFilterAll)">
@@ -65,7 +60,7 @@
 									{{ getInspOrderStatusText(item.InspOrderStatus) }}
 								</view>
 							</view>
-							<template v-if="isFirstArticleMode">
+							<template v-if="isIpqcWorkOrderMode">
 								<view class="card-field-rows">
 									<view class="text-row">
 										<view class="text-title card-label">ERP工单号</view>
@@ -188,7 +183,7 @@ import screenPopup from '../../components/screenPopup.vue';
 import FirstArticleCreatePopup from '../../components/FirstArticleCreatePopup.vue';
 import FqcCreatePopup from '../../components/FqcCreatePopup.vue';
 import moment from '@/common/js/moment.js';
-import { getQualityListTitle, isFqcMenuType, STAGE_FQC, getInspOrderResultStampText, getInspOrderResultStampClass, buildResultTextMap, getFqcResultText, getFqcResultStampText, getFqcResultStampClass, isQualifiedResult } from '@/common/js/qualityLabels.js';
+import { getQualityListTitle, isFqcMenuType, isIpqcWorkOrderType, isPatrolType, STAGE_FQC, getInspOrderResultStampText, getInspOrderResultStampClass, buildResultTextMap, getFqcResultText, getFqcResultStampText, getFqcResultStampClass, isQualifiedResult } from '@/common/js/qualityLabels.js';
 
 const STATUS_FILTER_ALL = 'all';
 const STATUS_BORDER = {
@@ -210,16 +205,11 @@ export default {
     FirstArticleCreatePopup,
     FqcCreatePopup
   },
-  props: {
-    qualityType: {
-      type: String,
-      default: ''
-    }
-  },
   data() {
     const endDate = moment().format('YYYY-MM-DD');
     const startDate = moment().subtract(30, 'days').format('YYYY-MM-DD');
     return {
+      qualityType: '',
       trigger: false,
       loadingData: true,
       scrollToTop1: 0,
@@ -256,14 +246,18 @@ export default {
     };
   },
   computed: {
-    isFirstArticleMode() {
-      return String(this.qualityType) === '1000';
+    /** 首件检 / 巡检共用工单检验流程 */
+    isIpqcWorkOrderMode() {
+      return isIpqcWorkOrderType(this.qualityType);
+    },
+    isPatrolMode() {
+      return isPatrolType(this.qualityType);
     },
     isFqcMode() {
       return isFqcMenuType(this.qualityType);
     },
     isStatusTabMode() {
-      return this.isFirstArticleMode || this.isFqcMode;
+      return this.isIpqcWorkOrderMode || this.isFqcMode;
     },
     listTitle() {
       return getQualityListTitle(this.qualityType);
@@ -284,7 +278,7 @@ export default {
         name: '结束日期',
         type: 'date'
       }];
-      if (this.isFirstArticleMode || this.isFqcMode) {
+      if (this.isIpqcWorkOrderMode || this.isFqcMode) {
         base.unshift({
           key: 'MfgOrderNo',
           value: this.searchData0.MfgOrderNo,
@@ -317,36 +311,17 @@ export default {
       return base;
     }
   },
+  onLoad(option) {
+    this.qualityType = String((option && (option.qualityType || option.InspType)) || '');
+  },
   onReady() {
-    uni.setNavigationBarTitle({ title: '质检单' });
+    uni.setNavigationBarTitle({ title: this.listTitle || '质检单' });
     uni.hideLoading();
   },
   onResize() {
     this.$store.commit('resetSystemInfo');
     this.showCardList = false;
     this.$nextTick(() => { this.showCardList = true; });
-  },
-  watch: {
-    qualityType() {
-      this.PageIndex = 1;
-      this.cardList = [];
-      this.currentItem = STATUS_FILTER_ALL;
-      if (this.isStatusTabMode) {
-        this.loadInspOrderStatusList().then(() => {
-          if (this.isFqcMode) {
-            return this.loadInspOrderResultList().then(() => {
-              this.loadData();
-              this.initScrollHeight();
-            });
-          }
-          this.loadData();
-          this.initScrollHeight();
-        });
-      } else {
-        this.loadData();
-        this.initScrollHeight();
-      }
-    }
   },
   async mounted() {
     await this.getArea();
@@ -489,8 +464,8 @@ export default {
             query.select('.handle-container').boundingClientRect();
             query.exec((rets) => {
               const handleRect = rets && rets[0];
-              // 底部 tabBar 约 65px，列表与搜索栏间距 10px
-              const tabBarH = 66;
+              // 独立页面：不再扣除底部 tabBar
+              const tabBarH = 0;
               const margin = 10;
               if (handleRect && handleRect.bottom) {
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin));
@@ -536,7 +511,7 @@ export default {
     },
     actionSend() { this.search0(); },
     addData() {
-      if (this.isFirstArticleMode) {
+      if (this.isIpqcWorkOrderMode) {
         if (this.$refs.createPopup) this.$refs.createPopup.openManual();
         return;
       }
@@ -574,21 +549,22 @@ export default {
       if (!item || !item.InspOrderId) return;
       const id = item.InspOrderId;
       const status = String(item.InspOrderStatus);
-      if (this.isFirstArticleMode) {
+      if (this.isIpqcWorkOrderMode) {
+        const inspType = this.qualityType || '1000';
         if (status === '0') {
           if (this.$refs.createPopup) this.$refs.createPopup.openFromWait(item);
           return;
         }
         if (status === '100') {
-          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=inspect&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=inspect&firstArticle=1&controlPlanStage=2000&InspType=' + inspType });
           return;
         }
         if (status === '110') {
-          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-judged&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-judged&firstArticle=1&controlPlanStage=2000&InspType=' + inspType });
           return;
         }
         if (status === '200') {
-          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-reviewed&firstArticle=1&controlPlanStage=2000&InspType=1000' });
+          uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&mode=view-reviewed&firstArticle=1&controlPlanStage=2000&InspType=' + inspType });
           return;
         }
       }
@@ -612,8 +588,8 @@ export default {
       uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&type=查看&controlPlanStage=2000' });
     },
     loadData() {
-      if (this.isFirstArticleMode) {
-        this.loadFirstArticleData();
+      if (this.isIpqcWorkOrderMode) {
+        this.loadIpqcWorkOrderData();
         return;
       }
       if (this.isFqcMode) {
@@ -683,8 +659,8 @@ export default {
       });
       this.statusCountMap = map;
     },
-    loadFirstArticleData() {
-      this.loadStatusGroupedList((status) => this.fetchFirstArticleList(status));
+    loadIpqcWorkOrderData() {
+      this.loadStatusGroupedList((status) => this.fetchIpqcWorkOrderList(status));
     },
     loadFinalInspData() {
       this.loadStatusGroupedList((status) => this.fetchFinalInspList(status));
@@ -708,9 +684,14 @@ export default {
         .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
         .join('&');
     },
-    fetchFirstArticleList(orderStatus) {
+    getIpqcWorkOrderListUrl() {
+      return this.isPatrolMode
+        ? '/api/QualityMgmt/GetPatrolInspOrderList'
+        : '/api/QualityMgmt/GetFirstArticleInspOrderList';
+    },
+    fetchIpqcWorkOrderList(orderStatus) {
       const qs = this.buildListQueryString(this.buildListQueryParams(orderStatus));
-      return this.$http.post('/api/QualityMgmt/GetFirstArticleInspOrderList?' + qs, '{}').then((res) => {
+      return this.$http.post(this.getIpqcWorkOrderListUrl() + '?' + qs, '{}').then((res) => {
         if (!this.$isApiSuccess(res)) {
           return Promise.reject(res);
         }

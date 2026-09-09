@@ -31,6 +31,21 @@ export function isFqcMenuType(qualityType) {
   return String(qualityType) === String(MENU_TYPE_FQC);
 }
 
+/** 首件检 */
+export function isFirstArticleType(inspType) {
+  return String(inspType) === String(INSP_TYPE_FIRST);
+}
+
+/** 巡检 */
+export function isPatrolType(inspType) {
+  return String(inspType) === String(INSP_TYPE_PATROL);
+}
+
+/** 首件检 / 巡检（同一套工单检验逻辑） */
+export function isIpqcWorkOrderType(inspType) {
+  return isFirstArticleType(inspType) || isPatrolType(inspType);
+}
+
 /** 当天批次号 YYYYMMDD */
 export function defaultBatchNo(momentFn) {
   if (momentFn) return momentFn().format('YYYYMMDD');

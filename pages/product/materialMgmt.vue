@@ -1,11 +1,5 @@
 <template>
 	<view class="container page-list-container">
-		<view class="top-tit-container">
-			<view class="top-tit-item">
-				<view class="top-tit-item-name">原料管理</view>
-			</view>
-		</view>
-
 		<view class="my-tab-out" style="padding-top: 6px;" v-if="AreaList.length">
 			<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true">
 				<view class="my-tab-in" :style="{ width: tabWidth + 'px' }">
@@ -283,7 +277,7 @@ export default {
             query.select('.handle-container').boundingClientRect();
             query.exec((rets) => {
               const handleRect = rets && rets[0];
-              const tabBarH = 66;
+              const tabBarH = 0;
               const margin = 10;
               if (handleRect && handleRect.bottom) {
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin));

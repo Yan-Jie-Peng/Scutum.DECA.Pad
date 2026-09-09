@@ -182,7 +182,38 @@
 					}
 				}
 			}
-		}, {
+		},
+		{
+			"path": "pages/product/workOrderArea", //开班管理
+			"style": {
+				"navigationBarTitleText": "开班管理",
+				"disableScroll": true,
+				"app-plus": {
+					"bounce": "none"
+				}
+			}
+		},
+		{
+			"path": "pages/product/downtimeRcd", //停线管理
+			"style": {
+				"navigationBarTitleText": "停线管理",
+				"disableScroll": true,
+				"app-plus": {
+					"bounce": "none"
+				}
+			}
+		},
+		{
+			"path": "pages/product/materialMgmt", //原料管理
+			"style": {
+				"navigationBarTitleText": "原料管理",
+				"disableScroll": true,
+				"app-plus": {
+					"bounce": "none"
+				}
+			}
+		},
+		{
 			"path": "pages/product/workOrder", //生产工单列表
 			"style": {
 				"navigationBarTitleText": "", //添加设备
@@ -304,7 +335,7 @@
 		{
 			"path": "pages/quality/index", //质量管理
 			"style": {
-				"navigationBarTitleText": "", //质量管理-过程检
+				"navigationBarTitleText": "质检单",
 				"disableScroll": true,
 				"app-plus": {
 					"bounce": "none"

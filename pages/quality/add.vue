@@ -443,7 +443,9 @@ import {
   getFqcResultText,
   getFqcResultStampText,
   getFqcResultStampClass,
-  isQualifiedResult
+  isQualifiedResult,
+  isIpqcWorkOrderType,
+  isPatrolType
 } from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
@@ -825,7 +827,8 @@ export default {
   onLoad(option) {
     this.AreaId = option.AreaId || '';
     this.isFqc = option.fqc === '1' || String(option.controlPlanStage) === String(STAGE_FQC);
-    this.isFirstArticle = !this.isFqc && (option.firstArticle === '1' || String(option.InspType) === '1000');
+    // 首件检 / 巡检共用同一套工单检验 UI 与流程
+    this.isFirstArticle = !this.isFqc && (option.firstArticle === '1' || isIpqcWorkOrderType(option.InspType));
     if (option.controlPlanStage) {
       this.controlPlanStage = parseInt(option.controlPlanStage, 10) || (this.isFqc ? STAGE_FQC : STAGE_IPQC);
       this.formData.ControlPlanStage = this.controlPlanStage;
@@ -1529,7 +1532,11 @@ export default {
       uni.showLoading({ title: '加载中' });
       let url = '/api/QualityMgmt/GetInspOrderById?id=' + id;
       if (this.isFqc) url = '/api/QualityMgmt/GetFinalInspOrderById?id=' + id;
-      else if (this.isFirstArticle) url = '/api/QualityMgmt/GetFirstArticleInspOrderById?id=' + id;
+      else if (this.isFirstArticle) {
+        url = isPatrolType(this.formData.InspType)
+          ? '/api/QualityMgmt/GetPatrolInspOrderById?id=' + id
+          : '/api/QualityMgmt/GetFirstArticleInspOrderById?id=' + id;
+      }
       this.$http.get(url).then((res) => {
         uni.hideLoading();
         if (!this.$isApiSuccess(res)) {
@@ -1543,6 +1550,9 @@ export default {
         if (result.ControlPlanStage) {
           this.controlPlanStage = Number(result.ControlPlanStage);
           if (Number(result.ControlPlanStage) === STAGE_FQC) this.isFqc = true;
+        }
+        if (!this.isFqc && isIpqcWorkOrderType(result.InspType)) {
+          this.isFirstArticle = true;
         }
         this.applyNavTitle();
         if (this.isFqc) {

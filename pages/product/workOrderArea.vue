@@ -1,10 +1,5 @@
 <template>
 	<view class="container page-list-container">
-		<view class="top-tit-container">
-			<view class="top-tit-item">
-				<view class="top-tit-item-name">开班管理</view>
-			</view>
-		</view>
 		<scroll-view class="area-scroll" scroll-y="true" refresher-enabled :refresher-threshold="60"
 			:refresher-triggered="trigger" @refresherrefresh="refresherrefresh"
 			:style="{ height: scrollHeight + 'px' }">
@@ -252,7 +247,8 @@ export default {
     initScrollHeight() {
       uni.getSystemInfo({
         success: (res) => {
-          this.scrollHeight = res.windowHeight - res.statusBarHeight - 44 - 65
+          // 独立页面：原生导航栏已占位，不再扣除底部 tabBar
+          this.scrollHeight = res.windowHeight
           this.updateEndDialogScrollHeight(res)
         }
       })

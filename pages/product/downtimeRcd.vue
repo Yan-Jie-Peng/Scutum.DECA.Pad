@@ -1,10 +1,5 @@
 <template>
 	<view class="container page-list-container">
-		<view class="top-tit-container">
-			<view class="top-tit-item">
-				<view class="top-tit-item-name">停线管理</view>
-			</view>
-		</view>
 		<view class="my-tab-row">
 			<view class="my-tab-scroll-wrap">
 				<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true" :show-scrollbar="false">
@@ -337,10 +332,11 @@ export default {
     calcScrollHeight() {
       uni.getSystemInfo({
         success: (res) => {
-          const bottomBar = 65
+          // 独立页面：不再扣除底部 tabBar
+          const bottomBar = 0
           const safeBottom = (res.safeAreaInsets && res.safeAreaInsets.bottom) || 0
-          this.scrollHeight = res.windowHeight - bottomBar - safeBottom - 100
-          this.historyScrollHeight = res.windowHeight - bottomBar - safeBottom - 160
+          this.scrollHeight = res.windowHeight - bottomBar - safeBottom - 56
+          this.historyScrollHeight = res.windowHeight - bottomBar - safeBottom - 116
         }
       })
     },

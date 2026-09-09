@@ -133,7 +133,8 @@ import SipPop from '@/components/SipPop.vue';
 import UserPop from '@/components/userPop.vue';
 import {
   defaultBatchNo,
-  formatSipDisplayName
+  formatSipDisplayName,
+  isPatrolType
 } from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
@@ -375,7 +376,10 @@ export default {
       this.isCreateFromWait = true;
       this.createOrderId = row.InspOrderId;
       uni.showLoading({ mask: true, title: '加载中' });
-      this.$http.get('/api/QualityMgmt/GetFirstArticleInspOrderById?id=' + row.InspOrderId).then((res) => {
+      const detailUrl = isPatrolType(this.inspType)
+        ? '/api/QualityMgmt/GetPatrolInspOrderById?id='
+        : '/api/QualityMgmt/GetFirstArticleInspOrderById?id=';
+      this.$http.get(detailUrl + row.InspOrderId).then((res) => {
         uni.hideLoading();
         if (!this.$isApiSuccess(res)) {
           this.toast('error', (this.$errorMsg && this.$errorMsg(this.$getApiBody(res))) || '加载失败');
