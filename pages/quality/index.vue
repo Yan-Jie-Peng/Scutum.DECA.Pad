@@ -207,7 +207,7 @@ export default {
   },
   data() {
     const endDate = moment().format('YYYY-MM-DD');
-    const startDate = moment().subtract(30, 'days').format('YYYY-MM-DD');
+    const startDate = moment().format('YYYY-MM-DD');
     return {
       qualityType: '',
       trigger: false,
@@ -481,7 +481,7 @@ export default {
     },
     reset() {
       const endDate = moment().format('YYYY-MM-DD');
-      const startDate = moment().subtract(30, 'days').format('YYYY-MM-DD');
+      const startDate = moment().format('YYYY-MM-DD');
       this.searchData0.StartDateTime = startDate;
       this.searchData0.EndDateTime = endDate;
       this.searchData0.MfgOrderNo = '';
