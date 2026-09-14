@@ -15,6 +15,8 @@ export const MENU_TYPE_FQC = 1200;
 /** FQC 创建单据使用的检验类型：全检 */
 export const INSP_TYPE_FULL = 1300;
 export const ORDER_TYPE_INSP = 1040;
+/** FQC 质检单单号规则 */
+export const ORDER_TYPE_FQC_INSP = 1048;
 export const ORDER_TYPE_PROD_CPLT = 1011;
 
 export function getQualityTypeLabel(inspType) {

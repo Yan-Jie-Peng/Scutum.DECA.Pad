@@ -73,8 +73,8 @@ export default class Request {
 		})
 		while (chain.length) {
 			promise = promise.then(chain.shift(), chain.shift()).catch(e => {
-				let text = e.errMsg
-				if (e.errMsg.indexOf('fail timeout') > -1) {
+				let text = (e && e.errMsg) || ''
+				if (text.indexOf('fail timeout') > -1) {
 					text = '网络超时，请检查网络连接'
 					uni.showToast({
 						title: text,
@@ -82,7 +82,7 @@ export default class Request {
 						icon: 'none'
 					})
 				}
-				if (e.statusCode == 401) {
+				if (e && e.statusCode == 401) {
 					text = '登录状态失效，请重新登录'
 					uni.showToast({
 						title: text,
@@ -110,7 +110,7 @@ export default class Request {
 						});
 					}, 1500)
 				}
-
+				return Promise.reject(e)
 			})
 		}
 

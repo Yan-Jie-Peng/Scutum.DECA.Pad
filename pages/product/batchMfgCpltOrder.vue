@@ -303,9 +303,9 @@ export default {
           this.message = this.$errorMsg(this.$getApiBody(res)) || '读取失败';
           this.$refs.popup.open();
         }
-      }).catch(() => {
+      }).catch((e) => {
         this.type = 'error';
-        this.message = '读取失败';
+        this.message = (this.$errorMsg && this.$errorMsg(this.$getApiBody(e))) || '读取失败';
         this.$refs.popup.open();
       });
     },

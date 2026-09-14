@@ -445,7 +445,9 @@ import {
   getFqcResultStampClass,
   isQualifiedResult,
   isIpqcWorkOrderType,
-  isPatrolType
+  isPatrolType,
+  ORDER_TYPE_INSP,
+  ORDER_TYPE_FQC_INSP
 } from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
@@ -1480,7 +1482,8 @@ export default {
       });
     },
     getOrderNO() {
-      this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=1040').then(res => {
+      const orderType = this.isFqc ? ORDER_TYPE_FQC_INSP : ORDER_TYPE_INSP;
+      this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=' + orderType).then(res => {
         if (this.$isApiSuccess(res)) {
           this.$set(this.formData, 'InspOrderNo', this.$getApiData(res));
         }

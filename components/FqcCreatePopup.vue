@@ -100,7 +100,7 @@ import MfgOrderPop from '@/components/MfgOrderPop.vue';
 import {
   STAGE_FQC,
   INSP_TYPE_FULL,
-  ORDER_TYPE_INSP,
+  ORDER_TYPE_FQC_INSP,
   ORDER_TYPE_PROD_CPLT,
   formatDefectOption,
   buildFqcDefectPayload,
@@ -225,7 +225,7 @@ export default {
         GeneratedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss')
       };
       this.loadDefectList();
-      this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=' + ORDER_TYPE_INSP).then((res) => {
+      this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=' + ORDER_TYPE_FQC_INSP).then((res) => {
         if (this.$isApiSuccess(res)) {
           this.$set(this.addForm, 'InspOrderNo', this.$getApiData(res));
         }
