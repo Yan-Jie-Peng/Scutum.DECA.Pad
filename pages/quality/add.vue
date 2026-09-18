@@ -50,71 +50,108 @@
 				</uni-forms-item>
 			</view>
 			<view v-else style="display: flex;flex-wrap: wrap;">
-				<uni-forms-item required label="质检单号" name="InspOrderNo">
-					<uni-easyinput type="text" v-model="formData.InspOrderNo" placeholder="单据号" disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="质检日期" name="InspOrderDate">
-					<uni-datetime-picker type="date" v-model="formData.InspOrderDate" placeholder="请选择日期"
-						:disabled="headerDisabled" />
-				</uni-forms-item>
-				<uni-forms-item required :label="isFirstArticle ? '选择工单' : '生产订单'" name="SourceNo">
-					<uni-easyinput :class="pageDisabled || from=='workOrderDetail' ? '' : 'input-readonly input-readonly-suffix'" type="text"
-						suffixIcon="search" @iconClick="openMfgOrderPop" v-model="formData.SourceNo"
-						:placeholder="isFirstArticle ? '工单号' : '请选择生产订单'" disabled />
-				</uni-forms-item>
-				<uni-forms-item label="ERP工单号" v-if="isFirstArticle && formData.MfgOrderNo">
-					<uni-easyinput type="text" v-model="formData.MfgOrderNo" disabled />
-				</uni-forms-item>
-				<uni-forms-item label="工单号" name="WorkOrderNo" v-if="!isFirstArticle && formData.WorkOrderNo">
-					<uni-easyinput type="text" v-model="formData.WorkOrderNo" placeholder="工单号" disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="产品编码" name="InventoryCode">
-					<uni-easyinput type="text" v-model="formData.InventoryCode" placeholder="产品编码" disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="产品名称" name="InventoryName">
-					<uni-easyinput type="text" v-model="formData.InventoryName" placeholder="产品名称" disabled />
-				</uni-forms-item>
-				<uni-forms-item label="产品规格" name="InventoryModelNo">
-					<uni-easyinput type="text" v-model="formData.InventoryModelNo" placeholder="产品规格" disabled />
-				</uni-forms-item>
-				<uni-forms-item :required="!isFirstArticle" :label="isFirstArticle ? '批次' : '产品批次'" name="BatchNo">
-					<uni-easyinput type="text" v-model="formData.BatchNo" :placeholder="isFirstArticle ? '批次' : '请输入产品批次'"
-						:disabled="headerDisabled" />
-				</uni-forms-item>
-				<uni-forms-item label="工单数量" v-if="isFirstArticle">
-					<uni-easyinput type="number" :modelValue="formData.WorkOrderQty" disabled />
-				</uni-forms-item>
-				<uni-forms-item label="样本数量" v-if="isFirstArticle">
-					<uni-easyinput type="number" v-model="formData.Qty" disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="质检类型" name="InspType" v-if="from=='workOrderDetail'">
-					<uni-data-select placeholder="请选择质检类型" v-model="formData.InspType" :localdata="InspTypeList"
-						:disabled="pageDisabled" @change="changeInspType" />
-				</uni-forms-item>
-				<uni-forms-item v-if="isFirstArticle && from!='workOrderDetail'" label="检验类型">
-					<uni-easyinput type="text" :modelValue="inspTypeDisplayText" disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="质检规程" name="SipId">
-					<uni-easyinput :class="pageDisabled ? '' : 'input-readonly input-readonly-suffix'" type="text"
-						suffixIcon="search" @iconClick="openSipPop" :modelValue="sipDisplayName" placeholder="请选择质检规程"
-						disabled />
-				</uni-forms-item>
-				<uni-forms-item required label="检测数量" name="Qty" v-if="!isFirstArticle">
-					<uni-easyinput type="number" v-model="formData.Qty" placeholder="检测数量" :disabled="headerDisabled" />
-				</uni-forms-item>
-				<uni-forms-item required label="合格数量" name="QualifiedQty" v-if="!isFirstArticle">
-					<uni-easyinput type="number" v-model="formData.QualifiedQty" placeholder="合格数量"
-						:disabled="headerDisabled" />
-				</uni-forms-item>
-				<template v-if="isFirstArticle">
-					<uni-forms-item v-for="field in detailPersonnelFlatFields" :key="field.key" :label="field.label">
-						<uni-easyinput type="text" :modelValue="field.value" disabled />
+				<!-- App 端 uni-forms-item 为 virtualHost，flex 下 v-if 插拔易复用错位；用外层 view + 稳定 key 隔离 -->
+				<view class="form-field-col" key="hdr-insp-no">
+					<uni-forms-item required label="质检单号" name="InspOrderNo">
+						<uni-easyinput type="text" v-model="formData.InspOrderNo" placeholder="单据号" disabled />
 					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-insp-date">
+					<uni-forms-item required label="质检日期" name="InspOrderDate">
+						<uni-datetime-picker type="date" v-model="formData.InspOrderDate" placeholder="请选择日期"
+							:disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-source">
+					<uni-forms-item required :label="isFirstArticle ? '选择工单' : '生产订单'" name="SourceNo">
+						<uni-easyinput :class="pageDisabled || from=='workOrderDetail' ? '' : 'input-readonly input-readonly-suffix'" type="text"
+							suffixIcon="search" @iconClick="openMfgOrderPop" v-model="formData.SourceNo"
+							:placeholder="isFirstArticle ? '工单号' : '请选择生产订单'" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="isFirstArticle && formData.MfgOrderNo" key="hdr-erp-mfg">
+					<uni-forms-item label="ERP工单号">
+						<uni-easyinput type="text" v-model="formData.MfgOrderNo" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="!isFirstArticle && formData.WorkOrderNo" key="hdr-work-order">
+					<uni-forms-item label="工单号" name="WorkOrderNo">
+						<uni-easyinput type="text" v-model="formData.WorkOrderNo" placeholder="工单号" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-inv-code">
+					<uni-forms-item required label="产品编码" name="InventoryCode">
+						<uni-easyinput type="text" v-model="formData.InventoryCode" placeholder="产品编码" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-inv-name">
+					<uni-forms-item required label="产品名称" name="InventoryName">
+						<uni-easyinput type="text" v-model="formData.InventoryName" placeholder="产品名称" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-inv-model">
+					<uni-forms-item label="产品规格" name="InventoryModelNo">
+						<uni-easyinput type="text" v-model="formData.InventoryModelNo" placeholder="产品规格" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-batch">
+					<uni-forms-item :required="!isFirstArticle" :label="isFirstArticle ? '批次' : '产品批次'" name="BatchNo">
+						<uni-easyinput type="text" v-model="formData.BatchNo" :placeholder="isFirstArticle ? '批次' : '请输入产品批次'"
+							:disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="isFirstArticle" key="hdr-work-order-qty">
+					<uni-forms-item label="工单数量">
+						<uni-easyinput type="number" :modelValue="formData.WorkOrderQty" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="isFirstArticle" key="hdr-sample-qty">
+					<uni-forms-item label="样本数量">
+						<uni-easyinput type="number" v-model="formData.Qty" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="from=='workOrderDetail'" key="hdr-insp-type-select">
+					<uni-forms-item required label="质检类型" name="InspType">
+						<uni-data-select placeholder="请选择质检类型" v-model="formData.InspType" :localdata="InspTypeList"
+							:disabled="pageDisabled" @change="changeInspType" />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="isFirstArticle && from!='workOrderDetail'" key="hdr-insp-type-text">
+					<uni-forms-item label="检验类型">
+						<uni-easyinput type="text" :modelValue="inspTypeDisplayText" disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" key="hdr-sip">
+					<uni-forms-item required label="质检规程" name="SipId">
+						<uni-easyinput :class="pageDisabled ? '' : 'input-readonly input-readonly-suffix'" type="text"
+							suffixIcon="search" @iconClick="openSipPop" :modelValue="sipDisplayName" placeholder="请选择质检规程"
+							disabled />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="!isFirstArticle" key="hdr-qty">
+					<uni-forms-item required label="检测数量" name="Qty">
+						<uni-easyinput type="number" v-model="formData.Qty" placeholder="检测数量" :disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
+				<view class="form-field-col" v-if="!isFirstArticle" key="hdr-qualified">
+					<uni-forms-item required label="合格数量" name="QualifiedQty">
+						<uni-easyinput type="number" v-model="formData.QualifiedQty" placeholder="合格数量"
+							:disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
+				<template v-if="isFirstArticle">
+					<view class="form-field-col" v-for="field in detailPersonnelFlatFields" :key="'hdr-p-' + field.key">
+						<uni-forms-item :label="field.label">
+							<uni-easyinput type="text" :modelValue="field.value" disabled />
+						</uni-forms-item>
+					</view>
 				</template>
-				<uni-forms-item label="备注" name="Memo" style="width: 100%;">
-					<uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注"
-						:disabled="headerDisabled" />
-				</uni-forms-item>
+				<view class="form-field-col form-field-col--full" key="hdr-memo">
+					<uni-forms-item label="备注" name="Memo">
+						<uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注"
+							:disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
 			</view>
 		</uni-forms>
 		<view v-if="isFqc && (fqcCanEditDefects ? fqcUnqualifiedQty > 0 : fqcUnqualifiedQty > 0)" class="fqc-defect-section">
@@ -180,7 +217,7 @@
 				<view class="section-title">检测项目</view>
 				<!-- 首件检：按 Web 矩阵规则（按样本组 + 值类型分列） -->
 				<template v-if="isFirstArticle">
-					<view class="section-content matrix-wrap" v-if="countGroups.length">
+					<view class="section-content matrix-wrap" v-if="countGroups.length" @keydown.capture="onMatrixKeydown">
 						<view v-for="group in countGroups" :key="group.key" class="matrix-count-box">
 							<view v-for="(chunk, ci) in group.chunks" :key="group.key + '-chk-' + ci" class="matrix-type-chunk">
 								<view class="matrix-header-wrap">
@@ -199,9 +236,11 @@
 											<view v-else class="sn-spacer"></view>
 										</view>
 										<scroll-view scroll-x class="matrix-h-scroll matrix-h-scroll-head"
-											:scroll-left="matrixScrollLeft[matrixScrollKey(group, ci)] || 0"
+											:scroll-left="matrixScrollDriver === 'body' ? (matrixFollowLeft[matrixScrollKey(group, ci)] || 0) : undefined"
 											:show-scrollbar="false"
-											@scroll="onMatrixHScroll($event, matrixScrollKey(group, ci))">
+											:scroll-with-animation="false"
+											@touchstart="onMatrixScrollTouchStart('head')"
+											@scroll="onMatrixScroll($event, matrixScrollKey(group, ci), 'head')">
 											<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
 												:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
 												<template v-if="group.typeKey === 'numeric'">
@@ -232,24 +271,40 @@
 									</view>
 									<view class="section-divider"></view>
 								</view>
-								<scroll-view scroll-x class="matrix-h-scroll matrix-h-scroll-body"
-									:scroll-left="matrixScrollLeft[matrixScrollKey(group, ci)] || 0"
-									show-scrollbar="true"
-									@scroll="onMatrixHScroll($event, matrixScrollKey(group, ci))">
-									<view class="matrix-body-scroll-inner">
-										<view class="matrix-data-row" v-for="sn in group.sns"
-											:key="'sn-' + group.key + '-' + ci + '-' + sn">
-											<view class="sn-badge sn-badge-sticky">{{ sn }}</view>
-											<view class="col-grid" :class="{ 'col-grid-string': group.typeKey === 'string' }"
-												:style="chunkGridStyle(group.typeKey, chunk.columns.length)">
-												<view class="col-cell" v-for="col in chunk.columns"
-													:key="'c-' + col.SipInspItemId + '-' + sn">
+								<view class="matrix-split-row matrix-body-split">
+									<!-- 序号在横滑外：避免 sticky 闪错位；表体按列排 DOM，回车默认向下 -->
+									<view class="matrix-left-col matrix-sn-col-fixed">
+										<view class="sn-badge matrix-row-slot" v-for="sn in group.sns"
+											:key="'sn-' + group.key + '-' + ci + '-' + sn">{{ sn }}</view>
+									</view>
+									<scroll-view scroll-x class="matrix-h-scroll matrix-h-scroll-body"
+										:scroll-left="matrixScrollDriver === 'head' ? (matrixFollowLeft[matrixScrollKey(group, ci)] || 0) : undefined"
+										show-scrollbar="true"
+										:scroll-with-animation="false"
+										@touchstart="onMatrixScrollTouchStart('body')"
+										@scroll="onMatrixScroll($event, matrixScrollKey(group, ci), 'body')">
+										<view class="matrix-body-scroll-inner matrix-col-stacks"
+											:class="{ 'col-grid-string': group.typeKey === 'string' }"
+											:style="bodyStacksStyle(group.typeKey, chunk.columns.length)">
+											<view class="col-stack" v-for="col in chunk.columns"
+												:key="'stack-' + col.SipInspItemId"
+												:style="colStackStyle(group.typeKey)">
+												<view class="col-cell matrix-row-slot" v-for="sn in group.sns"
+													:key="'c-' + col.SipInspItemId + '-' + sn"
+													:data-matrix-cell="col.SipInspItemId + '-' + sn">
 													<template v-if="cellOf(col.SipInspItemId, sn)">
 														<uni-easyinput v-if="group.typeKey === 'numeric'" class="cell-input"
 															:class="{ 'cell-input-out-range': isNumericOutOfRange(cellOf(col.SipInspItemId, sn), col) }"
 															type="digit" v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
 															:disabled="detailDisabled" placeholder="值"
-															@change="onNumericChange(cellOf(col.SipInspItemId, sn), col)" />
+															confirmType="done"
+															:confirmHold="true"
+															:cursorSpacing="120"
+															:focus="matrixFocusKey === (col.SipInspItemId + '-' + sn)"
+															@focus="onMatrixCellFocus(col.SipInspItemId, sn)"
+															@change="onNumericChange(cellOf(col.SipInspItemId, sn), col)"
+															@confirm="onMatrixCellConfirm(col.SipInspItemId, sn)"
+															@keydown="onMatrixInputKeydown($event, col.SipInspItemId, sn)" />
 														<view v-else-if="group.typeKey === 'boolean'" class="matrix-result-btns bool-group"
 															:class="{ 'is-picked': isResultPicked(cellOf(col.SipInspItemId, sn)) }">
 															<text class="matrix-ng"
@@ -262,7 +317,14 @@
 														<view v-else class="string-cell">
 															<uni-easyinput class="cell-input" type="text"
 																v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
-																:disabled="detailDisabled" placeholder="值" />
+																:disabled="detailDisabled" placeholder="值"
+																confirmType="done"
+																:confirmHold="true"
+																:cursorSpacing="120"
+																:focus="matrixFocusKey === (col.SipInspItemId + '-' + sn)"
+																@focus="onMatrixCellFocus(col.SipInspItemId, sn)"
+																@confirm="onMatrixCellConfirm(col.SipInspItemId, sn)"
+																@keydown="onMatrixInputKeydown($event, col.SipInspItemId, sn)" />
 															<view class="matrix-result-btns string-result">
 																<text class="matrix-ok"
 																	:class="cellOf(col.SipInspItemId, sn).InspResult == 1 ? 'active' : ''"
@@ -276,8 +338,8 @@
 												</view>
 											</view>
 										</view>
-									</view>
-								</scroll-view>
+									</scroll-view>
+								</view>
 							</view>
 						</view>
 					</view>
@@ -317,9 +379,15 @@
 										<uni-easyinput class="value-input" type="number" v-model="item.InspItemValue"
 											:class="{ 'value-input-out-range': isInspItemOutOfRange(item) }"
 											placeholder="请输入检测值" :disabled="detailDisabled" v-else-if="item._ValueType==2000 || item._ValueType=='2000' || item.ValueType==2000"
-											@change="changeInspItemValue(item)" />
+											confirmType="next"
+											:focus="inspItemFocusIndex === idx"
+											@change="changeInspItemValue(item)"
+											@confirm="onInspItemConfirm(idx)" />
 										<uni-easyinput class="value-input" type="text" v-model="item.InspItemValue"
-											placeholder="请输入检测值" :disabled="detailDisabled" v-else />
+											placeholder="请输入检测值" :disabled="detailDisabled" v-else
+											confirmType="next"
+											:focus="inspItemFocusIndex === idx"
+											@confirm="onInspItemConfirm(idx)" />
 									</view>	
 									
 								</view>
@@ -392,6 +460,9 @@
 				v-show="showLegacySubmit">{{ $t('Message.Operator_Submit') }}</button>
 		</view>
 
+		<!-- 键盘占位：空白在键盘下方，页面可继续上滚，避免最底格被挡住 -->
+		<view class="keyboard-spacer" :style="{ height: (matrixKeyboardHeight || 0) + 'px' }"></view>
+
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
@@ -399,7 +470,8 @@
 		<mfg-order-pop :showValue2.sync="showMfgOrderPop" @chooseData="onMfgOrderChoose"
 			:choosedDataList="choosedMfgOrderList" :IsSingle="true"></mfg-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
-			:InventoryId="formData.InventoryId" :InspType="formData.InspType"></sip-pop>
+			:InventoryId="formData.InventoryId" :InspType="formData.InspType"
+			:SipType="controlPlanStage"></sip-pop>
 		<user-pop :showValue2.sync="showFqcCreatedByPop" @chooseUser="onFqcCreatedByChoose"
 			:choosedUserList="choosedFqcCreatedByList" :IsSingle="true" :zIndex="120"></user-pop>
 		<view v-if="showFqcDefectPicker" class="defect-picker-mask" @click.stop="closeFqcDefectPicker" @touchmove.prevent>
@@ -489,7 +561,11 @@ export default {
       showFqcDefectPicker: false,
       fqcDefectPickIndex: -1,
       fqcDefectSearchKeyword: '',
-      matrixScrollLeft: {},
+      matrixFollowLeft: {},
+      matrixScrollDriver: 'body',
+      matrixFocusKey: '',
+      matrixKeyboardHeight: 0,
+      inspItemFocusIndex: -1,
       controlPlanStage: STAGE_IPQC,
       formData: {
         InspOrderNo: '',
@@ -825,6 +901,45 @@ export default {
   },
   onReady() {
     uni.hideLoading();
+    this._onMatrixKeyboardHeight = (res) => {
+      const h = (res && res.height) || 0;
+      const prev = this.matrixKeyboardHeight || 0;
+      this.matrixKeyboardHeight = h;
+      // 键盘弹出或高度变化后，把当前焦点格滚到可视区
+      if (h > 0 && h !== prev) {
+        const key = this.matrixFocusKey || this._matrixActiveCell;
+        this._scheduleEnsureMatrixVisible(key);
+      }
+    };
+    if (typeof uni.onKeyboardHeightChange === 'function') {
+      uni.onKeyboardHeightChange(this._onMatrixKeyboardHeight);
+    }
+    // #ifdef APP-PLUS
+    // App 原生 input 往往收不到 keydown，用 plus.key 拦截回车做同列向下
+    this._onPlusMatrixKeydown = (e) => {
+      if (!e || e.keyCode !== 13) return;
+      if (this.detailDisabled || !this._matrixActiveCell) return;
+      this.moveMatrixFocusDown(this._matrixActiveCell);
+    };
+    try {
+      if (typeof plus !== 'undefined' && plus.key && plus.key.addEventListener) {
+        plus.key.addEventListener('keydown', this._onPlusMatrixKeydown);
+      }
+    } catch (err) { /* ignore */ }
+    // #endif
+  },
+  onUnload() {
+    if (this._onMatrixKeyboardHeight && typeof uni.offKeyboardHeightChange === 'function') {
+      uni.offKeyboardHeightChange(this._onMatrixKeyboardHeight);
+    }
+    this.matrixKeyboardHeight = 0;
+    // #ifdef APP-PLUS
+    try {
+      if (typeof plus !== 'undefined' && plus.key && plus.key.removeEventListener && this._onPlusMatrixKeydown) {
+        plus.key.removeEventListener('keydown', this._onPlusMatrixKeydown);
+      }
+    } catch (err) { /* ignore */ }
+    // #endif
   },
   onLoad(option) {
     this.AreaId = option.AreaId || '';
@@ -1166,13 +1281,91 @@ export default {
         width: width + 'px'
       };
     },
+    bodyStacksStyle(typeKey, columnCount) {
+      const cols = columnCount || 1;
+      const colWidth = typeKey === 'string' ? MATRIX_STRING_COL_WIDTH : MATRIX_COL_WIDTH;
+      const gap = 8;
+      return {
+        width: (cols * colWidth + Math.max(0, cols - 1) * gap) + 'px'
+      };
+    },
+    colStackStyle(typeKey) {
+      const colWidth = typeKey === 'string' ? MATRIX_STRING_COL_WIDTH : MATRIX_COL_WIDTH;
+      return { width: colWidth + 'px' };
+    },
     matrixScrollKey(group, ci) {
       return `${group.key}-${ci}`;
     },
-    onMatrixHScroll(e, key) {
+    onMatrixScrollTouchStart(driver) {
+      this.matrixScrollDriver = driver || 'body';
+      if (this.matrixFocusKey) this.matrixFocusKey = '';
+    },
+    /**
+     * 谁在拖谁驱动：驱动侧不绑/不跟手回写自己的 scroll-left，
+     * 只更新跟随侧，避免双向回写闪烁。
+     */
+    onMatrixScroll(e, key, source) {
+      if (this.matrixScrollDriver !== source) return;
       const left = (e.detail && e.detail.scrollLeft) || 0;
-      if ((this.matrixScrollLeft[key] || 0) === left) return;
-      this.$set(this.matrixScrollLeft, key, left);
+      if ((this.matrixFollowLeft[key] || 0) === left) return;
+      const cancel = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : clearTimeout;
+      const raf = typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame
+        : (fn) => setTimeout(fn, 16);
+      if (this._matrixFollowRaf) cancel(this._matrixFollowRaf);
+      this._matrixFollowRaf = raf(() => {
+        this._matrixFollowRaf = null;
+        if ((this.matrixFollowLeft[key] || 0) === left) return;
+        this.$set(this.matrixFollowLeft, key, left);
+      });
+    },
+    /** 键盘弹出后把当前格滚到键盘上方（避开 sticky 表头） */
+    _scheduleEnsureMatrixVisible(cellKey) {
+      if (!cellKey) return;
+      if (this._ensureVisibleTimer) clearTimeout(this._ensureVisibleTimer);
+      // 合并多次调用，避免连续 pageScrollTo 导致字符键盘闪烁
+      this._ensureVisibleTimer = setTimeout(() => {
+        this._ensureVisibleTimer = null;
+        this._ensureMatrixCellVisible(cellKey);
+      }, 120);
+    },
+    _ensureMatrixCellVisible(cellKey) {
+      if (!cellKey) return;
+      const query = uni.createSelectorQuery().in(this);
+      query.select('.matrix-header-wrap').boundingClientRect();
+      query.select('[data-matrix-cell="' + cellKey + '"]').boundingClientRect();
+      query.selectViewport().scrollOffset();
+      query.exec((res) => {
+        if (!res || !res[1]) return;
+        const header = res[0];
+        const rect = res[1];
+        const scroll = res[2] || {};
+        let winH = 0;
+        try {
+          winH = (uni.getSystemInfoSync() || {}).windowHeight || 0;
+        } catch (err) {
+          winH = 0;
+        }
+        if (!winH || rect.bottom == null) return;
+        const kb = Number(this.matrixKeyboardHeight) || 0;
+        const visibleBottom = winH - kb - 24;
+        // 首行容易被吸顶表头挡住，按表头实际底边留空
+        const visibleTop = (header && header.bottom != null)
+          ? (header.bottom + 10)
+          : 160;
+        const scrollTop = scroll.scrollTop || 0;
+        if (rect.bottom > visibleBottom) {
+          uni.pageScrollTo({
+            scrollTop: scrollTop + (rect.bottom - visibleBottom),
+            duration: 0
+          });
+        } else if (rect.top < visibleTop) {
+          uni.pageScrollTo({
+            scrollTop: Math.max(0, scrollTop - (visibleTop - rect.top)),
+            duration: 0
+          });
+        }
+      });
     },
     isResultPicked(cell) {
       if (!cell) return false;
@@ -1193,6 +1386,53 @@ export default {
       if (this.hasNumericLimit(col.UslValue) && val > this.toNumericLimit(col.UslValue)) return true;
       return false;
     },
+    /** 拦截回车默认「往右」跳格，改为同列向下 */
+    onMatrixKeydown(e) {
+      if (this.detailDisabled || !e) return;
+      const isEnter = e.key === 'Enter' || e.keyCode === 13 || e.which === 13;
+      if (!isEnter) return;
+      const target = e.target;
+      const cellEl = target && target.closest ? target.closest('[data-matrix-cell]') : null;
+      if (!cellEl) return;
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      const cellKey = cellEl.getAttribute('data-matrix-cell');
+      this.moveMatrixFocusDown(cellKey);
+    },
+    findMatrixGroup(itemId) {
+      const groups = this.countGroups || [];
+      for (let i = 0; i < groups.length; i++) {
+        const g = groups[i];
+        const chunks = g.chunks || [];
+        for (let j = 0; j < chunks.length; j++) {
+          const cols = chunks[j].columns || [];
+          if (cols.some((c) => c.SipInspItemId == itemId)) return g;
+        }
+      }
+      return null;
+    },
+    findMatrixCol(group, itemId) {
+      if (!group) return null;
+      const chunks = group.chunks || [];
+      for (let i = 0; i < chunks.length; i++) {
+        const col = (chunks[i].columns || []).find((c) => c.SipInspItemId == itemId);
+        if (col) return col;
+      }
+      return null;
+    },
+    /** 本列最后一格时，找下一列第一个样本格（与按列 DOM 顺序一致） */
+    findNextColumnFirstCell(group, itemId) {
+      if (!group) return '';
+      const cols = [];
+      (group.chunks || []).forEach((chk) => {
+        (chk.columns || []).forEach((c) => cols.push(c));
+      });
+      const idx = cols.findIndex((c) => c.SipInspItemId == itemId);
+      if (idx < 0 || idx >= cols.length - 1) return '';
+      const nextCol = cols[idx + 1];
+      const sn0 = (group.sns && group.sns[0]) || 1;
+      return nextCol.SipInspItemId + '-' + sn0;
+    },
     onNumericChange(cell, col) {
       if (!cell) return;
       const val = parseFloat(cell.InspItemValue);
@@ -1204,6 +1444,109 @@ export default {
       if (this.hasNumericLimit(col.LslValue) && val < this.toNumericLimit(col.LslValue)) pass = false;
       if (this.hasNumericLimit(col.UslValue) && val > this.toNumericLimit(col.UslValue)) pass = false;
       this.$set(cell, 'InspResult', pass ? 1 : -1);
+    },
+    /** 回车：同列向下跳到下一个样本输入框 */
+    onMatrixCellFocus(itemId, sn) {
+      const key = itemId + '-' + sn;
+      this._matrixActiveCell = key;
+      // 键盘已弹出时切换焦点，也要保证当前格可见
+      if (this.matrixKeyboardHeight > 0) {
+        this._scheduleEnsureMatrixVisible(key);
+      }
+    },
+    onMatrixCellConfirm(itemId, sn) {
+      this._matrixActiveCell = itemId + '-' + sn;
+      this.moveMatrixFocusDown(itemId + '-' + sn);
+    },
+    onMatrixInputKeydown(e, itemId, sn) {
+      if (this.detailDisabled || !e) return;
+      const isEnter = e.key === 'Enter' || e.keyCode === 13 || e.which === 13;
+      if (!isEnter) return;
+      if (e.preventDefault) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      this._matrixActiveCell = itemId + '-' + sn;
+      this.moveMatrixFocusDown(itemId + '-' + sn);
+    },
+    moveMatrixFocusDown(cellKey) {
+      if (this.detailDisabled || !cellKey) return;
+      const now = Date.now();
+      // keydown / confirm / plus.key 可能连发，短防抖
+      if (this._matrixNavAt && now - this._matrixNavAt < 180 && this._matrixNavKey === cellKey) return;
+      this._matrixNavAt = now;
+      this._matrixNavKey = cellKey;
+
+      const sep = String(cellKey).lastIndexOf('-');
+      if (sep < 1) return;
+      const itemId = Number(String(cellKey).slice(0, sep));
+      const sn = Number(String(cellKey).slice(sep + 1));
+      if (!itemId || !sn) return;
+      const group = this.findMatrixGroup(itemId);
+      if (!group) return;
+      if (group.typeKey === 'numeric') {
+        const col = this.findMatrixCol(group, itemId);
+        if (col) this.onNumericChange(this.cellOf(itemId, sn), col);
+      }
+      const sns = group.sns || [];
+      const idx = sns.indexOf(sn);
+      let nextKey = '';
+      if (idx >= 0 && idx < sns.length - 1) {
+        nextKey = itemId + '-' + sns[idx + 1];
+      } else {
+        // 本列最后一格：跳下一列第一个（勿清空 focus，否则字符键盘会先收再弹）
+        nextKey = this.findNextColumnFirstCell(group, itemId);
+      }
+      if (!nextKey) return;
+      this._matrixActiveCell = nextKey;
+      this.focusMatrixCell(nextKey);
+      this._scheduleEnsureMatrixVisible(nextKey);
+    },
+    focusMatrixCell(nextKey) {
+      // 不要先置空再设：字符型会触发失焦收键盘再弹起
+      if (this.matrixFocusKey === nextKey) {
+        this.matrixFocusKey = '';
+        this.$nextTick(() => {
+          this.matrixFocusKey = nextKey;
+        });
+        return;
+      }
+      this.matrixFocusKey = nextKey;
+      this.$nextTick(() => {
+        this._focusMatrixDom(nextKey);
+      });
+    },
+    _focusMatrixDom(nextKey) {
+      // #ifdef H5
+      try {
+        const root = this.$el;
+        const scope = root && root.querySelector ? root : document;
+        const wrap = scope.querySelector('[data-matrix-cell="' + nextKey + '"]');
+        const input = wrap && wrap.querySelector('input');
+        if (input) {
+          input.focus();
+          if (typeof input.select === 'function') input.select();
+        }
+      } catch (err) { /* ignore */ }
+      // #endif
+    },
+    /** 列表式填报：回车跳到下一项可编辑输入框 */
+    onInspItemConfirm(idx) {
+      if (this.detailDisabled) return;
+      const items = this.inspectionItems || [];
+      const cur = items[idx];
+      if (cur) this.changeInspItemValue(cur);
+      let next = -1;
+      for (let i = idx + 1; i < items.length; i++) {
+        const vt = items[i]._ValueType != null ? items[i]._ValueType : items[i].ValueType;
+        if (vt == 1000 || vt == '1000') continue;
+        next = i;
+        break;
+      }
+      this.inspItemFocusIndex = -1;
+      if (next < 0) return;
+      this.$nextTick(() => {
+        this.inspItemFocusIndex = next;
+      });
     },
     onBooleanSwitch(cell, e) {
       if (!cell || this.detailDisabled) return;
@@ -1384,12 +1727,16 @@ export default {
         FieldName: 'InventoryId',
         FieldValues: [this.formData.InventoryId],
         Operator: 'Equals'
+      }, {
+        FieldName: 'SipType',
+        FieldValues: [Number(this.controlPlanStage) || STAGE_IPQC],
+        Operator: 'Equals'
       }];
       if (this.formData.InspType != null && this.formData.InspType !== '') {
         filterConditions.push({
           FieldName: 'InspType',
           FieldValues: [this.formData.InspType],
-          Operator: 'equals'
+          Operator: 'Equals'
         });
       }
       const sortFilter = {
@@ -1402,7 +1749,7 @@ export default {
       this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then(res => {
         if (this.$isApiSuccess(res)) {
           const data = (this.$getApiData(res) || {}).Collection || [];
-          if (data.length === 1) {
+          if (data.length === 1 && !this.formData.SipId) {
             this.onSipChoose([data[0]]);
           }
         }
@@ -1508,6 +1855,8 @@ export default {
           }));
           if (this.InspTypeList.length === 1 && this.operation === '添加' && !this.formData.InspType) {
             this.$set(this.formData, 'InspType', this.InspTypeList[0].value);
+            this.applyNavTitle();
+            this.selectSip();
           }
         }
       }).catch(() => { });
@@ -2293,9 +2642,23 @@ export default {
 		cursor: not-allowed;
 	}
 
+	.form-field-col {
+		width: 50%;
+		box-sizing: border-box;
+	}
+
+	.form-field-col--full {
+		width: 100%;
+	}
+
+	.form-field-col .uni-forms-item,
 	.uni-forms-item {
 		width: 50%;
 		box-sizing: border-box;
+	}
+
+	.form-field-col .uni-forms-item {
+		width: 100%;
 	}
 
 	.no-data-out {
@@ -2493,6 +2856,46 @@ export default {
 		box-sizing: border-box;
 	}
 
+	.matrix-body-split {
+		align-items: flex-start;
+	}
+
+	.matrix-sn-col-fixed {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.matrix-col-stacks {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
+	.col-stack {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		flex-shrink: 0;
+	}
+
+	.matrix-row-slot {
+		min-height: 36px;
+		height: 36px;
+		box-sizing: border-box;
+	}
+
+	.col-grid-string .matrix-row-slot {
+		height: auto;
+		min-height: 36px;
+	}
+
+	.sn-badge.matrix-row-slot {
+		height: 36px;
+		line-height: 34px;
+	}
+
 	.matrix-split-row {
 		display: flex;
 		align-items: flex-start;
@@ -2651,6 +3054,19 @@ export default {
 		box-sizing: border-box;
 		display: flex;
 		justify-content: center;
+		align-items: center;
+		overflow: hidden;
+	}
+
+	.col-cell /deep/ .uni-easyinput,
+	.col-cell /deep/ .uni-easyinput__content {
+		height: 36px;
+		min-height: 36px;
+	}
+
+	.col-cell /deep/ .uni-easyinput__content-input {
+		height: 36px;
+		min-height: 36px;
 	}
 
 	.col-grid-string .col-cell {

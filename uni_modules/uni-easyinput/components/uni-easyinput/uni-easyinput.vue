@@ -37,11 +37,13 @@
 				:maxlength="inputMaxlength"
 				:focus="focused"
 				:confirmType="confirmType"
+				:confirm-hold="confirmHold"
 				:cursor-spacing="cursorSpacing"
 				@focus="_Focus"
 				@blur="_Blur"
 				@input="onInput"
 				@confirm="onConfirm"
+				@keydown="onKeydown"
         @keyboardheightchange="onkeyboardheightchange"
 			/>
 			<template v-if="type === 'password' && passwordIcon">
@@ -140,7 +142,7 @@ function obj2strStyle(obj) {
 }
 export default {
 	name: 'uni-easyinput',
-	emits: ['click', 'iconClick', 'update:modelValue', 'input', 'focus', 'blur', 'confirm', 'clear', 'eyes', 'change', 'keyboardheightchange'],
+	emits: ['click', 'iconClick', 'update:modelValue', 'input', 'focus', 'blur', 'confirm', 'clear', 'eyes', 'change', 'keyboardheightchange', 'keydown'],
 	model: {
 		prop: 'modelValue',
 		event: 'update:modelValue'
@@ -194,6 +196,13 @@ export default {
 		confirmType: {
 			type: String,
 			default: 'done'
+		},
+		/**
+		 * 点击键盘完成时是否保持键盘不收起（透传 input confirm-hold）
+		 */
+		confirmHold: {
+			type: Boolean,
+			default: false
 		},
 		clearSize: {
 			type: [Number, String],
@@ -448,6 +457,9 @@ export default {
 			this.$nextTick(() => {
 				this.isEnter = false;
 			});
+		},
+		onKeydown(e) {
+			this.$emit('keydown', e);
 		},
 
 		/**

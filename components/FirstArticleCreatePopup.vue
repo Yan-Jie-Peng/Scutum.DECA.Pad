@@ -121,7 +121,7 @@
 		<work-order-pop :showValue2.sync="showWorkOrderPop" :AreaId="areaId" :IsSingle="true"
 			:choosedDataList="choosedWorkOrderList" @chooseData="onWorkOrderChoose"></work-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
-			:InventoryId="addForm.InventoryId" :InspType="inspType"></sip-pop>
+			:InventoryId="addForm.InventoryId" :InspType="inspType" :SipType="STAGE_IPQC"></sip-pop>
 		<user-pop :showValue2.sync="showUserPop" @chooseUser="onUserChoose" :choosedUserList="choosedUserList"
 			:IsSingle="true" :zIndex="300"></user-pop>
 	</view>
@@ -147,6 +147,7 @@ export default {
   },
   data() {
     return {
+      STAGE_IPQC,
       step: 1,
       showValueIn: false,
       inventoryTop: 600,
@@ -408,6 +409,9 @@ export default {
         };
         if (this.addForm.SipId) {
           this.loadSipDetail(this.addForm.SipId);
+        } else if (this.addForm.InventoryId) {
+          // 待检单常未带 SIP：与新建一样，仅一条时自动选中
+          this.autoSelectSip();
         }
         this.showPanel();
       }).catch(() => uni.hideLoading());
@@ -526,7 +530,7 @@ export default {
       this.$http.post('/api/QualityMgmt/GetSipList', JSON.stringify(sortFilter)).then((res) => {
         if (this.$isApiSuccess(res)) {
           const data = (this.$getApiData(res) || {}).Collection || [];
-          if (data.length === 1) {
+          if (data.length === 1 && !this.addForm.SipId) {
             this.onSipChoose([data[0]]);
           }
         }

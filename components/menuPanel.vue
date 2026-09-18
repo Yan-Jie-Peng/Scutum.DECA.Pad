@@ -50,15 +50,28 @@ export default {
             { key: 'patrol', name: '巡检', icon: 'scutum-xunjian', url: '/pages/quality/index?qualityType=1100' },
             { key: 'fqc', name: '最终检', icon: 'scutum-FQC', url: '/pages/quality/index?qualityType=1200' }
           ]
+        },
+        {
+          key: 'equipment',
+          title: '设备',
+          items: [
+            { key: 'eq-insp', name: '设备点检', icon: 'scutum-a-52-shebeijiancharenwu', url: '/pages/equipment/insp/index' },
+            { key: 'eq-maint', name: '设备保养', icon: 'scutum-a-53-shebeibaoyangrenwu', url: '/pages/equipment/maint/index' },
+            { key: 'eq-fail', name: '维修申请', icon: 'scutum-a-39-yingjiwuzijianchajilu', url: '/pages/equipment/repairReq/index' },
+            { key: 'eq-repair', name: '维修单', icon: 'scutum-a-40-yingjiwuziyichangweixiu', url: '/pages/equipment/repairOrder/index' }
+          ]
+        },
+        {
+          key: 'tooling',
+          title: '工具',
+          items: [
+            { key: 'tl-stock-in', name: '工具入库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockIn/index' },
+            { key: 'tl-stock-out', name: '工具出库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockOut/index' },
+            { key: 'tl-ledger', name: '工具台账', icon: 'scutum-gongjutaizhang', url: '/pages/tooling/ledger/index' },
+            { key: 'tl-setup', name: '工具上下机', icon: 'scutum-gongjulingyong', url: '/pages/tooling/setup/index' },
+            { key: 'tl-stock', name: '工具现存量', icon: 'scutum-gongjulvli', url: '/pages/tooling/stock/index' }
+          ]
         }
-        // {
-        //   key: 'reserve',
-        //   title: '设备 / 工具',
-        //   items: [
-        //     { key: 'equip', name: '设备', icon: 'scutum-shebeiguanli', comingSoon: true },
-        //     { key: 'tool', name: '工具', icon: 'scutum-gongjuguanli', comingSoon: true }
-        //   ]
-        // }
       ]
     };
   },

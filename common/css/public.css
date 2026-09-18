@@ -446,6 +446,7 @@ uni-page-head .uni-page-head {
 	padding: 0 10px;
 	box-sizing: border-box;
 	display: flex;
+	background: #fff;
 }
 
 .page-list-container .input-container {

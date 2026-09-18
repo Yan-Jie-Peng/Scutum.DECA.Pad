@@ -6,6 +6,111 @@
   "description": "无锡数腾云计算Scutum@APP专用",
   "glyphs": [
     {
+      "icon_id": "26822157",
+      "name": "工具履历",
+      "font_class": "gongjulvli",
+      "unicode": "e7e1",
+      "unicode_decimal": 59361
+    },
+    {
+      "icon_id": "26822158",
+      "name": "工具出入库",
+      "font_class": "gongjuchuruku",
+      "unicode": "e7e2",
+      "unicode_decimal": 59362
+    },
+    {
+      "icon_id": "26822160",
+      "name": "工具领用",
+      "font_class": "gongjulingyong",
+      "unicode": "e7e3",
+      "unicode_decimal": 59363
+    },
+    {
+      "icon_id": "26822163",
+      "name": "工具台账",
+      "font_class": "gongjutaizhang",
+      "unicode": "e7e4",
+      "unicode_decimal": 59364
+    },
+    {
+      "icon_id": "29734113",
+      "name": "应急物资异常维修",
+      "font_class": "a-40-yingjiwuziyichangweixiu",
+      "unicode": "e7e5",
+      "unicode_decimal": 59365
+    },
+    {
+      "icon_id": "29734114",
+      "name": "应急物资检查记录",
+      "font_class": "a-39-yingjiwuzijianchajilu",
+      "unicode": "e7e6",
+      "unicode_decimal": 59366
+    },
+    {
+      "icon_id": "30079300",
+      "name": "设备保养任务",
+      "font_class": "a-53-shebeibaoyangrenwu",
+      "unicode": "e7e7",
+      "unicode_decimal": 59367
+    },
+    {
+      "icon_id": "30079312",
+      "name": "设备检查任务",
+      "font_class": "a-52-shebeijiancharenwu",
+      "unicode": "e7e9",
+      "unicode_decimal": 59369
+    },
+    {
+      "icon_id": "40856080",
+      "name": "电表",
+      "font_class": "a-Frame1000002568",
+      "unicode": "e7df",
+      "unicode_decimal": 59359
+    },
+    {
+      "icon_id": "41393302",
+      "name": "电表",
+      "font_class": "dianbiao",
+      "unicode": "e7e0",
+      "unicode_decimal": 59360
+    },
+    {
+      "icon_id": "1149034",
+      "name": "能耗",
+      "font_class": "nenghao1",
+      "unicode": "e7dc",
+      "unicode_decimal": 59356
+    },
+    {
+      "icon_id": "6278309",
+      "name": "能耗",
+      "font_class": "nenghao2",
+      "unicode": "e7dd",
+      "unicode_decimal": 59357
+    },
+    {
+      "icon_id": "8868346",
+      "name": "耗时",
+      "font_class": "haoshi",
+      "unicode": "e7de",
+      "unicode_decimal": 59358
+    },
+    {
+      "icon_id": "45020500",
+      "name": "0主题色",
+      "font_class": "a-0zhutise",
+      "unicode": "e7db",
+      "unicode_decimal": 59355
+    },
+    {
+      "icon_id": "42023244",
+      "name": "漏斗-copy",
+      "font_class": "loudou2",
+      "unicode": "e7da",
+      "unicode_decimal": 59354
+    },
+    {
       "icon_id": "48490431",
       "name": "zhongjian",
       "font_class": "zhongjian",

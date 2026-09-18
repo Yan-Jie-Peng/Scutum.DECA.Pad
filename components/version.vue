@@ -82,12 +82,17 @@ export default {
 		 * 检查热更新
 		 * @param {Boolean} isCheck 手动检查：无更新时 toast；自动检查：仅 firstLoadVersion 时弹窗
 		 */
+		latestVersionTip(version) {
+			const ver = version ? String(version) : ''
+			return this.$t('Notice.Version_Latest') + (ver ? ' ' + ver : '')
+		},
 		getVersion(isCheck) {
 			const manual = !!isCheck
 			// #ifndef APP-PLUS
 			if (manual) {
+				const sys = uni.getSystemInfoSync() || {}
 				uni.showToast({
-					title: this.$t('Notice.Version_Latest'),
+					title: this.latestVersionTip(sys.appWgtVersion || sys.appVersion),
 					duration: 2000,
 					icon: 'none'
 				})
@@ -137,7 +142,7 @@ export default {
 							}
 						} else if (manual) {
 							uni.showToast({
-								title: this.$t('Notice.Version_Latest'),
+								title: this.latestVersionTip(wgtinfo.version),
 								duration: 2000,
 								icon: 'none'
 							})

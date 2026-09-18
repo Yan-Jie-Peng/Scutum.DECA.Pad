@@ -40,6 +40,7 @@
                 </view>
               </view>
             </view>
+            <view style="font-size: 13px;color: #666;text-align: center;line-height: 30px;" v-if="PageIndex<PageCount" @click="getNext">查看更多</view>
           </view>
           <view v-else style="text-align: center;color: #999999;padding-top: 20px;" v-show="!loadingIn">{{$t('Message.Product_NoData')}}
           </view>
@@ -63,7 +64,7 @@ let timer;
 export default {
   data() {
     return {
-      PageSize: 20, //一页加载20条
+      PageSize: 100, //一页加载100条（与用户选择弹框一致）
       PageIndex: 1,
       PageCount: 1, //总页数
       searchData: {
@@ -127,7 +128,11 @@ export default {
       type: Boolean,
       default: false
     },
-    WorkCenterId: {}
+    WorkCenterId: {},
+    EqClassId: {
+      type: [Number, String],
+      default: ''
+    }
   },
   watch: {
     showValue2(newv) {
@@ -228,6 +233,13 @@ export default {
           FieldValues: [true],
           Operator: 'Equals'
         })
+        if (this.EqClassId) {
+          filter.push({
+            FieldName: 'EqClassId',
+            FieldValues: [this.EqClassId],
+            Operator: 'Equals'
+          })
+        }
         if (this.searchRoleInputIn) {
           filter.push({
             FieldName: 'EqCode',
@@ -258,15 +270,20 @@ export default {
           .then(res => {
             this.loadingIn = false
             if (this.$isApiSuccess(res)) {
-              this.PageCount = (this.$getApiData(res) || {}).PageCount
-              this.PageIndex = (this.$getApiData(res) || {}).PageNumber
+              const apiData = this.$getApiData(res) || {}
+              const total = apiData.TotalCount != null ? Number(apiData.TotalCount) : 0
+              const pageSize = this.PageSize || 20
+              this.PageCount = apiData.PageCount != null
+                ? Number(apiData.PageCount)
+                : (total > 0 ? Math.ceil(total / pageSize) : 1)
+              this.PageIndex = apiData.PageNumber != null ? Number(apiData.PageNumber) : this.PageIndex
               this.choosedList = JSON.parse(JSON.stringify(this.choosedEquipmentList))
               let arr = []
               this.choosedEquipmentList.forEach(item => {
                 arr.push(item.EqId)
               })
               this.choosedIDList = arr
-              let result = (this.$getApiData(res) || {}).Collection
+              let result = apiData.Collection || []
               doc.dataListIn = doc.dataListIn.concat(result)
 
               resolve()

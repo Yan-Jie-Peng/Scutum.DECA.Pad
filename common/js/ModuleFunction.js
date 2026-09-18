@@ -100,6 +100,29 @@ let ModuleFunctionJson = {
   "EQP.Equipment.Delete": "EQP.Equipment." + Delete,
   "EQP.Equipment.View": "EQP.Equipment." + View,
 
+  "EQP.EqInspOrder.Add": "EQP.EqInspOrder." + Add,
+  "EQP.EqInspOrder.Edit": "EQP.EqInspOrder." + Edit,
+  "EQP.EqInspOrder.Delete": "EQP.EqInspOrder." + Delete,
+  "EQP.EqInspOrder.Exec": "EQP.EqInspOrder." + Exec,
+  "EQP.EqInspOrder.View": "EQP.EqInspOrder." + View,
+
+  "EQP.EqMaintOrder.Add": "EQP.EqMaintOrder." + Add,
+  "EQP.EqMaintOrder.Edit": "EQP.EqMaintOrder." + Edit,
+  "EQP.EqMaintOrder.Delete": "EQP.EqMaintOrder." + Delete,
+  "EQP.EqMaintOrder.Exec": "EQP.EqMaintOrder." + Exec,
+  "EQP.EqMaintOrder.View": "EQP.EqMaintOrder." + View,
+
+  "EQP.EqRepairReq.Add": "EQP.EqRepairReq." + Add,
+  "EQP.EqRepairReq.Edit": "EQP.EqRepairReq." + Edit,
+  "EQP.EqRepairReq.Delete": "EQP.EqRepairReq." + Delete,
+  "EQP.EqRepairReq.Audit": "EQP.EqRepairReq." + Audit,
+  "EQP.EqRepairReq.View": "EQP.EqRepairReq." + View,
+
+  "EQP.EqFailure.Add": "EQP.EqFailure." + Add,
+  "EQP.EqFailure.Edit": "EQP.EqFailure." + Edit,
+  "EQP.EqFailure.Delete": "EQP.EqFailure." + Delete,
+  "EQP.EqFailure.View": "EQP.EqFailure." + View,
+
   "EQP.Debug.Add": "EQP.Debug." + Add,
   "EQP.Debug.Edit": "EQP.Debug." + Edit,
   "EQP.Debug.Delete": "EQP.Debug." + Delete,
@@ -185,6 +208,31 @@ let ModuleFunctionJson = {
   "MLD.AchievementRate.View": "MLD.AchievementRate." + View,
 
   "MLD.LifeAnalysis.View": "MLD.LifeAnalysis." + View,
+
+  "TLM.ToolingSetupRecord.Add": "TLM.ToolingSetupRecord." + Add,
+  "TLM.ToolingSetupRecord.Edit": "TLM.ToolingSetupRecord." + Edit,
+  "TLM.ToolingSetupRecord.Delete": "TLM.ToolingSetupRecord." + Delete,
+  "TLM.ToolingSetupRecord.View": "TLM.ToolingSetupRecord." + View,
+
+  "TLM.ToolingCurrentStock.View": "TLM.ToolingCurrentStock." + View,
+  "TLM.ToolingCurrentStock.Add": "TLM.ToolingCurrentStock." + Add,
+  "TLM.ToolingCurrentStock.Edit": "TLM.ToolingCurrentStock." + Edit,
+  "TLM.ToolingCurrentStock.Delete": "TLM.ToolingCurrentStock." + Delete,
+
+  "TLM.ToolingStockInRecord.Add": "TLM.ToolingStockInRecord." + Add,
+  "TLM.ToolingStockInRecord.Edit": "TLM.ToolingStockInRecord." + Edit,
+  "TLM.ToolingStockInRecord.Delete": "TLM.ToolingStockInRecord." + Delete,
+  "TLM.ToolingStockInRecord.View": "TLM.ToolingStockInRecord." + View,
+
+  "TLM.ToolingStockOutRecord.Add": "TLM.ToolingStockOutRecord." + Add,
+  "TLM.ToolingStockOutRecord.Edit": "TLM.ToolingStockOutRecord." + Edit,
+  "TLM.ToolingStockOutRecord.Delete": "TLM.ToolingStockOutRecord." + Delete,
+  "TLM.ToolingStockOutRecord.View": "TLM.ToolingStockOutRecord." + View,
+
+  "TLM.ToolingStockRecord.Add": "TLM.ToolingStockRecord." + Add,
+  "TLM.ToolingStockRecord.Edit": "TLM.ToolingStockRecord." + Edit,
+  "TLM.ToolingStockRecord.Delete": "TLM.ToolingStockRecord." + Delete,
+  "TLM.ToolingStockRecord.View": "TLM.ToolingStockRecord." + View,
 
   "ENM.Energy.Add": "ENM.Energy." + Add,
   "ENM.Energy.Edit": "ENM.Energy." + Edit,

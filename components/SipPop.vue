@@ -70,6 +70,11 @@ export default {
     InspType: {
       type: [Number, String],
       default: null
+    },
+    /** 对齐 Web：SipType=ControlPlanStage，如 IPQC=2000 / FQC */
+    SipType: {
+      type: [Number, String],
+      default: null
     }
   },
   data() {
@@ -184,7 +189,7 @@ export default {
         sortFilter.FilterConditions.push({
           FieldName: 'InventoryId',
           FieldValues: [this.InventoryId],
-          Operator: 'equals'
+          Operator: 'Equals'
         });
       }
       if (this.searchRoleInputIn) {
@@ -194,11 +199,18 @@ export default {
           Operator: 'Contains'
         });
       }
+      if (this.SipType != null && this.SipType !== '') {
+        sortFilter.FilterConditions.push({
+          FieldName: 'SipType',
+          FieldValues: [Number(this.SipType)],
+          Operator: 'Equals'
+        });
+      }
       if (this.InspType != null && this.InspType !== '') {
         sortFilter.FilterConditions.push({
           FieldName: 'InspType',
-          FieldValues: [this.InspType],
-          Operator: 'equals'
+          FieldValues: [Number(this.InspType)],
+          Operator: 'Equals'
         });
       }
       sortFilter.FilterConditions.push({

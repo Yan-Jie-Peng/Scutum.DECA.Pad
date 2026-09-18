@@ -344,7 +344,115 @@
 		}, {
 			"path": "pages/quality/add", //质量管理
 			"style": {
-				"navigationBarTitleText": ""
+				"navigationBarTitleText": "",
+				"app-plus": {
+					"softinputMode": "adjustPan"
+				}
+			}
+		}, {
+			"path": "pages/equipment/insp/index",
+			"style": {
+				"navigationBarTitleText": "设备点检",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/equipment/insp/detail",
+			"style": {
+				"navigationBarTitleText": "设备点检",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/equipment/maint/index",
+			"style": {
+				"navigationBarTitleText": "设备保养",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/equipment/maint/detail",
+			"style": {
+				"navigationBarTitleText": "设备保养",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/equipment/repairReq/index",
+			"style": {
+				"navigationBarTitleText": "维修申请",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/equipment/repairReq/detail",
+			"style": {
+				"navigationBarTitleText": "维修申请",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/equipment/repairOrder/index",
+			"style": {
+				"navigationBarTitleText": "维修单",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/equipment/repairOrder/detail",
+			"style": {
+				"navigationBarTitleText": "维修单",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/tooling/setup/index",
+			"style": {
+				"navigationBarTitleText": "工具上下机",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/tooling/setup/form",
+			"style": {
+				"navigationBarTitleText": "工具上机",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/tooling/stock/index",
+			"style": {
+				"navigationBarTitleText": "工具现存量",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/tooling/stockIn/index",
+			"style": {
+				"navigationBarTitleText": "工具入库",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/tooling/stockIn/form",
+			"style": {
+				"navigationBarTitleText": "添加入库",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/tooling/stockOut/index",
+			"style": {
+				"navigationBarTitleText": "工具出库",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
+			}
+		}, {
+			"path": "pages/tooling/stockOut/form",
+			"style": {
+				"navigationBarTitleText": "添加出库",
+				"app-plus": { "softinputMode": "adjustPan" }
+			}
+		}, {
+			"path": "pages/tooling/ledger/index",
+			"style": {
+				"navigationBarTitleText": "工具台账",
+				"disableScroll": true,
+				"app-plus": { "bounce": "none" }
 			}
 		}, {
 			"path": "pages/product/materialMgmtDetail",

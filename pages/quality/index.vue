@@ -206,8 +206,6 @@ export default {
     FqcCreatePopup
   },
   data() {
-    const endDate = moment().format('YYYY-MM-DD');
-    const startDate = moment().format('YYYY-MM-DD');
     return {
       qualityType: '',
       trigger: false,
@@ -230,8 +228,8 @@ export default {
         InventoryId: '',
         MfgOrderNo: '',
         BatchNo: '',
-        StartDateTime: startDate,
-        EndDateTime: endDate,
+        StartDateTime: '',
+        EndDateTime: '',
         InspOrderNo: ''
       },
       screenPopupDataList: [],
@@ -313,6 +311,7 @@ export default {
   },
   onLoad(option) {
     this.qualityType = String((option && (option.qualityType || option.InspType)) || '');
+    this.applyDefaultDateRange();
   },
   onReady() {
     uni.setNavigationBarTitle({ title: this.listTitle || '质检单' });
@@ -324,6 +323,9 @@ export default {
     this.$nextTick(() => { this.showCardList = true; });
   },
   async mounted() {
+    if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
+      this.applyDefaultDateRange();
+    }
     await this.getArea();
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     if (this.isStatusTabMode) {
@@ -480,10 +482,7 @@ export default {
       });
     },
     reset() {
-      const endDate = moment().format('YYYY-MM-DD');
-      const startDate = moment().format('YYYY-MM-DD');
-      this.searchData0.StartDateTime = startDate;
-      this.searchData0.EndDateTime = endDate;
+      this.applyDefaultDateRange();
       this.searchData0.MfgOrderNo = '';
       this.searchData0.BatchNo = '';
       this.searchData0.ProductName = '';
@@ -491,6 +490,13 @@ export default {
       this.searchData0.InventoryName = '';
       this.searchData0.InventoryId = '';
       this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
+    },
+    /** 首件检/巡检：近 7 天（含当天）；FQC：当天 */
+    applyDefaultDateRange() {
+      const end = moment();
+      const start = this.isIpqcWorkOrderMode ? moment().add(-6, 'days') : moment();
+      this.searchData0.StartDateTime = start.format('YYYY-MM-DD');
+      this.searchData0.EndDateTime = end.format('YYYY-MM-DD');
     },
     confirm() {
       this.screenPopupDataList.forEach((item) => {

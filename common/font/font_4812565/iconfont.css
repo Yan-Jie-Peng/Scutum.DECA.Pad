@@ -1,8 +1,8 @@
 @font-face {
   font-family: "scutumfont"; /* Project id 4812565 */
-  src: url('~@/common/font/font_4812565/font_4812565_iconfont.woff2?t=1788925793119') format('woff2'),
-       url('~@/common/font/font_4812565/font_4812565_iconfont.woff?t=1788925793119') format('woff'),
-       url('~@/common/font/font_4812565/font_4812565_iconfont.ttf?t=1788925793119') format('truetype');
+  src: url('~@/common/font/font_4812565/font_4812565_iconfont.woff2?t=1789715371309') format('woff2'),
+       url('~@/common/font/font_4812565/font_4812565_iconfont.woff?t=1789715371309') format('woff'),
+       url('~@/common/font/font_4812565/font_4812565_iconfont.ttf?t=1789715371309') format('truetype');
 }
 
 .scutumfont {
@@ -11,6 +11,66 @@
   font-style: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.scutum-gongjulvli:before {
+  content: "\e7e1";
+}
+
+.scutum-gongjuchuruku:before {
+  content: "\e7e2";
+}
+
+.scutum-gongjulingyong:before {
+  content: "\e7e3";
+}
+
+.scutum-gongjutaizhang:before {
+  content: "\e7e4";
+}
+
+.scutum-a-40-yingjiwuziyichangweixiu:before {
+  content: "\e7e5";
+}
+
+.scutum-a-39-yingjiwuzijianchajilu:before {
+  content: "\e7e6";
+}
+
+.scutum-a-53-shebeibaoyangrenwu:before {
+  content: "\e7e7";
+}
+
+.scutum-a-52-shebeijiancharenwu:before {
+  content: "\e7e9";
+}
+
+.scutum-a-Frame1000002568:before {
+  content: "\e7df";
+}
+
+.scutum-dianbiao:before {
+  content: "\e7e0";
+}
+
+.scutum-nenghao1:before {
+  content: "\e7dc";
+}
+
+.scutum-nenghao2:before {
+  content: "\e7dd";
+}
+
+.scutum-haoshi:before {
+  content: "\e7de";
+}
+
+.scutum-a-0zhutise:before {
+  content: "\e7db";
+}
+
+.scutum-loudou2:before {
+  content: "\e7da";
 }
 
 .scutum-zhongjian:before {
