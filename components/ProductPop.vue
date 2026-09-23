@@ -442,10 +442,6 @@ export default {
         Operator: 'ASC'
       }];
       sortFilter.FilterConditions = [];
-      sortFilter.PageCondition = {
-        PageSize: 9999,
-        PageIndex: 1
-      };
       this.$http.post('/api/MasterData/GetInventoryList', JSON.stringify(sortFilter)).then(res => {
         if (this.$isApiSuccess(res)) {
           const result = (this.$getApiData(res) || {}).Collection;

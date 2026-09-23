@@ -103,6 +103,16 @@
 					</view>
 					<view class="content-item2">{{moment2(orderDetail.PlanEndAt)}}</view>
 				</view>
+				<view class="content-item content-item-progress">
+					<view class="content-item1" style="white-space: nowrap;margin-right: 18px;">报工进度</view>
+					<view class="content-item2 content-item2-progress">
+						<progress class="progress-bar" :percent="getProgressBarPercent(orderDetail.CpltQty, orderDetail.Qty)"
+							stroke-width="7" :activeColor="getProgressColor(orderDetail.CpltQty, orderDetail.Qty)"
+							backgroundColor="#e5e7eb" :show-info="false" />
+						<text class="progress-text">{{formatNumber(orderDetail.CpltQty)}} /
+							{{formatNumber(orderDetail.Qty)}}</text>
+					</view>
+				</view>
 				<view class="content-item">
 					<view class="content-item1">{{$t("Message.Memo")}}</view>
 					<view class="content-item2">{{orderDetail.Memo?orderDetail.Memo:'-'}}</view>
@@ -1519,6 +1529,16 @@ export default {
         return p.toFixed(2) + '%'
       }
     },
+    getProgressBarPercent(cpltQty, qty) {
+      const n1 = Number(cpltQty) || 0
+      const n2 = Number(qty) || 0
+      return n2 == 0 ? 0 : (n1 / n2) * 100
+    },
+    getProgressColor(cpltQty, qty) {
+      const n1 = Number(cpltQty) || 0
+      const n2 = Number(qty) || 0
+      return n1 >= n2 && n2 > 0 ? '#f0001a' : '#32ce7b'
+    },
     getDetail() {
 
       uni.showLoading({
@@ -1664,6 +1684,7 @@ export default {
             ControlPlanStage: 2000,
             InventoryId: doc.orderDetail.ProductId || 0,
             Qty: 0,
+            MachineNo: doc.orderDetail.WorkCenterCode || '',
             InspOrderDate: doc.$moment().format('YYYY-MM-DD'),
             CreatedBy: userId,
             GeneratedBy: userId,
@@ -2147,6 +2168,12 @@ export default {
 		margin-right: 20px;
 	}
 
+	.content-item.content-item-progress,
+	.content-item.content-item-progress:nth-child(2n-1) {
+		width: 100%;
+		margin-right: 0;
+	}
+
 	.content-item1 {
 		min-width: 60px;
 		white-space: nowrap;
@@ -2163,6 +2190,41 @@ export default {
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	.content-item2-progress {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: center;
+		overflow: visible;
+		white-space: normal;
+	}
+
+	.progress-bar {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.progress-text {
+		flex-shrink: 0;
+		white-space: nowrap;
+		margin-left: 8px;
+	}
+
+	>>>.uni-progress {
+		width: 100%;
+		padding-right: 5px;
+	}
+
+	>>>.uni-progress-bar {
+		background-color: #e5e7eb;
+		border-radius: 8px;
+		overflow: hidden;
+	}
+
+	>>>.uni-progress-inner-bar {
+		border-radius: 8px;
 	}
 
 	.content-item3 {

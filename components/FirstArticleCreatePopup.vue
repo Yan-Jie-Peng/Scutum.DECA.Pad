@@ -24,6 +24,9 @@
 						<uni-forms-item label="ERP工单号">
 							<uni-easyinput v-model="addForm.ErpMfgOrderNo" disabled />
 						</uni-forms-item>
+						<uni-forms-item label="机台号">
+							<uni-easyinput v-model="addForm.MachineNo" placeholder="机台号" />
+						</uni-forms-item>
 						<uni-forms-item label="产品编码">
 							<uni-easyinput v-model="addForm.InventoryCode" disabled />
 						</uni-forms-item>
@@ -99,10 +102,12 @@
 				</view>
 			</view>
 
-			<view class="button-out" :style="{ paddingBottom: (safeBottom + 16) + 'px' }">
+			<view class="button-out" :style="{ paddingBottom: (safeBottom + 16) + 'px' }" @click.stop @tap.stop>
 				<template v-if="step === 1">
 					<button class="mybutton fa-btn-primary" @click.stop="goStep2">下一步</button>
-					<button v-if="isCreateFromWait" class="mybutton fa-btn-danger" :loading="saving"
+					<button v-if="showJudgeUnqualified" class="mybutton fa-btn-warn"
+						@click.stop="judgeUnqualifiedFromWait">判定不合格</button>
+					<button v-if="isCreateFromWait" class="mybutton fa-btn-danger"
 						@click.stop="deleteFromWait">删除</button>
 				</template>
 				<template v-else>
@@ -134,7 +139,8 @@ import UserPop from '@/components/userPop.vue';
 import {
   defaultBatchNo,
   formatSipDisplayName,
-  isPatrolType
+  isPatrolType,
+  isFirstArticleType
 } from '@/common/js/qualityLabels.js';
 
 const STAGE_IPQC = 2000;
@@ -211,6 +217,10 @@ export default {
     },
     showSaveBtn() {
       return this.allItemsStaged || this.isSelectingAllRemaining;
+    },
+    /** 仅首件检待检：与 Web 一致 */
+    showJudgeUnqualified() {
+      return this.isCreateFromWait && isFirstArticleType(this.inspType);
     }
   },
   mounted() {
@@ -218,12 +228,16 @@ export default {
     uni.getSystemInfo({
       success: (res) => {
         this.safeBottom = (res.safeAreaInsets && res.safeAreaInsets.bottom) || 0;
-        // 按钮区高度：上内边距12 + 按钮40 + 下内边距(16+safe) + 边框
-        this.footerHeight = 12 + 40 + 16 + this.safeBottom + 8;
+        this.refreshFooterHeight();
       }
     });
   },
   methods: {
+    refreshFooterHeight() {
+      // 待检多按钮会换行，预留两行高度
+      const rows = this.isCreateFromWait ? 2 : 1;
+      this.footerHeight = 12 + 40 * rows + 8 * (rows - 1) + 16 + this.safeBottom + 8;
+    },
     loadInspTypeList() {
       this.$http.post('/api/QualityMgmt/GetInspTypeList').then((res) => {
         if (this.$isApiSuccess(res)) {
@@ -320,6 +334,7 @@ export default {
       this.resetState();
       this.isCreateFromWait = false;
       this.createOrderId = null;
+      this.refreshFooterHeight();
       const userId = uni.getStorageSync('UserId');
       const userName = uni.getStorageSync('UserName') || '';
       this.addForm = {
@@ -328,6 +343,7 @@ export default {
         SourceId: '',
         WorkOrderNo: '',
         WorkOrderQty: '',
+        MachineNo: '',
         ErpMfgOrderNo: '',
         InventoryId: '',
         InventoryCode: '',
@@ -375,6 +391,7 @@ export default {
     openFromWait(row) {
       this.resetState();
       this.isCreateFromWait = true;
+      this.refreshFooterHeight();
       this.createOrderId = row.InspOrderId;
       uni.showLoading({ mask: true, title: '加载中' });
       const detailUrl = isPatrolType(this.inspType)
@@ -394,6 +411,7 @@ export default {
           SourceId: data.SourceId || '',
           WorkOrderNo: data.SourceOrderNo || '',
           WorkOrderQty: data.WorkOrderQty || '',
+          MachineNo: data.MachineNo || '',
           ErpMfgOrderNo: data.MfgOrderNo || '',
           InventoryId: data.InventoryId || '',
           InventoryCode: data.InventoryCode || '',
@@ -412,6 +430,16 @@ export default {
         } else if (this.addForm.InventoryId) {
           // 待检单常未带 SIP：与新建一样，仅一条时自动选中
           this.autoSelectSip();
+        }
+        if (this.addForm.SourceId && !this.addForm.MachineNo) {
+          this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + this.addForm.SourceId).then((woRes) => {
+            if (this.$isApiSuccess(woRes)) {
+              const wo = this.$getApiData(woRes) || {};
+              if (wo.WorkCenterCode) {
+                this.$set(this.addForm, 'MachineNo', wo.WorkCenterCode);
+              }
+            }
+          }).catch(() => {});
         }
         this.showPanel();
       }).catch(() => uni.hideLoading());
@@ -442,12 +470,53 @@ export default {
         }
       });
     },
+    judgeUnqualifiedFromWait() {
+      const orderId = this.createOrderId;
+      if (!orderId) {
+        this.toast('error', '质检单无效');
+        return;
+      }
+      if (this.DisabledBtn('QCM.IPQCOrder.Audit')) {
+        this.toast('error', '无判定权限');
+        return;
+      }
+      const doc = this;
+      const memo = (this.addForm && this.addForm.Memo) || '';
+      uni.showModal({
+        title: '判定不合格',
+        content: '确定判定不合格吗？',
+        success(res) {
+          if (!res.confirm) return;
+          doc.saving = true;
+          uni.showLoading({ mask: true, title: '处理中' });
+          const qs = 'id=' + orderId
+            + '&userId=' + uni.getStorageSync('UserId')
+            + '&memo=' + encodeURIComponent(memo);
+          doc.$http.get('/api/QualityMgmt/JudgeUnQualified?' + qs).then((res2) => {
+            doc.saving = false;
+            uni.hideLoading();
+            if (doc.$isApiSuccess(res2)) {
+              doc.toast('success', '判定成功');
+              doc.$emit('success');
+              doc.close();
+            } else {
+              doc.toast('error', (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(res2))) || '判定失败');
+            }
+          }).catch(() => {
+            doc.saving = false;
+            uni.hideLoading();
+            doc.toast('error', '判定失败');
+          });
+        }
+      });
+    },
     close() {
       this.inventoryTop = 600;
       const self = this;
       setTimeout(() => {
         self.showValueIn = false;
         self.resetState();
+        self.refreshFooterHeight();
       }, 200);
     },
     openWorkOrderPop() {
@@ -464,6 +533,7 @@ export default {
       this.$set(this.addForm, 'SourceId', row.WorkOrderId);
       this.$set(this.addForm, 'WorkOrderNo', row.WorkOrderNo || '');
       this.$set(this.addForm, 'WorkOrderQty', row.Qty);
+      this.$set(this.addForm, 'MachineNo', row.WorkCenterCode || row.MachineNo || '');
       this.$set(this.addForm, 'ErpMfgOrderNo', row.MfgOrderNo || '');
       this.$set(this.addForm, 'InventoryId', row.ProductId);
       this.$set(this.addForm, 'InventoryCode', row.ProductCode || '');
@@ -647,6 +717,7 @@ export default {
         SipId: this.addForm.SipId,
         Qty: maxQty,
         QualifiedQty: 0,
+        MachineNo: this.addForm.MachineNo || '',
         Memo: this.addForm.Memo || '',
         CreatedBy: uni.getStorageSync('UserId'),
         GeneratedBy: this.addForm.GeneratedBy || uni.getStorageSync('UserId'),
@@ -799,6 +870,11 @@ export default {
 
 .fa-btn-danger {
 	background-color: var(--color-status-red, #f7514a) !important;
+	color: #fff !important;
+}
+
+.fa-btn-warn {
+	background-color: var(--color-status-orange, #e6a23c) !important;
 	color: #fff !important;
 }
 

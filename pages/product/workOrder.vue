@@ -118,6 +118,18 @@
 											</view>
 											<view class="text-row">
 												<view class="text-title" style="width:90px;">
+													首检时间
+												</view>
+												<view class="text-normal  text-right"
+													style="overflow: hidden;text-overflow: ellipsis;">
+													<text v-if="getFirstArticleReviewedAt(item)"
+														:class="getFirstArticleInspClass(item)">{{formatFirstArticleReviewedAt(item)}}</text>
+													<text v-else-if="isFirstArticleExempt(item)">-</text>
+													<text v-else class="first-insp-none">未首检</text>
+												</view>
+											</view>
+											<view class="text-row">
+												<view class="text-title" style="width:90px;">
 													进度
 												</view>
 												<view class="text-normal  text-right"
@@ -255,6 +267,7 @@ export default {
       tabWidth: 0,
       tabIndex: 0,
       AreaList: [],
+      inspWhiteSettings: [],
       selectWorkCenterName: {},
       screenPopupData: [{
         key: 'WorkOrderStatus',
@@ -370,6 +383,7 @@ export default {
     });
 
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
+    this.loadInspWhiteSettings()
     if (this.hideAreaTab && this.fixedAreaId) {
       this.loadData();
     } else {
@@ -412,6 +426,57 @@ export default {
       const parts = String(num).split('.')
       parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
       return parts.join('.')
+    },
+    getFirstArticleReviewedAt(item) {
+      const insp = item && item.FirstArticleInspOrder
+      return insp && insp.ReviewedAt ? insp.ReviewedAt : ''
+    },
+    formatFirstArticleReviewedAt(item) {
+      const reviewedAt = this.getFirstArticleReviewedAt(item)
+      if (!reviewedAt) return ''
+      const m = this.$moment(reviewedAt)
+      return m && m.isValid() ? m.format('YYYY-MM-DD HH:mm') : String(reviewedAt)
+    },
+    getFirstArticleInspClass(item) {
+      const insp = item && item.FirstArticleInspOrder
+      const result = insp ? Number(insp.InspResult) : NaN
+      return result === 1 ? 'first-insp-ok' : 'first-insp-ng'
+    },
+    loadInspWhiteSettings() {
+      const sortFilter = {
+        FilterConditions: [
+          { FieldName: 'ControlPlanStage', FieldValues: [2000], Operator: 'Equals' },
+          { FieldName: 'InspType', FieldValues: [1000], Operator: 'Equals' },
+        ],
+      }
+      this.$http.post('/api/QualityMgmt/GetInspWhiteSettingList', JSON.stringify(sortFilter)).then((res) => {
+        if (!this.$isApiSuccess(res)) {
+          this.inspWhiteSettings = []
+          return
+        }
+        const data = this.$getApiData(res) || {}
+        const list = Array.isArray(data) ? data : (data.Collection || [])
+        this.inspWhiteSettings = (list || []).slice().sort((a, b) => {
+          return String(b.ProductStartWith || '').length - String(a.ProductStartWith || '').length
+        })
+      }).catch(() => {
+        this.inspWhiteSettings = []
+      })
+    },
+    /** 最长前缀优先；命中且 Qty <= MinQty 则免检 */
+    isFirstArticleExempt(item) {
+      const code = String((item && item.ProductCode) || '')
+      if (!code) return false
+      const qty = Number(item && item.Qty)
+      const rules = this.inspWhiteSettings || []
+      for (let i = 0; i < rules.length; i++) {
+        const prefix = String(rules[i].ProductStartWith || '')
+        if (!prefix) continue
+        if (code.indexOf(prefix) === 0) {
+          return Number.isFinite(qty) && qty <= Number(rules[i].MinQty)
+        }
+      }
+      return false
     },
     calcScrollHeight() {
       uni.getSystemInfo({
@@ -1073,6 +1138,19 @@ export default {
 		text-align: right;
 		color: #333333;
 		white-space: nowrap;
+	}
+
+	.first-insp-none {
+		color: #f0001a;
+		font-weight: bold;
+	}
+
+	.first-insp-ok {
+		color: #32ce7b;
+	}
+
+	.first-insp-ng {
+		color: #f0001a;
 	}
 
 	.text-row {

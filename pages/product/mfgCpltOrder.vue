@@ -76,7 +76,7 @@
     <!-- <product-pop :showValue2.sync="showValue0" :listData="OutPutInventory" :hasList="true" @chooseInventory="chooseInventory" :choosedInventoryList="choosedInventoryList"></product-pop> -->
     <work-order-pop :showValue2.sync="showWorkOrderPop" @chooseData="onWorkOrderChoose" :choosedDataList="choosedWorkOrderList"></work-order-pop>
     <user-pop :showValue2.sync="showUserPop" @chooseUser="onUserChoose" :choosedUserList="choosedUserList"
-      :IsSingle="true"></user-pop>
+      :IsSingle="true" :filterList="userFilterList"></user-pop>
 
   </view>
 </template>
@@ -168,6 +168,15 @@ export default {
   computed: {
     i18n() {
       return this.$t('Service')
+    },
+    userFilterList() {
+      const deptId = this.formData && this.formData.DeptId
+      if (deptId == null || deptId === '') return []
+      return [{
+        FieldName: 'DeptId',
+        FieldValues: [deptId],
+        Operator: 'Equals'
+      }]
     }
   },
   components: {
@@ -212,7 +221,6 @@ export default {
         this.loadWorkOrderInfo(option.WorkOrderId);
       }
       this.$set(this.formData, "WorkCpltOrderDate", this.$moment().format("YYYY-MM-DD"))
-      this.initDefaultOpUser()
     }
   },
   watch: {
@@ -228,19 +236,15 @@ export default {
     // this.getWoOutputType()
   },
   methods: {
-    initDefaultOpUser() {
-      const userId = uni.getStorageSync('UserId')
-      const userName = uni.getStorageSync('UserName') || ''
-      if (!userId) return
-      this.$set(this.formData, 'OpUserId', userId)
-      this.$set(this.formData, 'OpUserName', userName)
-      this.choosedUserList = [{
-        UserId: userId,
-        UserName: userName
-      }]
-    },
     openUserPop() {
       if (this.pageDisabled) return
+      const deptId = this.formData && this.formData.DeptId
+      if (deptId == null || deptId === '') {
+        this.type = 'warn'
+        this.message = '该工单未设置部门'
+        this.$refs.popup.open()
+        return
+      }
       this.choosedUserList = this.formData.OpUserId ? [{
         UserId: this.formData.OpUserId,
         UserName: this.formData.OpUserName
@@ -252,6 +256,50 @@ export default {
       this.$set(this.formData, 'OpUserId', list[0].UserId)
       this.$set(this.formData, 'OpUserName', list[0].UserName)
       this.choosedUserList = list
+    },
+    applyDefaultReporter(deptId) {
+      if (deptId == null || deptId === '') return Promise.resolve()
+      const preferredId = uni.getStorageSync('UserId')
+      const sortFilter = {
+        FilterConditions: [
+          { FieldName: 'IsDelete', FieldValues: [false], Operator: 'Equals' },
+          { FieldName: 'IsEnable', FieldValues: [true], Operator: 'Equals' },
+          { FieldName: 'DeptId', FieldValues: [deptId], Operator: 'Equals' },
+        ],
+      }
+      return this.$http.post('/api/SystemMgmt/GetUserList', JSON.stringify(sortFilter)).then((res) => {
+        if (!this.$isApiSuccess(res)) return
+        const list = (this.$getApiData(res) || {}).Collection || []
+        const matched = list.find((u) => String(u.UserId) === String(preferredId))
+        if (matched) {
+          this.$set(this.formData, 'OpUserId', matched.UserId)
+          this.$set(this.formData, 'OpUserName', matched.UserName || '')
+          this.choosedUserList = [matched]
+        } else if (list.length === 1) {
+          this.$set(this.formData, 'OpUserId', list[0].UserId)
+          this.$set(this.formData, 'OpUserName', list[0].UserName || '')
+          this.choosedUserList = [list[0]]
+        }
+      }).catch(() => { })
+    },
+    resolveAndApplyReporter(workOrderId, knownDeptId) {
+      const apply = (deptId) => {
+        if (deptId != null && deptId !== '') {
+          this.$set(this.formData, 'DeptId', deptId)
+          return this.applyDefaultReporter(deptId)
+        }
+        return Promise.resolve()
+      }
+      if (knownDeptId != null && knownDeptId !== '') {
+        return apply(knownDeptId)
+      }
+      if (!workOrderId) return Promise.resolve()
+      return this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const row = this.$getApiData(res) || {}
+          return apply(row.DeptId)
+        }
+      }).catch(() => { })
     },
     autoReadQty() {
       const workOrderId = this.formData.WorkOrderId || this.WorkOrderId;
@@ -317,6 +365,8 @@ export default {
           this.$set(this.formData, 'ProductCode', row.ProductCode);
           this.$set(this.formData, 'ProductName', row.ProductName);
           this.$set(this.formData, 'ProductModelNo', row.ProductModelNo);
+          this.$set(this.formData, 'DeptId', row.DeptId);
+          this.applyDefaultReporter(row.DeptId)
         }
       }).catch(() => { });
     },
@@ -339,7 +389,12 @@ export default {
       this.$set(this.formData, 'ProductModelNo', row.ProductModelNo);
       this.$set(this.formData, 'WorkCenterId', row.WorkCenterId);
       this.$set(this.formData, 'WorkCenterName', row.WorkCenterName);
+      this.$set(this.formData, 'DeptId', row.DeptId);
+      this.$set(this.formData, 'OpUserId', null);
+      this.$set(this.formData, 'OpUserName', '');
+      this.choosedUserList = [];
       this.choosedWorkOrderList = list;
+      this.resolveAndApplyReporter(row.WorkOrderId, row.DeptId)
     },
 
     getById() {
@@ -353,8 +408,20 @@ export default {
               UserName: result.OpUserName || ''
             }]
           }
+          if ((result.DeptId == null || result.DeptId === '') && result.WorkOrderId) {
+            this.loadWorkOrderDeptId(result.WorkOrderId)
+          }
         }
       })
+    },
+    loadWorkOrderDeptId(workOrderId) {
+      if (!workOrderId) return
+      this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + workOrderId).then(res => {
+        if (this.$isApiSuccess(res)) {
+          const row = this.$getApiData(res) || {}
+          this.$set(this.formData, 'DeptId', row.DeptId)
+        }
+      }).catch(() => { })
     },
 
     addInventory() {

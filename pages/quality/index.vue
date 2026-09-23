@@ -67,6 +67,10 @@
 										<view class="text-normal text-ellipsis card-value">{{ item.MfgOrderNo || '--' }}</view>
 									</view>
 									<view class="text-row">
+										<view class="text-title card-label">机台号</view>
+										<view class="text-normal text-ellipsis card-value">{{ item.MachineNo || '--' }}</view>
+									</view>
+									<view class="text-row">
 										<view class="text-title card-label">产品编码</view>
 										<view class="text-normal text-ellipsis card-value">{{ item.InventoryCode || '--' }}</view>
 									</view>

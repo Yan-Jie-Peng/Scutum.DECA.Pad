@@ -144,6 +144,12 @@ export default {
       type: [Number, String],
       default: ''
     },
+    filterList: {
+      type: Array,
+      default: function () {
+        return []
+      }
+    },
   },
   watch: {
     showValue2(newv) {
@@ -309,6 +315,9 @@ export default {
               FieldValues: [this.searchRoleInputIn],
               Operator: 'Contains'
             })
+          }
+          if (this.filterList && this.filterList.length > 0) {
+            filter = filter.concat(this.filterList)
           }
           sortFilter.FilterConditions = filter;
           sortFilter.PageCondition = {

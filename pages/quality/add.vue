@@ -100,6 +100,12 @@
 							:disabled="headerDisabled" />
 					</uni-forms-item>
 				</view>
+				<view class="form-field-col" v-if="isFirstArticle" key="hdr-machine-no">
+					<uni-forms-item label="机台号">
+						<uni-easyinput type="text" v-model="formData.MachineNo" placeholder="机台号"
+							:disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
 				<view class="form-field-col" v-if="isFirstArticle" key="hdr-work-order-qty">
 					<uni-forms-item label="工单数量">
 						<uni-easyinput type="number" :modelValue="formData.WorkOrderQty" disabled />
@@ -468,7 +474,8 @@
 		</uni-popup>
 
 		<mfg-order-pop :showValue2.sync="showMfgOrderPop" @chooseData="onMfgOrderChoose"
-			:choosedDataList="choosedMfgOrderList" :IsSingle="true"></mfg-order-pop>
+			:choosedDataList="choosedMfgOrderList" :IsSingle="true"
+			:filterList="isFqc ? fqcMfgOrderFilterList : []"></mfg-order-pop>
 		<sip-pop :showValue2.sync="showSipPop" @chooseData="onSipChoose" :choosedDataList="choosedSipList"
 			:InventoryId="formData.InventoryId" :InspType="formData.InspType"
 			:SipType="controlPlanStage"></sip-pop>
@@ -552,6 +559,7 @@ export default {
       showSipPop: false,
       showFqcCreatedByPop: false,
       choosedMfgOrderList: [],
+      fqcMfgOrderFilterList: [{ FieldName: 'MfgOrderStatus', FieldValues: [400], Operator: 'DoesNotEqual' }],
       choosedSipList: [],
       choosedFqcCreatedByList: [],
       sipMeta: null,
@@ -576,6 +584,7 @@ export default {
         WorkOrderNo: '',
         WorkOrderId: null,
         WorkOrderQty: '',
+        MachineNo: '',
         InventoryCode: '',
         InventoryName: '',
         InventoryModelNo: '',
@@ -1871,6 +1880,9 @@ export default {
           this.$set(this.formData, 'InventoryCode', row.ProductCode);
           this.$set(this.formData, 'InventoryModelNo', row.ProductModelNo);
           this.$set(this.formData, 'WorkOrderQty', row.Qty);
+          if (!this.formData.MachineNo) {
+            this.$set(this.formData, 'MachineNo', row.WorkCenterCode || '');
+          }
           if (row.MfgOrderId) {
             this.$set(this.formData, 'SourceId', row.MfgOrderId);
             this.$set(this.formData, 'SourceNo', row.MfgOrderNo || this.formData.SourceNo);

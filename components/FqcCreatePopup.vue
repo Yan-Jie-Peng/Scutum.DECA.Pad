@@ -70,7 +70,8 @@
 			<uni-popup-message :type="msgType" :message="msgText"></uni-popup-message>
 		</uni-popup>
 		<mfg-order-pop :showValue2.sync="showMfgOrderPop" :AreaId="areaId" :IsSingle="true"
-			:choosedDataList="choosedMfgOrderList" @chooseData="onMfgOrderChoose"></mfg-order-pop>
+			:choosedDataList="choosedMfgOrderList" :filterList="mfgOrderFilterList"
+			@chooseData="onMfgOrderChoose"></mfg-order-pop>
 	</view>
 		<view v-if="showDefectPicker" class="defect-picker-mask" @click.stop="closeDefectPicker" @touchmove.prevent>
 			<view class="defect-picker-panel" @click.stop>
@@ -132,6 +133,7 @@ export default {
       erpQtyFailed: false,
       showMfgOrderPop: false,
       choosedMfgOrderList: [],
+      mfgOrderFilterList: [{ FieldName: 'MfgOrderStatus', FieldValues: [400], Operator: 'DoesNotEqual' }],
       showDefectPicker: false,
       defectPickIndex: -1,
       defectSearchKeyword: '',

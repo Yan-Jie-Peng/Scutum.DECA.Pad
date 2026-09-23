@@ -61,7 +61,7 @@
 		</view>
 
 		<user-pop :showValue2.sync="showUserPop" @chooseUser="onUserChoose" :choosedUserList="choosedUserList"
-			:IsSingle="true"></user-pop>
+			:IsSingle="true" :filterList="filterListUser"></user-pop>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message" :duration="3000"></uni-popup-message>
 		</uni-popup>
@@ -82,6 +82,7 @@ export default {
       submitting: false,
       showUserPop: false,
       choosedUserList: [],
+      filterListUser: [],
       editingUserIndex: -1,
       type: '',
       message: ''
@@ -142,12 +143,72 @@ export default {
       return '-'
     },
     getDefaultUser() {
-      const userId = uni.getStorageSync('UserId')
-      const userName = uni.getStorageSync('UserName') || ''
       return {
-        OpUserId: userId || '',
-        OpUserName: userName
+        OpUserId: '',
+        OpUserName: ''
       }
+    },
+    fetchDeptUsers(deptId) {
+      if (deptId == null || deptId === '') return Promise.resolve([])
+      const sortFilter = {
+        FilterConditions: [
+          { FieldName: 'IsDelete', FieldValues: [false], Operator: 'Equals' },
+          { FieldName: 'IsEnable', FieldValues: [true], Operator: 'Equals' },
+          { FieldName: 'DeptId', FieldValues: [deptId], Operator: 'Equals' },
+        ],
+      }
+      return this.$http.post('/api/SystemMgmt/GetUserList', JSON.stringify(sortFilter)).then((res) => {
+        if (!this.$isApiSuccess(res)) return []
+        return (this.$getApiData(res) || {}).Collection || []
+      }).catch(() => [])
+    },
+    resolveRowDeptId(row) {
+      if (!row) return Promise.resolve(row)
+      if (row.DeptId != null && row.DeptId !== '') return Promise.resolve(row)
+      if (!row.WorkOrderId) return Promise.resolve(row)
+      return this.$http.get('/api/OrderMgmt/getWorkOrderById?id=' + row.WorkOrderId).then((res) => {
+        if (this.$isApiSuccess(res)) {
+          const data = this.$getApiData(res) || {}
+          if (data.DeptId != null && data.DeptId !== '') {
+            this.$set(row, 'DeptId', data.DeptId)
+          }
+        }
+        return row
+      }).catch(() => row)
+    },
+    pickDefaultReporter(list) {
+      const preferredId = uni.getStorageSync('UserId')
+      const matched = (list || []).find((u) => String(u.UserId) === String(preferredId))
+      if (matched) {
+        return { OpUserId: matched.UserId, OpUserName: matched.UserName || '' }
+      }
+      if (list && list.length === 1) {
+        return { OpUserId: list[0].UserId, OpUserName: list[0].UserName || '' }
+      }
+      return { OpUserId: '', OpUserName: '' }
+    },
+    fillDefaultReporters(rowList) {
+      const rows = rowList || []
+      return Promise.all(rows.map((row) => this.resolveRowDeptId(row))).then(() => {
+        const needFill = rows.filter((r) => !r.OpUserId)
+        const deptIds = []
+        needFill.forEach((r) => {
+          if (r.DeptId != null && r.DeptId !== '' && deptIds.indexOf(r.DeptId) < 0) {
+            deptIds.push(r.DeptId)
+          }
+        })
+        return Promise.all(deptIds.map((deptId) => {
+          return this.fetchDeptUsers(deptId).then((list) => {
+            const picked = this.pickDefaultReporter(list)
+            needFill.forEach((row) => {
+              if (String(row.DeptId) !== String(deptId)) return
+              if (row.OpUserId) return
+              this.$set(row, 'OpUserId', picked.OpUserId)
+              this.$set(row, 'OpUserName', picked.OpUserName)
+            })
+          })
+        }))
+      })
     },
     loadList(options = {}) {
       const preserve = !!options.preserve
@@ -215,10 +276,10 @@ export default {
         Operator: 'Or'
       })
       return this.$http.post('/api/OrderMgmt/GetWorkOrderList', JSON.stringify(sortFilter)).then(res => {
-        if (!silent) {
-          uni.hideLoading()
-        }
         if (!this.$isApiSuccess(res)) {
+          if (!silent) {
+            uni.hideLoading()
+          }
           if (!preserve) {
             this.rowList = []
           }
@@ -255,6 +316,11 @@ export default {
           })
         }
         this.rowList = rowList
+        return this.fillDefaultReporters(rowList).finally(() => {
+          if (!silent) {
+            uni.hideLoading()
+          }
+        })
       }).catch(() => {
         if (!silent) {
           uni.hideLoading()
@@ -267,12 +333,30 @@ export default {
     openUserPop(index) {
       const item = this.rowList[index]
       if (!item || item.submitStatus === 'success') return
-      this.editingUserIndex = index
-      this.choosedUserList = item.OpUserId ? [{
-        UserId: item.OpUserId,
-        UserName: item.OpUserName
-      }] : []
-      this.showUserPop = true
+      const openPop = () => {
+        if (item.DeptId == null || item.DeptId === '') {
+          this.type = 'warn'
+          this.message = '该工单未设置部门'
+          this.$refs.popup.open()
+          return
+        }
+        this.editingUserIndex = index
+        this.filterListUser = [{
+          FieldName: 'DeptId',
+          FieldValues: [item.DeptId],
+          Operator: 'Equals'
+        }]
+        this.choosedUserList = item.OpUserId ? [{
+          UserId: item.OpUserId,
+          UserName: item.OpUserName
+        }] : []
+        this.showUserPop = true
+      }
+      if (item.DeptId == null || item.DeptId === '') {
+        this.resolveRowDeptId(item).then(openPop)
+        return
+      }
+      openPop()
     },
     onUserChoose(list) {
       if (!list || !list.length || this.editingUserIndex < 0) return
