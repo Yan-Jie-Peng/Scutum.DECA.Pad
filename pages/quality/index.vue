@@ -226,9 +226,7 @@ export default {
       type: '',
       cardList: [],
       searchData0: {
-        ProductName: '',
         InventoryCode: '',
-        InventoryName: '',
         InventoryId: '',
         MfgOrderNo: '',
         BatchNo: '',
@@ -295,18 +293,6 @@ export default {
           key: 'InventoryCode',
           value: this.searchData0.InventoryCode,
           name: '产品编码',
-          type: 'input'
-        }, {
-          key: 'InventoryName',
-          value: this.searchData0.InventoryName,
-          name: '产品名称',
-          type: 'input'
-        });
-      } else {
-        base.unshift({
-          key: 'ProductName',
-          value: this.searchData0.ProductName,
-          name: '产品名称',
           type: 'input'
         });
       }
@@ -489,9 +475,7 @@ export default {
       this.applyDefaultDateRange();
       this.searchData0.MfgOrderNo = '';
       this.searchData0.BatchNo = '';
-      this.searchData0.ProductName = '';
       this.searchData0.InventoryCode = '';
-      this.searchData0.InventoryName = '';
       this.searchData0.InventoryId = '';
       this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     },
@@ -683,7 +667,8 @@ export default {
         inspOrderNo: this.searchData0.InspOrderNo || undefined,
         mfgOrderNo: this.searchData0.MfgOrderNo || undefined,
         batchNo: this.searchData0.BatchNo || undefined,
-        inventoryId: this.searchData0.InventoryId || undefined
+        inventoryId: this.searchData0.InventoryId || undefined,
+        inventoryCode: this.searchData0.InventoryCode || undefined
       };
       if (this.currentAreaId) params.areaId = Number(this.currentAreaId);
       return params;
@@ -734,14 +719,6 @@ export default {
       if (this.searchData0.MfgOrderNo) {
         const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
         normalized = normalized.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
-      }
-      if (this.searchData0.InventoryCode) {
-        const kw = String(this.searchData0.InventoryCode).toLowerCase();
-        normalized = normalized.filter((r) => String(r.InventoryCode || '').toLowerCase().includes(kw));
-      }
-      if (this.searchData0.InventoryName) {
-        const kw = String(this.searchData0.InventoryName).toLowerCase();
-        normalized = normalized.filter((r) => String(r.InventoryName || '').toLowerCase().includes(kw));
       }
       return normalized;
     },
