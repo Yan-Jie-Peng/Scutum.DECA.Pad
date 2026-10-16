@@ -688,12 +688,46 @@ export default {
               InventorySn: String(sn),
               SipInspItemId: itemId,
               InspItemValue,
-              InspResult
+              InspResult,
+              // 与 SIP/Web 一致：未配时默认必检
+              IsKey: sipItem.IsKey == null
+                ? true
+                : (sipItem.IsKey === true || sipItem.IsKey === 1 || sipItem.IsKey === '1')
             });
           }
         });
       });
       return details;
+    },
+    /** 与 Web Order.vue 一致：按样品计合格数，非必检未检不拖累 */
+    toInt(val) {
+      const n = parseInt(val, 10);
+      return Number.isNaN(n) ? 0 : n;
+    },
+    /**
+     * 按样品 InspSn 统计合格件数：
+     * - 任一项 NG(-1) → 该件不合格（含非必检已判 NG）
+     * - 必检(IsKey)：必须全为 1
+     * - 非必检未检(0)：忽略；已检须为 1
+     * - 若该件全是非必检：至少有一项已检且已检全合格，才计 1 件
+     */
+    calcQualifiedQty(details) {
+      const bySn = {};
+      (details || []).forEach((d) => {
+        const sn = d.InspSn;
+        if (!bySn[sn]) bySn[sn] = [];
+        bySn[sn].push(d);
+      });
+      return Object.values(bySn).filter((rows) => {
+        if (!rows.length) return false;
+        if (rows.some((d) => this.toInt(d.InspResult) === -1)) return false;
+        const required = rows.filter((d) => this.isRiskItem(d));
+        if (required.length) {
+          return required.every((d) => this.toInt(d.InspResult) === 1);
+        }
+        const judged = rows.filter((d) => this.toInt(d.InspResult) !== 0);
+        return judged.length > 0 && judged.every((d) => this.toInt(d.InspResult) === 1);
+      }).length;
     },
     finishAndSave() {
       if (!this.allItemsStaged) {
@@ -716,7 +750,7 @@ export default {
         BatchNo: this.addForm.BatchNo || '',
         SipId: this.addForm.SipId,
         Qty: maxQty,
-        QualifiedQty: 0,
+        QualifiedQty: this.calcQualifiedQty(details),
         MachineNo: this.addForm.MachineNo || '',
         Memo: this.addForm.Memo || '',
         CreatedBy: uni.getStorageSync('UserId'),

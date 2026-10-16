@@ -306,9 +306,13 @@
 						<view v-show="InspOrderList.length==0" class="no-data-out">
 							<no-data></no-data>
 						</view>
-						<view class="data-btn-out">
+						<view class="data-btn-out" v-if="canManageFirstArticle"
+							:class="{ 'data-btn-out-row': showExemptBtn && !isFirstArticleExempt }">
 							<!-- v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210" -->
-							<view class="data-btn" v-if="!DisabledBtn('QCM.IPQCOrder.Add')" @click="addInspOrder">申请首件检</view>
+							<view class="data-btn" v-if="!isFirstArticleExempt" @click="addInspOrder">申请首件检</view>
+							<view class="data-btn" v-if="showExemptBtn && !isFirstArticleExempt" @click="setNonInspOrder">免检</view>
+							<view class="data-btn data-btn-cancel-exempt" v-if="showExemptBtn && isFirstArticleExempt"
+								@click="cancelNonInspOrder">取消免检</view>
 						</view>
 				</view>
 
@@ -489,6 +493,24 @@ export default {
     },
     isInjectionArea() {
       return String((this.orderDetail && this.orderDetail.AreaName) || '').indexOf('注塑') > -1
+    },
+    /** 手工线 / 开关 / 轨道端子 可手动免首检 */
+    isExemptableArea() {
+      const codes = ['35110000', '35110002', '35110004']
+      const code = String((this.orderDetail && this.orderDetail.AreaCode) || '')
+      if (code && codes.indexOf(code) > -1) return true
+      const name = String((this.orderDetail && this.orderDetail.AreaName) || '')
+      return name.indexOf('手工线') > -1 || name.indexOf('开关') > -1 || name.indexOf('轨道端子') > -1
+    },
+    isFirstArticleExempt() {
+      const nonFai = this.orderDetail && this.orderDetail.WorkOrderNonFai
+      return !!(nonFai && (nonFai.Id || nonFai.WorkOrderId))
+    },
+    canManageFirstArticle() {
+      return !this.DisabledBtn('QCM.IPQCOrder.Add')
+    },
+    showExemptBtn() {
+      return this.canManageFirstArticle && this.isExemptableArea
     },
     sopCardList() {
       const cards = []
@@ -1712,6 +1734,86 @@ export default {
         }
       })
     },
+    setNonInspOrder() {
+      if (!this.orderDetail.WorkOrderId) {
+        this.type = 'error'
+        this.message = '工单信息不完整'
+        this.$refs.popup.open()
+        return
+      }
+      if ((this.InspOrderList || []).length > 0) {
+        this.type = 'warn'
+        this.message = '已有首件检单，请先处理后再免检'
+        this.$refs.popup.open()
+        return
+      }
+      const doc = this
+      uni.showModal({
+        title: doc.$t('Notice.Modal_Title'),
+        content: '确定将该工单设为免首检？',
+        success(res) {
+          if (!res.confirm) return
+          const userId = doc.getCurrentUserId()
+          const workOrderId = doc.orderDetail.WorkOrderId
+          const url = '/api/QualityMgmt/SetNonInspOrder?workOrderId=' + workOrderId
+            + '&userId=' + userId
+            + '&memo='
+          uni.showLoading({ mask: true, title: '提交中' })
+          doc.$http.get(url).then((apiRes) => {
+            uni.hideLoading()
+            if (doc.$isApiSuccess(apiRes)) {
+              doc.type = 'success'
+              doc.message = '已设为免首检'
+              doc.$refs.popup.open()
+              doc.getDetail()
+              uni.$emit('refreshWorkOrder', workOrderId)
+              uni.$emit('refreshQualityList')
+            } else {
+              doc.type = 'error'
+              doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(apiRes))) || '操作失败'
+              doc.$refs.popup.open()
+            }
+          }).catch(() => {
+            uni.hideLoading()
+          })
+        }
+      })
+    },
+    cancelNonInspOrder() {
+      if (!this.orderDetail.WorkOrderId) {
+        this.type = 'error'
+        this.message = '工单信息不完整'
+        this.$refs.popup.open()
+        return
+      }
+      const doc = this
+      uni.showModal({
+        title: doc.$t('Notice.Modal_Title'),
+        content: '确定取消免首检？',
+        success(res) {
+          if (!res.confirm) return
+          const workOrderId = doc.orderDetail.WorkOrderId
+          uni.showLoading({ mask: true, title: '提交中' })
+          doc.$http.get('/api/QualityMgmt/CancelNonInspOrder?workOrderId=' + workOrderId).then((apiRes) => {
+            uni.hideLoading()
+            if (doc.$isApiSuccess(apiRes)) {
+              doc.type = 'success'
+              doc.message = '已取消免首检'
+              doc.$refs.popup.open()
+              doc.getDetail()
+              uni.$emit('refreshWorkOrder', workOrderId)
+              uni.$emit('refreshQualityList')
+            } else {
+              doc.type = 'error'
+              doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(apiRes))) || '操作失败'
+              doc.$refs.popup.open()
+            }
+          }).catch(() => {
+            uni.hideLoading()
+          })
+        }
+      })
+    },
     onFirstArticleCreateSuccess() {
       this.getInspOrder()
       uni.$emit('refreshQualityList')
@@ -2700,6 +2802,18 @@ export default {
     font-size: 14px;
 	}
 
+	.data-btn-out-row {
+		display: flex;
+		justify-content: space-between;
+		padding: 0 10px;
+		box-sizing: border-box;
+	}
+
+	.data-btn-out-row .data-btn {
+		width: calc(50% - 5px);
+		margin: 0;
+	}
+
 	.data-btn {
 		width: calc(100% - 20px);
 		margin: auto;
@@ -2709,6 +2823,10 @@ export default {
 		color: #fff;
 		background-color: var(--color-theme1);
 		border-radius: 4px;
+	}
+
+	.data-btn-cancel-exempt {
+		background-color: var(--color-status-orange, #f5a623);
 	}
 
 	.no-data-out {

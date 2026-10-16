@@ -92,6 +92,8 @@ Vue.prototype.$http = new Request()
 Vue.prototype.$httpS = new Request()
 Vue.prototype._i18n = i18n
 Vue.prototype.$errorMsg = errorMsg
+// Web 侧方法名 resMessage，迁移代码沿用；实现与 $errorMsg 相同
+Vue.prototype.resMessage = errorMsg
 Vue.prototype.$getApiBody = getApiBody
 Vue.prototype.$isApiSuccess = isApiSuccess
 Vue.prototype.$getApiData = getApiData

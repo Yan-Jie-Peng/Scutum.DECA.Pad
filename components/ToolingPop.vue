@@ -8,7 +8,7 @@
 			</view>
 			<view class="handle-container" style="margin-top:0">
 				<view class="input-container" style="width:calc(100% - 30px)">
-					<input type="text" class="input1" style="left:10px" placeholder="工具编码/名称" v-model="keyword"
+					<input type="text" class="input1" style="left:10px" placeholder="工具名称" v-model="keyword"
 						confirm-type="search" @confirm="reload">
 				</view>
 				<i class="scutum-chaxuntiaojiankuang scutumfont icon2" @click="reload"></i>
@@ -79,7 +79,7 @@ export default {
       if (this.$refs.popup) this.$refs.popup.open()
     },
     displayName(item) {
-      return `${item.ToolingCode || ''} ${item.ToolingName || ''}`.trim()
+      return `${item.ToolingName || ''}`.trim()
     },
     open() {
       try {
@@ -99,7 +99,9 @@ export default {
         this.typeIdList = []
         return Promise.resolve()
       }
-      return this.$http.post('/api/ToolingMgmt/GetToolingTypeList', JSON.stringify({})).then((res) => {
+      return this.$http.post('/api/ToolingMgmt/GetToolingTypeList', JSON.stringify({
+        sortConditions: [{ FieldName: 'ToolingTypeCode', Operator: 'ASC' }],
+      })).then((res) => {
         let list = []
         if (this.$isApiSuccess(res)) {
           const data = this.$getApiData(res) || {}
@@ -139,7 +141,7 @@ export default {
       }
       if (this.keyword) {
         filterConditions.push({
-          FieldName: 'ToolingCode,ToolingName',
+          FieldName: 'ToolingName',
           FieldValues: [this.keyword],
           Operator: 'Contains',
         })
@@ -148,7 +150,7 @@ export default {
       this.$http.post('/api/ToolingMgmt/GetToolingList', JSON.stringify({
         filterConditions,
         pageCondition: { PageIndex: this.pageIndex, PageSize: this.pageSize },
-        sortConditions: [],
+        sortConditions: [{ FieldName: 'ToolingCode', Operator: 'ASC' }],
       })).then((res) => {
         this.loading = false
         if (!this.$isApiSuccess(res)) {

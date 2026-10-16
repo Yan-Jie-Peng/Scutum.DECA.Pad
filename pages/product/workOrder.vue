@@ -122,9 +122,10 @@
 												</view>
 												<view class="text-normal  text-right"
 													style="overflow: hidden;text-overflow: ellipsis;">
-													<text v-if="getFirstArticleReviewedAt(item)"
-														:class="getFirstArticleInspClass(item)">{{formatFirstArticleReviewedAt(item)}}</text>
+													<text v-if="isFirstArticleJudged(item)"
+														:class="getFirstArticleInspClass(item)">{{formatFirstArticleJudgedAt(item)}}</text>
 													<text v-else-if="isFirstArticleExempt(item)">-</text>
+													<text v-else-if="isFirstArticleInspecting(item)" class="first-insp-doing">首检中</text>
 													<text v-else class="first-insp-none">未首检</text>
 												</view>
 											</view>
@@ -410,6 +411,8 @@ export default {
                     a[n] = result[n]
                   }
                 }
+                // 取消免检后为 null，需显式覆盖，否则会残留旧标记
+                a.WorkOrderNonFai = result.WorkOrderNonFai || null
               }
             })
             this.$forceUpdate()
@@ -427,20 +430,36 @@ export default {
       parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
       return parts.join('.')
     },
-    getFirstArticleReviewedAt(item) {
+    /** 已判定(110)/已审核(200) */
+    isFirstArticleJudged(item) {
       const insp = item && item.FirstArticleInspOrder
-      return insp && insp.ReviewedAt ? insp.ReviewedAt : ''
+      if (!insp) return false
+      const status = Number(insp.InspOrderStatus)
+      return status === 110 || status === 200
     },
-    formatFirstArticleReviewedAt(item) {
-      const reviewedAt = this.getFirstArticleReviewedAt(item)
-      if (!reviewedAt) return ''
-      const m = this.$moment(reviewedAt)
-      return m && m.isValid() ? m.format('YYYY-MM-DD HH:mm') : String(reviewedAt)
+    /** 判定时间；优先 JudgedAt，其次 ReviewedAt */
+    getFirstArticleJudgedAt(item) {
+      if (!this.isFirstArticleJudged(item)) return ''
+      const insp = item.FirstArticleInspOrder
+      return insp.JudgedAt || insp.ReviewedAt || ''
+    },
+    formatFirstArticleJudgedAt(item) {
+      const judgedAt = this.getFirstArticleJudgedAt(item)
+      if (!judgedAt) return '-'
+      const m = this.$moment(judgedAt)
+      return m && m.isValid() ? m.format('YYYY-MM-DD HH:mm') : String(judgedAt)
     },
     getFirstArticleInspClass(item) {
       const insp = item && item.FirstArticleInspOrder
       const result = insp ? Number(insp.InspResult) : NaN
       return result === 1 ? 'first-insp-ok' : 'first-insp-ng'
+    },
+    /** 待检(0)/检验中(100) → 首检中 */
+    isFirstArticleInspecting(item) {
+      const insp = item && item.FirstArticleInspOrder
+      if (!insp) return false
+      const status = Number(insp.InspOrderStatus)
+      return status === 0 || status === 100 || !Number.isFinite(status)
     },
     loadInspWhiteSettings() {
       const sortFilter = {
@@ -463,8 +482,10 @@ export default {
         this.inspWhiteSettings = []
       })
     },
-    /** 最长前缀优先；命中且 Qty <= MinQty 则免检 */
+    /** 手动免检(WorkOrderNonFai) 或 白名单(最长前缀优先；命中且 Qty <= MinQty) */
     isFirstArticleExempt(item) {
+      const nonFai = item && item.WorkOrderNonFai
+      if (nonFai && (nonFai.Id || nonFai.WorkOrderId)) return true
       const code = String((item && item.ProductCode) || '')
       if (!code) return false
       const qty = Number(item && item.Qty)
@@ -1142,6 +1163,11 @@ export default {
 
 	.first-insp-none {
 		color: #f0001a;
+		font-weight: bold;
+	}
+
+	.first-insp-doing {
+		color: #e6a23c;
 		font-weight: bold;
 	}
 

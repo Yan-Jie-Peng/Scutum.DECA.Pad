@@ -431,8 +431,9 @@
 		}, {
 			"path": "pages/tooling/stockIn/form",
 			"style": {
-				"navigationBarTitleText": "添加入库",
-				"app-plus": { "softinputMode": "adjustPan" }
+				"navigationBarTitleText": "工具入库",
+				"disableScroll": true,
+				"app-plus": { "softinputMode": "adjustPan", "bounce": "none" }
 			}
 		}, {
 			"path": "pages/tooling/stockOut/index",
@@ -444,8 +445,9 @@
 		}, {
 			"path": "pages/tooling/stockOut/form",
 			"style": {
-				"navigationBarTitleText": "添加出库",
-				"app-plus": { "softinputMode": "adjustPan" }
+				"navigationBarTitleText": "工具出库",
+				"disableScroll": true,
+				"app-plus": { "softinputMode": "adjustPan", "bounce": "none" }
 			}
 		}, {
 			"path": "pages/tooling/ledger/index",

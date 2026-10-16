@@ -65,10 +65,10 @@ export default {
           key: 'tooling',
           title: '工具',
           items: [
-            { key: 'tl-stock-in', name: '工具入库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockIn/index' },
-            { key: 'tl-stock-out', name: '工具出库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockOut/index' },
-            { key: 'tl-ledger', name: '工具台账', icon: 'scutum-gongjutaizhang', url: '/pages/tooling/ledger/index' },
-            { key: 'tl-setup', name: '工具上下机', icon: 'scutum-gongjulingyong', url: '/pages/tooling/setup/index' },
+            { key: 'tl-stock-in', name: '工具入库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockIn/form' },
+            { key: 'tl-stock-out', name: '工具出库', icon: 'scutum-gongjuchuruku', url: '/pages/tooling/stockOut/form' },
+            // { key: 'tl-ledger', name: '工具台账', icon: 'scutum-gongjutaizhang', url: '/pages/tooling/ledger/index' },
+            // { key: 'tl-setup', name: '工具上下机', icon: 'scutum-gongjulingyong', url: '/pages/tooling/setup/index' },
             { key: 'tl-stock', name: '工具现存量', icon: 'scutum-gongjulvli', url: '/pages/tooling/stock/index' }
           ]
         }

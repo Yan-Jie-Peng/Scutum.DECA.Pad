@@ -158,6 +158,41 @@
 							:disabled="headerDisabled" />
 					</uni-forms-item>
 				</view>
+				<view
+					v-if="isPatrolMode && (canEditPatrolImages || (formData.InspOrderImage || []).length)"
+					class="form-field-col form-field-col--full"
+					key="hdr-images"
+				>
+					<uni-forms-item label="图片" name="InspOrderImage">
+						<view class="insp-image-grid">
+							<view
+								v-for="(file, idx) in formData.InspOrderImage"
+								:key="'img-' + idx + '-' + (file.ServerPath || file.url || idx)"
+								class="insp-image-item"
+							>
+								<image
+									class="insp-image-thumb"
+									mode="aspectFill"
+									:src="getInspImageUrl(file)"
+									@tap="previewInspImage(idx)"
+								></image>
+								<view
+									v-if="canEditPatrolImages"
+									class="insp-image-del"
+									@tap.stop="removeInspImage(idx)"
+								>×</view>
+							</view>
+							<view
+								v-if="canEditPatrolImages && inspImageRemain > 0"
+								class="insp-image-add"
+								@tap="chooseInspImages"
+							>
+								<text class="insp-image-add-icon">+</text>
+								<text class="insp-image-add-text">上传</text>
+							</view>
+						</view>
+					</uni-forms-item>
+				</view>
 			</view>
 		</uni-forms>
 		<view v-if="isFqc && (fqcCanEditDefects ? fqcUnqualifiedQty > 0 : fqcUnqualifiedQty > 0)" class="fqc-defect-section">
@@ -509,6 +544,7 @@ import moment from '@/common/js/moment.js'
 import MfgOrderPop from '@/components/MfgOrderPop.vue';
 import SipPop from '@/components/SipPop.vue';
 import UserPop from '@/components/userPop.vue';
+import { uploadAttachment, resolveFileExtension } from '@/common/js/qaQuestionApi.js';
 import {
   getQualityTypeLabel,
   defaultBatchNo,
@@ -534,6 +570,7 @@ const VALUE_BOOLEAN = 1000;
 const VALUE_NUMERIC = 2000;
 const MATRIX_COL_WIDTH = 88;
 const MATRIX_STRING_COL_WIDTH = 280;
+const MAX_INSP_IMAGES = 9;
 
 export default {
   components: {
@@ -598,6 +635,7 @@ export default {
         Memo: '',
         ControlPlanStage: STAGE_IPQC,
         InspOrderDetail: [],
+        InspOrderImage: [],
         MfgOrderNo: '',
         GeneratedByName: '',
         GeneratedAt: '',
@@ -608,6 +646,7 @@ export default {
         ReviewedByName: '',
         ReviewedAt: ''
       },
+      inspImageUploading: false,
       rules: {
         InspOrderNo: {
           rules: [{
@@ -767,6 +806,15 @@ export default {
     },
     fqcJudgeStampClass() {
       return getFqcResultStampClass(this.formData, this.resultTextMap);
+    },
+    isPatrolMode() {
+      return isPatrolType(this.formData.InspType);
+    },
+    canEditPatrolImages() {
+      return this.isPatrolMode && !this.detailDisabled;
+    },
+    inspImageRemain() {
+      return Math.max(0, MAX_INSP_IMAGES - (this.formData.InspOrderImage || []).length);
     },
     inspTypeDisplayText() {
       const t = this.formData.InspType;
@@ -1247,11 +1295,22 @@ export default {
       });
     },
     updateSnapshot() {
-      this.snapshotDetails = JSON.stringify(this.formData.InspOrderDetail || []);
+      this.snapshotDetails = this.buildInspectSnapshot();
+    },
+    buildInspectSnapshot() {
+      const payload = {
+        details: this.formData.InspOrderDetail || []
+      };
+      if (this.isPatrolMode) {
+        payload.images = (this.formData.InspOrderImage || [])
+          .filter((f) => f && f.ServerPath)
+          .map((f) => f.ServerPath);
+      }
+      return JSON.stringify(payload);
     },
     hasUnsavedChanges() {
       if (this.isFqc) return this.hasFqcUnsavedChanges();
-      return this.snapshotDetails !== JSON.stringify(this.formData.InspOrderDetail || []);
+      return this.snapshotDetails !== this.buildInspectSnapshot();
     },
     isBooleanType(val) {
       return val == VALUE_BOOLEAN || val == String(VALUE_BOOLEAN);
@@ -1706,6 +1765,8 @@ export default {
       delete data.CreatedByName;
       delete data.JudgedByName;
       delete data.ReviewedByName;
+      // 仅检验中保存时按巡检整单替换图片，其它接口不带该字段
+      delete data.InspOrderImage;
       Object.keys(data).forEach((key) => {
         if (key.startsWith('_')) delete data[key];
       });
@@ -1911,6 +1972,7 @@ export default {
         }
         const result = this.$getApiData(res) || {};
         if (!result.InspOrderDetail) result.InspOrderDetail = [];
+        result.InspOrderImage = Array.isArray(result.InspOrderImage) ? result.InspOrderImage : [];
         if (result.ControlPlanStage) {
           this.controlPlanStage = Number(result.ControlPlanStage);
           if (Number(result.ControlPlanStage) === STAGE_FQC) this.isFqc = true;
@@ -1955,14 +2017,30 @@ export default {
         if (this.$forceUpdate) this.$forceUpdate();
       });
     },
+    /**
+     * 按样品 InspSn 统计合格件数（与 Web Order.vue 一致）：
+     * - 任一项 NG(-1) → 该件不合格（含非必检已判 NG）
+     * - 必检(IsKey)：必须全为 1
+     * - 非必检未检(0)：忽略；已检须为 1
+     * - 若该件全是非必检：至少有一项已检且已检全合格，才计 1 件
+     */
     calcQualifiedQty(details) {
       const bySn = {};
       (details || []).forEach((d) => {
         const sn = d.InspSn;
         if (!bySn[sn]) bySn[sn] = [];
-        bySn[sn].push(this.toInt(d.InspResult));
+        bySn[sn].push(d);
       });
-      return Object.values(bySn).filter((arr) => arr.length && arr.every((r) => r === 1)).length;
+      return Object.values(bySn).filter((rows) => {
+        if (!rows.length) return false;
+        if (rows.some((d) => this.toInt(d.InspResult) === -1)) return false;
+        const required = rows.filter((d) => this.isRiskItem(d));
+        if (required.length) {
+          return required.every((d) => this.toInt(d.InspResult) === 1);
+        }
+        const judged = rows.filter((d) => this.toInt(d.InspResult) !== 0);
+        return judged.length > 0 && judged.every((d) => this.toInt(d.InspResult) === 1);
+      }).length;
     },
     prepareDetailsForSave() {
       return (this.formData.InspOrderDetail || []).map((row) => {
@@ -2004,6 +2082,9 @@ export default {
         CreatedBy: uni.getStorageSync('UserId'),
         CreatedAt: this.$moment().format('YYYY-MM-DD HH:mm:ss')
       };
+      if (this.isPatrolMode) {
+        payload.InspOrderImage = this.prepareInspOrderImages();
+      }
       this.$http.post('/api/QualityMgmt/UpdateInspOrder', JSON.stringify(payload)).then((res) => {
         this.loadingSubmit = false;
         if (this.$isApiSuccess(res)) {
@@ -2022,6 +2103,112 @@ export default {
         this.loadingSubmit = false;
       });
     },
+    prepareInspOrderImages() {
+      return (this.formData.InspOrderImage || [])
+        .filter((f) => f && f.ServerPath)
+        .map((f) => ({
+          AttachmentId: f.AttachmentId || 0,
+          SourceType: 'InspOrder',
+          SourceId: this.formData.InspOrderId || 0,
+          ServerPath: f.ServerPath,
+          FileName: f.FileName || '',
+          FileType: f.FileType || '',
+          ServerFileName: f.ServerFileName || '',
+          Memo: f.Memo || ''
+        }));
+    },
+    getInspImageUrl(file) {
+      if (!file) return '';
+      if (file.url) return file.url;
+      if (file.ServerPath && this.$getPathByServerPath) {
+        return this.$getPathByServerPath(file.ServerPath) || '';
+      }
+      return file.ServerPath || '';
+    },
+    previewInspImage(index) {
+      const urls = (this.formData.InspOrderImage || [])
+        .map((f) => this.getInspImageUrl(f))
+        .filter(Boolean);
+      if (!urls.length) return;
+      uni.previewImage({
+        urls,
+        current: urls[index] || urls[0]
+      });
+    },
+    removeInspImage(index) {
+      if (!this.canEditPatrolImages) return;
+      const list = this.formData.InspOrderImage || [];
+      if (index < 0 || index >= list.length) return;
+      list.splice(index, 1);
+      this.$set(this.formData, 'InspOrderImage', list.slice());
+    },
+    chooseInspImages() {
+      if (!this.canEditPatrolImages || this.inspImageUploading) return;
+      const remain = this.inspImageRemain;
+      if (remain <= 0) {
+        uni.showToast({ title: '最多上传' + MAX_INSP_IMAGES + '张图片', icon: 'none' });
+        return;
+      }
+      uni.chooseImage({
+        count: remain,
+        sizeType: ['compressed'],
+        sourceType: ['album', 'camera'],
+        success: (res) => {
+          const paths = res.tempFilePaths || [];
+          const files = res.tempFiles || [];
+          this.uploadInspImages(paths, files);
+        }
+      });
+    },
+    uploadInspImages(paths, files) {
+      if (!paths || !paths.length) return;
+      const queue = paths.slice(0, this.inspImageRemain);
+      if (!queue.length) return;
+      this.inspImageUploading = true;
+      uni.showLoading({ title: '上传中', mask: true });
+      let uploaded = 0;
+      let chain = Promise.resolve();
+      queue.forEach((filePath, idx) => {
+        chain = chain.then(() => {
+          if ((this.formData.InspOrderImage || []).length >= MAX_INSP_IMAGES) return;
+          const fileMeta = files && files[idx] ? files[idx] : null;
+          const size = fileMeta && fileMeta.size != null ? fileMeta.size : 0;
+          if (size && size / 1024 / 1024 > 10) {
+            uni.showToast({ title: '图片大小不能超过10M', icon: 'none' });
+            return;
+          }
+          const rawName = (fileMeta && (fileMeta.name || fileMeta.path)) || filePath || '';
+          const baseName = String(rawName).split(/[/\\]/).pop() || ('image_' + Date.now() + '.jpg');
+          return uploadAttachment(filePath, baseName).then((serverPath) => {
+            const list = Array.isArray(this.formData.InspOrderImage) ? this.formData.InspOrderImage.slice() : [];
+            list.push({
+              AttachmentId: 0,
+              SourceType: 'InspOrder',
+              SourceId: this.formData.InspOrderId || 0,
+              ServerPath: serverPath,
+              FileName: baseName.replace(/\.[^.]+$/, '') || '图片',
+              FileType: resolveFileExtension(baseName, 'image'),
+              ServerFileName: '',
+              Memo: '',
+              url: filePath
+            });
+            this.$set(this.formData, 'InspOrderImage', list);
+            uploaded += 1;
+          });
+        });
+      });
+      chain.then(() => {
+        uni.hideLoading();
+        this.inspImageUploading = false;
+        if (uploaded > 0) {
+          uni.showToast({ title: '上传成功', icon: 'success' });
+        }
+      }).catch(() => {
+        uni.hideLoading();
+        this.inspImageUploading = false;
+        uni.showToast({ title: '上传失败，请重新上传', icon: 'none' });
+      });
+    },
     enterJudgeMode() {
       if (this.hasUnsavedChanges()) {
         this.type = 'error';
@@ -2034,6 +2221,12 @@ export default {
       this.applyNavTitle('判定');
     },
     resolveDefaultJudgeResult() {
+      // 巡检：有不合格明细项时默认不合格
+      if (isPatrolType(this.formData.InspType)) {
+        const details = this.formData.InspOrderDetail || [];
+        if (details.some((d) => Number(d.InspResult) === -1)) return -1;
+        return null;
+      }
       if (!this.isFqc) return null;
       const prev = resolveInspOrderResultValue(this.formData);
       if (prev != null && prev !== '' && Number(prev) !== 0) return Number(prev);
@@ -2102,6 +2295,10 @@ export default {
         const payload = doc.prepareFormDataForSave();
         payload.CreatedBy = uni.getStorageSync('UserId');
         payload.CreatedAt = doc.$moment().format('YYYY-MM-DD HH:mm:ss');
+        // 建单/保存时按明细回写合格数，避免 QualifiedQty 空或 0 导致导出不良率 100%
+        if (!doc.isFqc) {
+          payload.QualifiedQty = doc.calcQualifiedQty(payload.InspOrderDetail || []);
+        }
         const url = doc.operation === '编辑' ? '/api/QualityMgmt/UpdateInspOrder' : '/api/QualityMgmt/CreateInspOrder';
         doc.$http.post(url, JSON.stringify(payload)).then(res => {
           doc.loadingSubmit = false;
@@ -2673,6 +2870,64 @@ export default {
 		width: 100%;
 	}
 
+	.insp-image-grid {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		padding: 4px 0;
+	}
+
+	.insp-image-item,
+	.insp-image-add {
+		position: relative;
+		width: 88px;
+		height: 88px;
+		border-radius: 6px;
+		overflow: hidden;
+		box-sizing: border-box;
+	}
+
+	.insp-image-thumb {
+		width: 100%;
+		height: 100%;
+		background: #f5f5f5;
+	}
+
+	.insp-image-del {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: 22px;
+		height: 22px;
+		line-height: 20px;
+		text-align: center;
+		background: rgba(0, 0, 0, 0.55);
+		color: #fff;
+		font-size: 16px;
+		border-bottom-left-radius: 6px;
+	}
+
+	.insp-image-add {
+		border: 1px dashed #c0c4cc;
+		background: #fafafa;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		color: #909399;
+	}
+
+	.insp-image-add-icon {
+		font-size: 28px;
+		line-height: 1;
+		margin-bottom: 2px;
+	}
+
+	.insp-image-add-text {
+		font-size: 12px;
+		line-height: 1.2;
+	}
+
 	.no-data-out {
 		/* background-color: var(--back-gray); */
 		padding: 10px 0;
@@ -2755,7 +3010,9 @@ export default {
 		bottom: 0;
 		left: 0;
 		right: 0;
-		z-index: 1;
+		/* 高于检测项目表头 sticky(z-index:2)，向上展开的判定下拉才不会被盖住 */
+		z-index: 10;
+		overflow: visible;
 		background: #fff;
 		border-top: 1px solid #e4e7ed;
 		box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
