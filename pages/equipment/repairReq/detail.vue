@@ -92,7 +92,7 @@ export default {
     },
     canUnApprove() {
       return !!this.formData.EqRepairReqId && this.reqStatus === '200'
-        && !this.DisabledBtn('EQP.EqRepairReq.Audit')
+        && !this.DisabledBtn('EQP.EqRepairReq.UnAudit')
     },
     canDelete() {
       return !!this.formData.EqRepairReqId && this.reqStatus === '100'

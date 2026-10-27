@@ -331,6 +331,11 @@ export default {
       }, 50);
     },
     openManual() {
+      const addKey = isPatrolType(this.inspType) ? 'QCM.IPQCPatrolOrder.Add' : 'QCM.IPQCOrder.Add';
+      if (this.DisabledBtn(addKey)) {
+        uni.showToast({ title: '无新增权限', icon: 'none' });
+        return;
+      }
       this.resetState();
       this.isCreateFromWait = false;
       this.createOrderId = null;
@@ -476,7 +481,7 @@ export default {
         this.toast('error', '质检单无效');
         return;
       }
-      if (this.DisabledBtn('QCM.IPQCOrder.Audit')) {
+      if (this.DisabledBtn('QCM.IPQCOrder.Judge')) {
         this.toast('error', '无判定权限');
         return;
       }

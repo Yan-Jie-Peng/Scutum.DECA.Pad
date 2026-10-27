@@ -444,7 +444,7 @@ export default {
                   text: '编辑',
                   style: {
                     backgroundColor: this.DisabledBtn(
-                      'WOM.ProductionCompletionOrder.Edit') ?
+                      'WOM.WorkCpltOrder.Edit') ?
                       'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
                   },
                 });
@@ -452,7 +452,7 @@ export default {
                   text: '审核',
                   style: {
                     backgroundColor: this.DisabledBtn(
-                      'WOM.ProductionCompletionOrder.Audit') ?
+                      'WOM.WorkCpltOrder.Audit') ?
                       'rgba(170,118,227,0.5)' : 'rgba(170,118,227,1)',
                   },
                 });
@@ -460,7 +460,7 @@ export default {
                   text: '删除',
                   style: {
                     backgroundColor: this.DisabledBtn(
-                      'WOM.ProductionCompletionOrder.Edit') ?
+                      'WOM.WorkCpltOrder.Edit') ?
                       'rgba(247, 81, 74,0.5)' : '#F7514A',
                   },
                 });
@@ -470,7 +470,7 @@ export default {
                   text: '撤审',
                   style: {
                     backgroundColor: this.DisabledBtn(
-                      'WOM.ProductionCompletionOrder.Audit') ?
+                      'WOM.WorkCpltOrder.UnAudit') ?
                       'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
                   },
                 });
@@ -525,15 +525,14 @@ export default {
       }, 500)
       //item是列表的每一项，item1是按钮的每一项
       var doc = this;
-      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Edit')) {
+      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.WorkCpltOrder.Edit')) {
         uni.navigateTo({
           url: '/pages/product/mfgCpltOrder?id=' + item.WorkCpltOrderId + '&type=编辑'
         });
         return;
       }
 
-      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn(
-        'WOM.ProductionCompletionOrder.Edit')) {
+      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn('WOM.WorkCpltOrder.Delete')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),
@@ -571,7 +570,7 @@ export default {
             } else if (res.cancel) { }
           }
         });
-      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
+      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkCpltOrder.Audit')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),
@@ -599,7 +598,7 @@ export default {
             } else if (res.cancel) { }
           }
         });
-      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
+      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkCpltOrder.UnAudit')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),

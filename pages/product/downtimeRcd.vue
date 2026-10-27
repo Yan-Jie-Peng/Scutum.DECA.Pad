@@ -736,8 +736,10 @@ export default {
     onSwitchTap(item) {
       if (!item) return
       if (item.isDown) {
+        if (this.DisabledBtn('WOM.LineStopRecord.Edit')) return
         this.openEndDialog(item)
       } else {
+        if (this.DisabledBtn('WOM.LineStopRecord.Add')) return
         this.openStartDialog(item)
       }
     },

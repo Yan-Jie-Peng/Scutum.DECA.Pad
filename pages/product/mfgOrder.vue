@@ -467,19 +467,19 @@ export default {
                 btnList.push({
                   text: '编辑',
                   style: {
-                    backgroundColor: this.DisabledBtn('WOM.ProductionCompletionOrder.Edit') ? 'rgba(61, 131, 229,0.5)' : '#3D83E5',
+                    backgroundColor: this.DisabledBtn('WOM.WorkCpltOrder.Edit') ? 'rgba(61, 131, 229,0.5)' : '#3D83E5',
                   },
                 });
                 btnList.push({
                   text: '审核',
                   style: {
-                    backgroundColor: this.DisabledBtn('WOM.ProductionCompletionOrder.Audit') ? 'rgba(255,163,68,0.5)' : '#FFA344',
+                    backgroundColor: this.DisabledBtn('WOM.WorkCpltOrder.Audit') ? 'rgba(255,163,68,0.5)' : '#FFA344',
                   },
                 });
                 btnList.push({
                   text: '删除',
                   style: {
-                    backgroundColor: this.DisabledBtn('WOM.ProductionCompletionOrder.Edit') ? 'rgba(247, 81, 74,0.5)' : '#F7514A',
+                    backgroundColor: this.DisabledBtn('WOM.WorkCpltOrder.Delete') ? 'rgba(247, 81, 74,0.5)' : '#F7514A',
                   },
                 });
               }
@@ -487,14 +487,14 @@ export default {
                 btnList.push({
                   text: '撤审',
                   style: {
-                    backgroundColor: this.DisabledBtn('WOM.ProductionCompletionOrder.Audit') ? 'rgba(255,163,68,0.5)' : '#FFA344',
+                    backgroundColor: this.DisabledBtn('WOM.WorkCpltOrder.UnAudit') ? 'rgba(255,163,68,0.5)' : '#FFA344',
                   },
                 });
               }
               btnList.push({
                 text: '报产',
                 style: {
-                  backgroundColor: this.DisabledBtn('WOM.ProductionCompletionOrder.Audit') ? 'rgba(46,175,32,0.5)' : 'rgba(46,175,32,1)',
+                  backgroundColor: this.DisabledBtn('WOM.WorkCpltOrder.Edit') ? 'rgba(46,175,32,0.5)' : 'rgba(46,175,32,1)',
                 },
               });
               this.$set(item, 'btnList', btnList);
@@ -541,19 +541,19 @@ export default {
       }, 500)
       //item是列表的每一项，item1是按钮的每一项
       var doc = this;
-      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Edit')) {
+      if (item1.content.text == "编辑" && !this.DisabledBtn('WOM.WorkCpltOrder.Edit')) {
         uni.navigateTo({
           url: '/pages/product/mfgOrderAdd?id=' + item.MfgOrderId + '&type=编辑'
         });
         return;
       }
-      if (item1.content.text == "报产" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Edit')) {
+      if (item1.content.text == "报产" && !this.DisabledBtn('WOM.WorkCpltOrder.Edit')) {
         uni.navigateTo({
           url: '/pages/product/mfgCpltOrder?MfgOrderId=' + item.MfgOrderId + "&ProductId=" + item.ProductId + "&ProductName=" + item.ProductName + "&ProductCode=" + item.ProductCode
         });
         return;
       }
-      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn('WOM.ProductionCompletionOrder.Edit')) {
+      if (item1.content.text == this.$t("Message.Operator_Delete") && !this.DisabledBtn('WOM.WorkCpltOrder.Delete')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),
@@ -589,7 +589,7 @@ export default {
             } else if (res.cancel) { }
           }
         });
-      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
+      } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkCpltOrder.Audit')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),
@@ -616,7 +616,7 @@ export default {
             } else if (res.cancel) { }
           }
         });
-      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.ProductionCompletionOrder.Audit')) {
+      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkCpltOrder.UnAudit')) {
         let doc = this
         uni.showModal({
           title: doc.$t("Notice.Modal_Title"),

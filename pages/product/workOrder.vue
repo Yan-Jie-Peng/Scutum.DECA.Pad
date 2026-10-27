@@ -186,7 +186,7 @@
 			</view>
 
 		</scroll-view>
-		<view class="batch-cplt-bar">
+		<view class="batch-cplt-bar" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Report')">
 			<view class="batch-cplt-bar-out">
 				<view class="batch-cplt-item" @click="goBatchMfgCplt">
 					<i class="scutumfont scutum-gongdan"></i>
@@ -514,6 +514,7 @@ export default {
       });
     },
     goBatchMfgCplt() {
+      if (this.DisabledBtn('WOM.WorkOrderMgmt.Report')) return
       const areaId = this.getActiveAreaId()
       if (!areaId) {
         this.type = 'warn'
@@ -740,7 +741,7 @@ export default {
         btnList.push({
           text: '撤审',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Audit') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.UnAudit') ?
               'rgba(239, 138, 34,0.5)' : 'rgba(239, 138, 34,1)',
           },
         });
@@ -748,7 +749,7 @@ export default {
           btnList.push({
             text: '启动',
             style: {
-              backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
+              backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Start') ?
                 'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
             },
           });
@@ -758,14 +759,14 @@ export default {
         btnList.push({
           text: '挂起',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Suspend') ?
               'rgba(239, 211, 37,0.5)' : 'rgba(239, 211, 37,1)',
           },
         });
         btnList.push({
           text: '完工',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Complete') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -774,14 +775,14 @@ export default {
         btnList.push({
           text: '恢复',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Resume') ?
               'rgba(50, 206, 123,0.5)' : 'rgba(50, 206, 123,1)',
           },
         });
         btnList.push({
           text: '完工',
           style: {
-            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Exec') ?
+            backgroundColor: this.DisabledBtn('WOM.WorkOrderMgmt.Complete') ?
               'rgba(140, 140,140,0.5)' : 'rgba(140, 140, 140,1)',
           },
         });
@@ -989,7 +990,7 @@ export default {
         }, 100)
         return;
       }
-      if (item1.content.text == "报工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Edit')) {
+      if (item1.content.text == "报工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Report')) {
         uni.navigateTo({
           url: '/pages/product/workOrderOpRcd?WorkOrderId=' + item.WorkOrderId
         });
@@ -1000,15 +1001,15 @@ export default {
         content = "删除"
       } else if (item1.content.text == "审核" && !this.DisabledBtn('WOM.WorkOrderMgmt.Audit')) {
         content = "审核"
-      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkOrderMgmt.Audit')) {
+      } else if (item1.content.text == "撤审" && !this.DisabledBtn('WOM.WorkOrderMgmt.UnAudit')) {
         content = "撤审"
-      } else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
+      } else if (item1.content.text == "启动" && !this.DisabledBtn('WOM.WorkOrderMgmt.Start')) {
         content = "启动"
-      } else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
+      } else if (item1.content.text == "挂起" && !this.DisabledBtn('WOM.WorkOrderMgmt.Suspend')) {
         content = "挂起"
-      } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
+      } else if (item1.content.text == "恢复" && !this.DisabledBtn('WOM.WorkOrderMgmt.Resume')) {
         content = "恢复"
-      } else if (item1.content.text == "完工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Exec')) {
+      } else if (item1.content.text == "完工" && !this.DisabledBtn('WOM.WorkOrderMgmt.Complete')) {
         content = "完工"
       }
       if (!content) {

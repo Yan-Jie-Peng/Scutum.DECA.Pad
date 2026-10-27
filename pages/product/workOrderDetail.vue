@@ -213,7 +213,7 @@
 					</view>
 					<view class="data-btn-out"
 						v-show="orderDetail.WorkOrderStatus&&(orderDetail.WorkOrderStatus==210||orderDetail.WorkOrderStatus==220||orderDetail.WorkOrderStatus==300)">
-						<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Edit')" @click="addWorkOrderCplt">报工</view>
+						<view class="data-btn" v-if="!DisabledBtn('WOM.WorkOrderMgmt.Report')" @click="addWorkOrderCplt">报工</view>
 					</view>
 				</view>
 
@@ -267,7 +267,7 @@
 					<view v-show="toolList.length==0" class="no-data-out">
 						<no-data></no-data>
 					</view>
-					<view class="data-btn-out" v-if="targetWorkUnit && toolPrimaryAction">
+					<view class="data-btn-out" v-if="targetWorkUnit && toolPrimaryAction && canManageToolingSetup">
 						<view class="data-btn"
 							:class="toolPrimaryAction.tone === 'end' ? 'tool-primary-end' : 'tool-primary-start'"
 							@click="onPrimaryToolAction">{{toolPrimaryAction.text}}</view>
@@ -306,12 +306,12 @@
 						<view v-show="InspOrderList.length==0" class="no-data-out">
 							<no-data></no-data>
 						</view>
-						<view class="data-btn-out" v-if="canManageFirstArticle"
-							:class="{ 'data-btn-out-row': showExemptBtn && !isFirstArticleExempt }">
+						<view class="data-btn-out" v-if="showFirstArticleActionBar"
+							:class="{ 'data-btn-out-row': showApplyFirstArticleBtn && showExemptActionBtn }">
 							<!-- v-show="orderDetail.WorkOrderStatus&&orderDetail.WorkOrderStatus==210" -->
-							<view class="data-btn" v-if="!isFirstArticleExempt" @click="addInspOrder">申请首件检</view>
-							<view class="data-btn" v-if="showExemptBtn && !isFirstArticleExempt" @click="setNonInspOrder">免检</view>
-							<view class="data-btn data-btn-cancel-exempt" v-if="showExemptBtn && isFirstArticleExempt"
+							<view class="data-btn" v-if="showApplyFirstArticleBtn" @click="addInspOrder">申请首件检</view>
+							<view class="data-btn" v-if="showExemptBtn" @click="setNonInspOrder">免检</view>
+							<view class="data-btn data-btn-cancel-exempt" v-if="showCancelExemptBtn"
 								@click="cancelNonInspOrder">取消免检</view>
 						</view>
 				</view>
@@ -333,15 +333,15 @@
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showActionBar">
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
-				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220||(orderDetail.WorkOrderStatus==200&&(!orderDetail.WorkCenterId||DisabledBtn('WOM.WorkOrderMgmt.Exec')))||(orderDetail.WorkOrderStatus==220&&DisabledBtn('WOM.WorkOrderMgmt.Exec')))?1:''"
+				:disabled="(orderDetail.WorkOrderStatus!=200&&orderDetail.WorkOrderStatus!=220||(orderDetail.WorkOrderStatus==200&&(!orderDetail.WorkCenterId||DisabledBtn('WOM.WorkOrderMgmt.Start')))||(orderDetail.WorkOrderStatus==220&&DisabledBtn('WOM.WorkOrderMgmt.Resume')))?1:''"
 				@click="doAction(orderDetail.WorkOrderStatus==220?'resume':'startup')">
 				{{orderDetail.WorkOrderStatus==220?'恢复':$t('Message.Operator_Start')}}
 			</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrderMgmt.Exec')?1:''"
+				:disabled="orderDetail.WorkOrderStatus!=210||DisabledBtn('WOM.WorkOrderMgmt.Suspend')?1:''"
 				@click="doAction('stop')">{{$t('Message.Operator_Stop')}}</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-gray);"
-				:disabled="(orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220)||DisabledBtn('WOM.WorkOrderMgmt.Exec')?1:''"
+				:disabled="(orderDetail.WorkOrderStatus!=210&&orderDetail.WorkOrderStatus!=220)||DisabledBtn('WOM.WorkOrderMgmt.Complete')?1:''"
 				@click="doAction('cplt')">
 				完工
 			</view>
@@ -506,11 +506,29 @@ export default {
       const nonFai = this.orderDetail && this.orderDetail.WorkOrderNonFai
       return !!(nonFai && (nonFai.Id || nonFai.WorkOrderId))
     },
-    canManageFirstArticle() {
-      return !this.DisabledBtn('QCM.IPQCOrder.Add')
+    canApplyFirstArticle() {
+      return !this.DisabledBtn('WOM.WorkOrderMgmt.ApplyFirstArticle')
+    },
+    canExemptFirstArticle() {
+      return !this.DisabledBtn('WOM.WorkOrderMgmt.ExemptFirstArticle')
+    },
+    showApplyFirstArticleBtn() {
+      return this.canApplyFirstArticle && !this.isFirstArticleExempt
     },
     showExemptBtn() {
-      return this.canManageFirstArticle && this.isExemptableArea
+      return this.canExemptFirstArticle && this.isExemptableArea && !this.isFirstArticleExempt
+    },
+    showCancelExemptBtn() {
+      return this.canExemptFirstArticle && this.isExemptableArea && this.isFirstArticleExempt
+    },
+    showExemptActionBtn() {
+      return this.showExemptBtn || this.showCancelExemptBtn
+    },
+    showFirstArticleActionBar() {
+      return this.showApplyFirstArticleBtn || this.showExemptBtn || this.showCancelExemptBtn
+    },
+    canManageToolingSetup() {
+      return !this.DisabledBtn('TLM.ToolingSetupRecord.Edit')
     },
     sopCardList() {
       const cards = []
@@ -715,6 +733,7 @@ export default {
       this.selectedToolingId = item.ToolingId
     },
     onPrimaryToolAction() {
+      if (!this.canManageToolingSetup) return
       const act = this.toolPrimaryAction
       if (!act) return
       if (act.action === 'scanSetup') {
@@ -995,6 +1014,7 @@ export default {
       return this.toolListPromise
     },
     onToolAction(item, action) {
+      if (!this.canManageToolingSetup) return
       if (!item || !this.targetWorkUnit) {
         this.showAlertDialog('暂无可用工作单元')
         return
@@ -1477,11 +1497,11 @@ export default {
       if (!type) return
       const status = this.orderDetail.WorkOrderStatus
       if (type == 'check' && (status != 100 || this.DisabledBtn('WOM.WorkOrderMgmt.Audit'))) return
-      if (type == 'uncheck' && (status != 200 || this.DisabledBtn('WOM.WorkOrderMgmt.Audit'))) return
-      if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
-      if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
-      if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
-      if (type == 'cplt' && ((status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Exec'))) return
+      if (type == 'uncheck' && (status != 200 || this.DisabledBtn('WOM.WorkOrderMgmt.UnAudit'))) return
+      if (type == 'startup' && (status != 200 || !this.orderDetail.WorkCenterId || this.DisabledBtn('WOM.WorkOrderMgmt.Start'))) return
+      if (type == 'resume' && (status != 220 || this.DisabledBtn('WOM.WorkOrderMgmt.Resume'))) return
+      if (type == 'stop' && (status != 210 || this.DisabledBtn('WOM.WorkOrderMgmt.Suspend'))) return
+      if (type == 'cplt' && ((status != 210 && status != 220) || this.DisabledBtn('WOM.WorkOrderMgmt.Complete'))) return
       const openDialog = () => {
         const text = this.getActionText(type)
         if (!text) return
@@ -1685,6 +1705,7 @@ export default {
       return !!(uid && applicant && uid === applicant)
     },
     addInspOrder() {
+      if (!this.canApplyFirstArticle) return
       if (!this.orderDetail.WorkOrderId) {
         this.type = 'error'
         this.message = '工单信息不完整'
@@ -1735,6 +1756,7 @@ export default {
       })
     },
     setNonInspOrder() {
+      if (!this.canExemptFirstArticle) return
       if (!this.orderDetail.WorkOrderId) {
         this.type = 'error'
         this.message = '工单信息不完整'
@@ -1780,6 +1802,7 @@ export default {
       })
     },
     cancelNonInspOrder() {
+      if (!this.canExemptFirstArticle) return
       if (!this.orderDetail.WorkOrderId) {
         this.type = 'error'
         this.message = '工单信息不完整'
@@ -1935,27 +1958,27 @@ export default {
         url = '/api/QualityMgmt/DeleteInspOrder?id=' + item.InspOrderId;
         content = "删除";
       }
-      if (item1.content.text == "启动" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+      if (item1.content.text == "启动" && !this.DisabledBtn('QCM.InspOrder.Start')) {
         url = '/api/QualityMgmt/StartInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
           'UserId');
         content = "启动";
       }
-      if (item1.content.text == "提交" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+      if (item1.content.text == "提交" && !this.DisabledBtn('QCM.InspOrder.Submit')) {
         url = '/api/QualityMgmt/SubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
           'UserId');
         content = "提交";
       }
-      if (item1.content.text == "撤销" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+      if (item1.content.text == "撤销" && !this.DisabledBtn('QCM.InspOrder.UnSubmit')) {
         url = '/api/QualityMgmt/UnSubmitInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
           'UserId');
         content = "撤销";
       }
-      if (item1.content.text == "评审" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+      if (item1.content.text == "评审" && !this.DisabledBtn('QCM.InspOrder.Review')) {
         url = '/api/QualityMgmt/ReviewInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
           'UserId');
         content = "评审";
       }
-      if (item1.content.text == "关闭" && !this.DisabledBtn('QCM.InspOrder.Audit')) {
+      if (item1.content.text == "关闭" && !this.DisabledBtn('QCM.InspOrder.Close')) {
         url = '/api/QualityMgmt/CloseInspOrder?id=' + item.InspOrderId + '&userId=' + uni.getStorageSync(
           'UserId');
         content = "关闭";

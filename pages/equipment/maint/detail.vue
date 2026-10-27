@@ -125,12 +125,15 @@ export default {
     },
     canStart() {
       return !!this.formData.EqMaintOrderId && this.orderStatus === '100'
+        && !this.DisabledBtn('EQP.EqMaintOrder.Start')
     },
     canComplete() {
       return this.orderStatus === '200'
+        && !this.DisabledBtn('EQP.EqMaintOrder.Complete')
     },
     canClose() {
       return this.orderStatus === '300'
+        && !this.DisabledBtn('EQP.EqMaintOrder.Close')
     },
     canDelete() {
       return !!this.formData.EqMaintOrderId && this.orderStatus === '100'

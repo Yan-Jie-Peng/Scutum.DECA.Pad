@@ -34,6 +34,7 @@
 							<text v-else-if="getStatsTipText(item)" class="area-card-stat-tip">{{ getStatsTipText(item) }}</text>
 						</view>
 						<view class="area-card-btn" :class="getActionBtnClass(item)"
+							v-if="canManageShift"
 							@click="onCardAction(item)">
 							{{ getActionBtnText(item) }}
 						</view>
@@ -222,6 +223,9 @@ export default {
         value: a.WorkShiftId,
         text: a.WorkShiftName
       }))
+    },
+    canManageShift() {
+      return !this.DisabledBtn('WOM.LaborManagement.Edit')
     }
   },
   mounted() {
@@ -499,6 +503,7 @@ export default {
       if (this.$refs.popup) this.$refs.popup.open()
     },
     onCardAction(item) {
+      if (!this.canManageShift) return
       if (!item.scheduleRow) {
         this.showToast('warn', '暂无排班，请在 Web 端排班')
         return

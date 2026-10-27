@@ -206,6 +206,10 @@ export default {
       }, 50);
     },
     openManual() {
+      if (this.DisabledBtn('QCM.FQCOrder.Add')) {
+        uni.showToast({ title: '无新增权限', icon: 'none' });
+        return;
+      }
       this.resetState();
       const userId = uni.getStorageSync('UserId');
       const userName = uni.getStorageSync('UserName') || '';

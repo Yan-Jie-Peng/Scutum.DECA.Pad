@@ -39,7 +39,7 @@
 					@keyup.enter="actionSend">
 			</view>
 			<i class="scutum-chaxuntiaojiankuang scutumfont icon1" @click="getSearch"></i>
-			<i class="scutum-jiahao scutumfont icon2" @click="addData()"></i>
+			<i v-if="canAddQuality" class="scutum-jiahao scutumfont icon2" @click="addData()"></i>
 		</view>
 
 		<scroll-view class="content-container" refresher-enabled :refresher-threshold="60"
@@ -261,6 +261,14 @@ export default {
     },
     listTitle() {
       return getQualityListTitle(this.qualityType);
+    },
+    qualityAddPermKey() {
+      if (this.isFqcMode) return 'QCM.FQCOrder.Add';
+      if (this.isPatrolMode) return 'QCM.IPQCPatrolOrder.Add';
+      return 'QCM.IPQCOrder.Add';
+    },
+    canAddQuality() {
+      return !this.DisabledBtn(this.qualityAddPermKey);
     },
     currentAreaId() {
       const area = this.AreaList[this.tabIndex];
@@ -505,6 +513,7 @@ export default {
     },
     actionSend() { this.search0(); },
     addData() {
+      if (!this.canAddQuality) return;
       if (this.isIpqcWorkOrderMode) {
         if (this.$refs.createPopup) this.$refs.createPopup.openManual();
         return;

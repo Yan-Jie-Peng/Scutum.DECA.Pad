@@ -231,7 +231,7 @@
 		</view>
 
 		<!-- 底部操作（对齐工单详情，按当前 Tab 显示） -->
-		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showActionBar">
+		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showActionBar && canEditMaterial">
 			<template v-if="detailTab === 'call'">
 				<!-- <view class="do-action-btn" style="background-color: var(--color-status-purple);"
 					@click="startCallMode">
@@ -362,6 +362,9 @@ export default {
       return this.operationMode === 'call'
         || this.operationMode === 'receiveManual'
         || this.operationMode === 'returnManual';
+    },
+    canEditMaterial() {
+      return !this.DisabledBtn('WOM.MaterialMgmt.Edit');
     },
     showActionBar() {
       if (this.showOperationFooter) return false;
@@ -670,6 +673,7 @@ export default {
       if (this.$refs.popup) this.$refs.popup.open();
     },
     startCallMode() {
+      if (!this.canEditMaterial) return;
       if (this.isBtnDisabled('call') && this.operationMode) return;
       if (this.operationMode === 'call') return;
       this.resetOperation();
@@ -677,22 +681,26 @@ export default {
       this.operationMode = 'call';
     },
     startReceiveManual() {
+      if (!this.canEditMaterial) return;
       if (this.operationMode) return;
       this.resetOperation();
       this.detailTab = 'call';
       this.operationMode = 'receiveManual';
     },
     startReceiveScan() {
+      if (!this.canEditMaterial) return;
       if (this.operationMode) return;
       this.doScan('receive');
     },
     startReturnManual() {
+      if (!this.canEditMaterial) return;
       if (this.operationMode) return;
       this.resetOperation();
       this.detailTab = 'receive';
       this.operationMode = 'returnManual';
     },
     startReturnScan() {
+      if (!this.canEditMaterial) return;
       if (this.operationMode) return;
       this.doScan('return');
     },

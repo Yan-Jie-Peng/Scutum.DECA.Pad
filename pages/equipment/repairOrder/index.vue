@@ -22,7 +22,7 @@
 					v-model="keyword" confirm-type="search" @confirm="reload">
 			</view>
 			<i class="scutum-chaxuntiaojiankuang scutumfont icon1" @click="openSearch"></i>
-			<i class="scutum-jiahao scutumfont icon2" @click="goAdd"></i>
+			<i v-if="!DisabledBtn('EQP.EqRepairOrder.Add')" class="scutum-jiahao scutumfont icon2" @click="goAdd"></i>
 		</view>
 		<scroll-view class="content-container" refresher-enabled :refresher-threshold="60"
 			:refresher-triggered="trigger" @refresherrefresh="onRefresh" scroll-y
@@ -276,6 +276,7 @@ export default {
       }).catch(() => { this.loading = false })
     },
     goAdd() {
+      if (this.DisabledBtn('EQP.EqRepairOrder.Add')) return
       uni.navigateTo({ url: '/pages/equipment/repairOrder/detail?mode=add' })
     },
     goDetail(item) {

@@ -462,7 +462,7 @@
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
 				:disabled="DisabledBtn(permEdit)?1:''" @click="saveInspectDetails">保存</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="DisabledBtn(permAudit)?1:''" @click="enterJudgeMode">判定</view>
+				:disabled="DisabledBtn(permJudge)?1:''" @click="enterJudgeMode">判定</view>
 			<view v-if="canDelete" class="do-action-btn" style="background-color: var(--color-status-red);"
 				@click="deleteOrder">删除</view>
 		</view>
@@ -482,7 +482,7 @@
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showJudgedActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('unjudge')">取消<br>判定</view>
+				:disabled="DisabledBtn(permUnJudge)?1:''" @click="doAction('unjudge')">取消<br>判定</view>
 			<view class="do-action-btn" style="background-color: var(--color-status-green);"
 				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('check')">审核</view>
 			<view v-if="canDelete" class="do-action-btn" style="background-color: var(--color-status-red);"
@@ -490,7 +490,7 @@
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showReviewedActions">
 			<view class="do-action-btn" style="background-color: var(--color-status-orange);"
-				:disabled="DisabledBtn(permAudit)?1:''" @click="doAction('uncheck')">撤审</view>
+				:disabled="DisabledBtn(permUnAudit)?1:''" @click="doAction('uncheck')">撤审</view>
 		</view>
 		<view class="do-action-container" style="padding-bottom: env(safe-area-inset-bottom)" v-show="showDeleteOnly">
 			<view class="do-action-btn" style="background-color: var(--color-status-red);"
@@ -736,6 +736,18 @@ export default {
     permAudit() {
       if (this.isFqc) return 'QCM.FQCOrder.Audit';
       return this.isFirstArticle ? 'QCM.IPQCOrder.Audit' : 'QCM.InspOrder.Audit';
+    },
+    permUnAudit() {
+      if (this.isFqc) return 'QCM.FQCOrder.UnAudit';
+      return this.isFirstArticle ? 'QCM.IPQCOrder.UnAudit' : 'QCM.InspOrder.UnAudit';
+    },
+    permJudge() {
+      if (this.isFqc) return 'QCM.FQCOrder.Judge';
+      return this.isFirstArticle ? 'QCM.IPQCOrder.Judge' : 'QCM.InspOrder.Judge';
+    },
+    permUnJudge() {
+      if (this.isFqc) return 'QCM.FQCOrder.UnJudge';
+      return this.isFirstArticle ? 'QCM.IPQCOrder.UnJudge' : 'QCM.InspOrder.UnJudge';
     },
     permDelete() {
       if (this.isFqc) return 'QCM.FQCOrder.Delete';
@@ -2210,6 +2222,7 @@ export default {
       });
     },
     enterJudgeMode() {
+      if (this.DisabledBtn(this.permJudge)) return;
       if (this.hasUnsavedChanges()) {
         this.type = 'error';
         this.message = '请先保存检验数据';
@@ -2239,6 +2252,7 @@ export default {
       this.applyNavTitle('检验');
     },
     submitJudge() {
+      if (this.DisabledBtn(this.permJudge)) return;
       if (this.judgeResult == null || Number(this.judgeResult) === 0) {
         this.type = 'error';
         this.message = '请选择判定结果';
@@ -2349,7 +2363,8 @@ export default {
       if (type === 'check' && (this.formData.InspOrderStatus != 110 && this.formData.InspOrderStatus != '110')) return;
       if (type === 'uncheck' && (this.formData.InspOrderStatus != 200 && this.formData.InspOrderStatus != '200')) return;
       if (type === 'unjudge' && (this.formData.InspOrderStatus != 110 && this.formData.InspOrderStatus != '110')) return;
-      if (this.DisabledBtn(this.permAudit)) return;
+      const permKey = type === 'uncheck' ? this.permUnAudit : type === 'unjudge' ? this.permUnJudge : this.permAudit;
+      if (this.DisabledBtn(permKey)) return;
       let url;
       let text;
       if (type === 'check') {

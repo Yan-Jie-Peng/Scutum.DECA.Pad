@@ -94,12 +94,15 @@ export default {
     },
     canStart() {
       return !!this.formData.EqRepairOrderId && this.orderStatus === '100'
+        && !this.DisabledBtn('EQP.EqRepairOrder.Start')
     },
     canComplete() {
       return this.orderStatus === '200'
+        && !this.DisabledBtn('EQP.EqRepairOrder.Complete')
     },
     canClose() {
       return this.orderStatus === '300'
+        && !this.DisabledBtn('EQP.EqRepairOrder.Close')
     },
     showActions() {
       return this.canEditHeader || this.canEditBody || this.canStart || this.canComplete || this.canClose

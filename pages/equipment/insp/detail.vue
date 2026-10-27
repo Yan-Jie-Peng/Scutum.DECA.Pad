@@ -171,12 +171,15 @@ export default {
     },
     canStart() {
       return !!this.formData.EqInspOrderId && this.orderStatus === '100'
+        && !this.DisabledBtn('EQP.EqInspOrder.Start')
     },
     canComplete() {
       return this.orderStatus === '200'
+        && !this.DisabledBtn('EQP.EqInspOrder.Complete')
     },
     canClose() {
       return this.orderStatus === '300'
+        && !this.DisabledBtn('EQP.EqInspOrder.Close')
     },
     canDelete() {
       return !!this.formData.EqInspOrderId && this.orderStatus === '100'

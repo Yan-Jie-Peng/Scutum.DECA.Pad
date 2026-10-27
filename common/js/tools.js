@@ -94,20 +94,63 @@ export function getPathByServerPath(ServerPath) {
 	}
 	return baseFileURL + ServerPath.replace("/Upload/Attachment", "Files")
 }
+/** 细码未命中时，可回退认的旧粗码（后端补客户库前过渡用；补齐后删除此表） */
+const LEGACY_RIGHT_FALLBACK = {
+	Add: ['Edit'],
+	Delete: ['Edit'],
+	Import: ['Edit'],
+	Report: ['Edit', 'Audit'],
+	Close: ['Edit', 'Audit'],
+	Enable: ['Edit', 'Audit'],
+	UnEnable: ['Edit', 'Audit'],
+	Export: ['View', 'Audit'],
+	UnAudit: ['Audit'],
+	Release: ['Audit'],
+	UnRelease: ['Audit'],
+	Obsolete: ['Audit'],
+	Start: ['Audit', 'Exec'],
+	Complete: ['Audit', 'Exec'],
+	Submit: ['Audit'],
+	UnSubmit: ['Audit'],
+	Review: ['Audit'],
+	Judge: ['Audit'],
+	UnJudge: ['Audit'],
+	ApplyFirstArticle: ['Edit'],
+	ExemptFirstArticle: ['Edit'],
+}
+
+function resolveAclKeys(str) {
+	const mapped = ModuleFunctionJson[str] || str
+	const keys = [mapped]
+	if (mapped !== str) keys.push(str)
+	const parts = String(mapped).split('.')
+	if (parts.length >= 3) {
+		const right = parts[parts.length - 1]
+		const prefix = parts.slice(0, -1).join('.') + '.'
+		const legacy = LEGACY_RIGHT_FALLBACK[right] || []
+		legacy.forEach(r => keys.push(prefix + r))
+	}
+	return keys
+}
+
 //根据acl权限，来判断操作按钮是否diabled
 export function DisabledBtn(str) {
-	let bool = true
 	if (store.state.accountCodeAdmin == uni.getStorageSync('userNameRE')) { //管理员拥有所有权限
-		bool = false
-	} else {
-		let value = ModuleFunctionJson[str]
-		let AclPermission = store.state.AclPermission
-		if (AclPermission[value]) {
-			bool = false
+		return false
+	}
+	const AclPermission = store.state.AclPermission
+	if (!AclPermission) {
+		return true
+	}
+	const keys = resolveAclKeys(str)
+	for (let i = 0; i < keys.length; i++) {
+		if (AclPermission[keys[i]]) {
+			return false
 		}
 	}
-	return bool
+	return true
 }
+
 //验证ip地址格式
 export function IsIp(data) {
 	let reg =

@@ -197,24 +197,24 @@
         </view>
         <view class="MO-btn-container">
           <view style="display: flex;width: calc(100% - 100px);justify-content: left;">
-            <view class='btn-1' state='green' v-if="RunningWorOrder.WorkOrderStatus == '200' || RunningWorOrder.WorkOrderStatus == '220'" @click="toHandleWorkOrder('start')">启动</view>
+            <view class='btn-1' state='green' v-if="(RunningWorOrder.WorkOrderStatus == '200' && !DisabledBtn('WOM.WorkOrderMgmt.Start')) || (RunningWorOrder.WorkOrderStatus == '220' && !DisabledBtn('WOM.WorkOrderMgmt.Resume'))" @click="toHandleWorkOrder('start')">{{ RunningWorOrder.WorkOrderStatus == '220' ? '恢复' : '启动' }}</view>
             <!-- <view class='btn-1' state='green' v-else style="opacity: 0.2;">启动</view> -->
-            <view class='btn-1' state='yellow' v-if="RunningWorOrder.WorkOrderStatus == '210'" @click="toHandleWorkOrder('stop')">挂起</view>
+            <view class='btn-1' state='yellow' v-if="RunningWorOrder.WorkOrderStatus == '210' && !DisabledBtn('WOM.WorkOrderMgmt.Suspend')" @click="toHandleWorkOrder('stop')">挂起</view>
             <!-- <view class='btn-1' state='orange' v-else style="opacity: 0.2;">挂起</view> -->
-            <view class='btn-1' state='gray' v-if="RunningWorOrder.WorkOrderStatus == '200' " @click="toHandleWorkOrder('close')">关闭</view>
+            <view class='btn-1' state='gray' v-if="RunningWorOrder.WorkOrderStatus == '200' && !DisabledBtn('WOM.WorkOrderMgmt.Close')" @click="toHandleWorkOrder('close')">关闭</view>
             <!-- <view class='btn-1' state='gray' v-else style="opacity: 0.2;">关闭</view> -->
           </view>
-          <view class='btn-split-line' v-if="RunningWorOrder.WorkOrderStatus == '210' "></view>
-          <view class='btn-1' state='blue' v-if="RunningWorOrder.WorkOrderStatus == '210' " @click="toCpltOrder(RunningWorOrder)">报工</view>
+          <view class='btn-split-line' v-if="RunningWorOrder.WorkOrderStatus == '210' && !DisabledBtn('WOM.WorkOrderMgmt.Report')"></view>
+          <view class='btn-1' state='blue' v-if="RunningWorOrder.WorkOrderStatus == '210' && !DisabledBtn('WOM.WorkOrderMgmt.Report')" @click="toCpltOrder(RunningWorOrder)">报工</view>
         </view>
       </view>
     </view>
     <!-- 联网版工单 -->
     <view class="data-out" v-if="$store.state.currentProductEdition==1">
       <view class="content-title" style="border-bottom: none;display: flex;justify-content: space-between;align-items: center;">工单跟踪
-        <view class='btn-1' state='blue' v-if="RunningWorOrder.WorkOrderStatus&&RunningWorOrder.WorkOrderStatus == '210' " @click="toHandleWorkOrder('complete')">完成</view>
+        <view class='btn-1' state='blue' v-if="RunningWorOrder.WorkOrderStatus&&RunningWorOrder.WorkOrderStatus == '210' && !DisabledBtn('WOM.WorkOrderMgmt.Complete')" @click="toHandleWorkOrder('complete')">完成</view>
       </view>
-      <view class="add-workorder" @click="showValue2 = true" v-if="!RunningWorOrder.WorkOrderNo">
+      <view class="add-workorder" @click="showValue2 = true" v-if="!RunningWorOrder.WorkOrderNo && !DisabledBtn('WOM.WorkOrderMgmt.Add')">
         <i class="scutum-jiahao scutumfont " style="margin-right: 5px;"></i>添加工单
       </view>
       <view class="eq-info" v-else>
@@ -988,13 +988,20 @@ export default {
     },
     //启动工单
     toHandleWorkOrder(type) {
+      const status = String(this.RunningWorOrder && this.RunningWorOrder.WorkOrderStatus)
+      let right = ({ start: 'Start', stop: 'Suspend', close: 'Close', complete: 'Complete' })[type]
+      if (type === 'start' && status === '220') right = 'Resume'
+      if (right && this.DisabledBtn('WOM.WorkOrderMgmt.' + right)) return
       this.$refs.popupDialog.open()
-      this.actionType = type
+      this.actionType = type === 'start' && status === '220' ? 'resume' : type
       this.title = this.$t("Notice.Modal_Title")
       this.currentRadio = "1"
-      switch (type) {
+      switch (this.actionType) {
         case 'start':
           this.content = "确定启动工单吗？"
+          break;
+        case 'resume':
+          this.content = "确定恢复工单吗？"
           break;
         case 'stop':
           this.content = "确定挂起工单吗？"
@@ -1014,10 +1021,13 @@ export default {
           .getStorageSync("UserId")
       } else if (this.actionType == 'stop') {
         let bool = this.currentRadio == '1' ? true : false
-        url = '/api/OrderMgmt/suspendWorkOrder?id=' + this.RunningWorOrder.WorkOrderId + "&isRelease=" + bool +
+        url = '/api/OrderMgmt/SuspendWorkOrder?id=' + this.RunningWorOrder.WorkOrderId + "&isRelease=" + bool +
           "&userId=" + uni
             .getStorageSync("UserId")
-      } else if (this.actionType == 'start') {
+      } else if (this.actionType == 'resume') {
+        url = '/api/OrderMgmt/ResumeWorkOrder?id=' + this.RunningWorOrder.WorkOrderId + "&userId=" + uni
+          .getStorageSync("UserId")
+      } else if (this.actionType == 'close') {
         url = '/api/OrderMgmt/closeWorkOrder?id=' + this.RunningWorOrder.WorkOrderId + "&userId=" + uni
           .getStorageSync("UserId")
       } else if (this.actionType == 'complete') {
