@@ -27,6 +27,10 @@
 						<uni-forms-item label="机台号">
 							<uni-easyinput v-model="addForm.MachineNo" placeholder="机台号" />
 						</uni-forms-item>
+						<uni-forms-item label="技术员">
+							<uni-data-select v-model="addForm.Technician" :localdata="TechnicianList"
+								placeholder="请选择技术员" />
+						</uni-forms-item>
 						<uni-forms-item label="产品编码">
 							<uni-easyinput v-model="addForm.InventoryCode" disabled />
 						</uni-forms-item>
@@ -142,6 +146,7 @@ import {
   isPatrolType,
   isFirstArticleType
 } from '@/common/js/qualityLabels.js';
+import { getTechnicianOptions } from '@/common/js/dictionary.js';
 
 const STAGE_IPQC = 2000;
 
@@ -177,7 +182,9 @@ export default {
       choosedSipList: [],
       choosedUserList: [],
       msgType: '',
-      msgText: ''
+      msgText: '',
+      /** 技术员下拉：本区域 *_Technician 字典分类下的人名（value=DictionaryCode） */
+      TechnicianList: []
     };
   },
   computed: {
@@ -223,8 +230,15 @@ export default {
       return this.isCreateFromWait && isFirstArticleType(this.inspType);
     }
   },
+  watch: {
+    // 父页面区域是异步加载的：区域确定后按该区域重新取技术员字典
+    areaId() {
+      this.loadTechnicianOptions();
+    }
+  },
   mounted() {
     this.loadInspTypeList();
+    this.loadTechnicianOptions();
     uni.getSystemInfo({
       success: (res) => {
         this.safeBottom = (res.safeAreaInsets && res.safeAreaInsets.bottom) || 0;
@@ -248,6 +262,13 @@ export default {
           }));
         }
       }).catch(() => {});
+    },
+    /** 技术员下拉：按本区域对应的 DictionaryIndexCode 去 Dictionary 表取人名，value 存 DictionaryCode */
+    loadTechnicianOptions(area) {
+      const info = area && (area.areaCode || area.areaName) ? area : { areaId: this.areaId };
+      return getTechnicianOptions(info)
+        .then((options) => { this.TechnicianList = options || []; })
+        .catch(() => { this.TechnicianList = []; });
     },
     formatLimit(val) {
       return val === '' || val == null ? '--' : val;
@@ -340,6 +361,7 @@ export default {
       this.isCreateFromWait = false;
       this.createOrderId = null;
       this.refreshFooterHeight();
+      this.loadTechnicianOptions();
       const userId = uni.getStorageSync('UserId');
       const userName = uni.getStorageSync('UserName') || '';
       this.addForm = {
@@ -349,6 +371,7 @@ export default {
         WorkOrderNo: '',
         WorkOrderQty: '',
         MachineNo: '',
+        Technician: '',
         ErpMfgOrderNo: '',
         InventoryId: '',
         InventoryCode: '',
@@ -397,6 +420,7 @@ export default {
       this.resetState();
       this.isCreateFromWait = true;
       this.refreshFooterHeight();
+      this.loadTechnicianOptions();
       this.createOrderId = row.InspOrderId;
       uni.showLoading({ mask: true, title: '加载中' });
       const detailUrl = isPatrolType(this.inspType)
@@ -409,6 +433,10 @@ export default {
           return;
         }
         const data = this.$getApiData(res) || {};
+        // 待检单上带了区域：用单据区域刷新技术员下拉（区域不同技术员字典不同）
+        if (data.AreaCode || data.AreaName) {
+          this.loadTechnicianOptions({ areaCode: data.AreaCode || '', areaName: data.AreaName || '' });
+        }
         this.addForm = {
           InspOrderId: data.InspOrderId,
           InspOrderNo: data.InspOrderNo,
@@ -417,6 +445,7 @@ export default {
           WorkOrderNo: data.SourceOrderNo || '',
           WorkOrderQty: data.WorkOrderQty || '',
           MachineNo: data.MachineNo || '',
+          Technician: data.Technician || '',
           ErpMfgOrderNo: data.MfgOrderNo || '',
           InventoryId: data.InventoryId || '',
           InventoryCode: data.InventoryCode || '',
@@ -757,6 +786,7 @@ export default {
         Qty: maxQty,
         QualifiedQty: this.calcQualifiedQty(details),
         MachineNo: this.addForm.MachineNo || '',
+        Technician: this.addForm.Technician || '',
         Memo: this.addForm.Memo || '',
         CreatedBy: uni.getStorageSync('UserId'),
         GeneratedBy: this.addForm.GeneratedBy || uni.getStorageSync('UserId'),

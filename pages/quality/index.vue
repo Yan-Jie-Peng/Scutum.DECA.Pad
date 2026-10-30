@@ -171,7 +171,13 @@
 			</view>
 		</scroll-view>
 
-		<screenPopup ref="screenPopupSearch" :height="320" :labelWidth="100"
+		<view v-if="isStatusTabMode" class="list-summary-bar">
+			<text>合格笔数：{{ listSummary.qualifiedCount }}</text>
+			<text>不合格笔数：{{ listSummary.unqualifiedCount }}</text>
+			<text>合格率：{{ listSummary.passRateText }}</text>
+		</view>
+
+		<screenPopup ref="screenPopupSearch" :height="380" :labelWidth="100"
 			:screenPopupDataList.sync="screenPopupDataList" @reset="reset" @confirm="confirm"></screenPopup>
 		<first-article-create-popup ref="createPopup" :areaId="currentAreaId" :inspType="qualityType || 1000"
 			@success="refresh"></first-article-create-popup>
@@ -232,11 +238,13 @@ export default {
         BatchNo: '',
         StartDateTime: '',
         EndDateTime: '',
-        InspOrderNo: ''
+        InspOrderNo: '',
+        InspResult: ''
       },
       screenPopupDataList: [],
       InspOrderStatusList: [],
       statusCountMap: {},
+      pageSummary: null,
       InspTypeList: [],
       InspOrderResultList: [],
       resultTextMap: {},
@@ -274,6 +282,35 @@ export default {
       const area = this.AreaList[this.tabIndex];
       return area && area.AreaId ? area.AreaId : '';
     },
+    listInspType() {
+      if (this.isFqcMode) return 1300;
+      const n = Number(this.qualityType);
+      return Number.isNaN(n) ? null : n;
+    },
+    listSummary() {
+      const s = this.pageSummary || {};
+      const qualified = (Number(s.JudgedQualifiedCount) || 0) + (Number(s.ReviewedQualifiedCount) || 0);
+      const unqualified = (Number(s.JudgedUnqualifiedCount) || 0) + (Number(s.ReviewedUnqualifiedCount) || 0);
+      const total = qualified + unqualified;
+      return {
+        qualifiedCount: qualified,
+        unqualifiedCount: unqualified,
+        passRateText: total > 0 ? ((qualified / total) * 100).toFixed(2) + '%' : '-'
+      };
+    },
+    inspResultSelectArray() {
+      const list = (this.InspOrderResultList || []).filter((x) => Number(x.RawValue != null ? x.RawValue : x.EnumValue) !== 0);
+      const filtered = this.isIpqcWorkOrderMode
+        ? list.filter((x) => {
+          const v = Number(x.RawValue != null ? x.RawValue : x.EnumValue);
+          return v === 1 || v === -1;
+        })
+        : list;
+      return filtered.map((x) => ({
+        value: x.RawValue != null ? x.RawValue : x.EnumValue,
+        text: x.DisplayName
+      }));
+    },
     screenPopupData() {
       const base = [{
         key: 'StartDateTime',
@@ -302,6 +339,12 @@ export default {
           value: this.searchData0.InventoryCode,
           name: '产品编码',
           type: 'input'
+        }, {
+          key: 'InspResult',
+          value: this.searchData0.InspResult,
+          name: '检测结果',
+          type: 'select',
+          array: this.inspResultSelectArray
         });
       }
       return base;
@@ -328,9 +371,7 @@ export default {
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     if (this.isStatusTabMode) {
       await this.loadInspOrderStatusList();
-      if (this.isFqcMode) {
-        await this.loadInspOrderResultList();
-      }
+      await this.loadInspOrderResultList();
     }
     this.loadData();
     this.getInspTypeList();
@@ -467,10 +508,11 @@ export default {
               // 独立页面：不再扣除底部 tabBar
               const tabBarH = 0;
               const margin = 10;
+              const summaryH = this.isStatusTabMode ? 40 : 0;
               if (handleRect && handleRect.bottom) {
-                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin));
+                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin - summaryH));
               } else {
-                let offset = 56 + 52 + margin + tabBarH;
+                let offset = 56 + 52 + margin + tabBarH + summaryH;
                 if (this.isStatusTabMode && this.AreaList.length) offset += 50;
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - (sys.statusBarHeight || 0) - offset));
               }
@@ -485,6 +527,7 @@ export default {
       this.searchData0.BatchNo = '';
       this.searchData0.InventoryCode = '';
       this.searchData0.InventoryId = '';
+      this.searchData0.InspResult = '';
       this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData));
     },
     /** 首件检/巡检：近 7 天（含当天）；FQC：当天 */
@@ -540,7 +583,7 @@ export default {
       this.loadData();
     },
     handleScrollToLower() {
-      if (!this.isStatusTabMode) this.loadDataNext();
+      this.loadDataNext();
     },
     loadDataNext() {
       const totalPage = Math.ceil(this.TotalCount0 / this.PageSize);
@@ -591,62 +634,11 @@ export default {
       uni.navigateTo({ url: '/pages/quality/add?id=' + id + '&type=查看&controlPlanStage=2000' });
     },
     loadData() {
-      if (this.isIpqcWorkOrderMode) {
-        this.loadIpqcWorkOrderData();
-        return;
-      }
-      if (this.isFqcMode) {
-        this.loadFinalInspData();
+      if (this.isIpqcWorkOrderMode || this.isFqcMode) {
+        this.loadInspOrderPageData();
         return;
       }
       this.loadLegacyData();
-    },
-    loadStatusGroupedList(fetchFn) {
-      if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
-        this.type = 'error';
-        this.message = '请选择日期范围';
-        if (this.$refs.popup) this.$refs.popup.open();
-        return;
-      }
-      this.loadingData = true;
-      uni.showLoading({ mask: true });
-      const statuses = (this.InspOrderStatusList || []).map((item) => Number(item.RawValue));
-      if (!statuses.length) {
-        this.loadingData = false;
-        uni.hideLoading();
-        this.cardList = [];
-        this.TotalCount0 = 0;
-        this.statusCountMap = {};
-        return;
-      }
-      Promise.all(statuses.map((status) => fetchFn(status)))
-        .then((groups) => {
-          this.updateStatusCountMap(groups, statuses);
-          const merged = [];
-          const seen = new Set();
-          const isAll = this.currentItem === STATUS_FILTER_ALL;
-          const sourceGroups = isAll
-            ? groups
-            : [groups[statuses.findIndex((s) => String(s) === String(this.currentItem))] || []];
-          sourceGroups.flat().forEach((row) => {
-            const id = row.InspOrderId;
-            if (id != null && seen.has(id)) return;
-            if (id != null) seen.add(id);
-            merged.push(row);
-          });
-          this.cardList = this.normalizeFirstArticleList(merged);
-          this.TotalCount0 = this.cardList.length;
-        })
-        .catch(() => {
-          this.statusCountMap = {};
-          this.type = 'error';
-          this.message = '加载失败';
-          if (this.$refs.popup) this.$refs.popup.open();
-        })
-        .finally(() => {
-          this.loadingData = false;
-          uni.hideLoading();
-        });
     },
     getStatusTabCount(status) {
       const key = String(status);
@@ -655,81 +647,85 @@ export default {
       }
       return Number(this.statusCountMap[key]) || 0;
     },
-    updateStatusCountMap(groups, statuses) {
-      const map = {};
-      (statuses || []).forEach((status, idx) => {
-        map[String(status)] = this.normalizeFirstArticleList(groups[idx] || []).length;
-      });
-      this.statusCountMap = map;
-    },
-    loadIpqcWorkOrderData() {
-      this.loadStatusGroupedList((status) => this.fetchIpqcWorkOrderList(status));
-    },
-    loadFinalInspData() {
-      this.loadStatusGroupedList((status) => this.fetchFinalInspList(status));
-    },
-    buildListQueryParams(orderStatus) {
-      const params = {
-        startDate: this.searchData0.StartDateTime,
-        endDate: this.searchData0.EndDateTime,
-        orderStatus: Number(orderStatus),
-        inspOrderNo: this.searchData0.InspOrderNo || undefined,
-        mfgOrderNo: this.searchData0.MfgOrderNo || undefined,
-        batchNo: this.searchData0.BatchNo || undefined,
-        inventoryId: this.searchData0.InventoryId || undefined,
-        inventoryCode: this.searchData0.InventoryCode || undefined
+    applyPageSummary(summary) {
+      const s = summary || {};
+      this.pageSummary = s;
+      this.statusCountMap = {
+        '0': Number(s.WaitCount) || 0,
+        '100': Number(s.InspectingCount) || 0,
+        '110': Number(s.JudgedCount) || 0,
+        '200': Number(s.ReviewedCount) || 0
       };
-      if (this.currentAreaId) params.areaId = Number(this.currentAreaId);
-      return params;
     },
-    buildListQueryString(params) {
-      return Object.keys(params)
-        .filter((k) => params[k] !== undefined && params[k] !== null && params[k] !== '')
-        .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
-        .join('&');
-    },
-    getIpqcWorkOrderListUrl() {
-      return this.isPatrolMode
-        ? '/api/QualityMgmt/GetPatrolInspOrderList'
-        : '/api/QualityMgmt/GetFirstArticleInspOrderList';
-    },
-    fetchIpqcWorkOrderList(orderStatus) {
-      const qs = this.buildListQueryString(this.buildListQueryParams(orderStatus));
-      return this.$http.post(this.getIpqcWorkOrderListUrl() + '?' + qs, '{}').then((res) => {
-        if (!this.$isApiSuccess(res)) {
-          return Promise.reject(res);
-        }
-        let list = this.$getApiData(res) || [];
-        if (!Array.isArray(list)) list = list.Collection || [];
-        return list;
-      });
-    },
-    fetchFinalInspList(orderStatus) {
-      const qs = this.buildListQueryString(this.buildListQueryParams(orderStatus));
-      return this.$http.post('/api/QualityMgmt/GetFinalInspOrderList?' + qs, '{}').then((res) => {
-        if (!this.$isApiSuccess(res)) {
-          return Promise.reject(res);
-        }
-        let list = this.$getApiData(res) || [];
-        if (!Array.isArray(list)) list = list.Collection || [];
-        return list;
-      });
-    },
-    normalizeFirstArticleList(list) {
-      let normalized = (list || []).slice().sort((a, b) => {
-        // const sa = Number(a.InspOrderStatus) || 0;
-        // const sb = Number(b.InspOrderStatus) || 0;
-        // if (sa !== sb) return sa - sb; 
-        const ta = a.GeneratedAt ? new Date(a.GeneratedAt).getTime() : 0;
-        const tb = b.GeneratedAt ? new Date(b.GeneratedAt).getTime() : 0;
-        if (ta !== tb) return tb - ta;
-        return (a.InspOrderId || 0) - (b.InspOrderId || 0);
-      });
-      if (this.searchData0.MfgOrderNo) {
-        const kw = String(this.searchData0.MfgOrderNo).toLowerCase();
-        normalized = normalized.filter((r) => String(r.MfgOrderNo || '').toLowerCase().includes(kw));
+    buildInspOrderPageQuery() {
+      const inspType = this.listInspType;
+      if (inspType == null) return null;
+      const query = {
+        InspType: inspType,
+        PageIndex: this.PageIndex || 1,
+        PageSize: this.PageSize || 20
+      };
+      if (this.currentItem !== STATUS_FILTER_ALL && this.currentItem !== '' && this.currentItem != null) {
+        // 后台 OrderStatus 为逗号分隔字符串，例如 "110" 或 "110,200"
+        query.OrderStatus = String(Number(this.currentItem));
       }
-      return normalized;
+      if (this.searchData0.StartDateTime) query.StartDate = this.searchData0.StartDateTime;
+      if (this.searchData0.EndDateTime) query.EndDate = this.searchData0.EndDateTime;
+      if (this.currentAreaId) query.AreaId = Number(this.currentAreaId);
+      if (this.searchData0.InspOrderNo) query.InspOrderNo = this.searchData0.InspOrderNo;
+      if (this.searchData0.MfgOrderNo) query.MfgOrderNo = this.searchData0.MfgOrderNo;
+      if (this.searchData0.InventoryId) query.InventoryId = this.searchData0.InventoryId;
+      if (this.searchData0.InventoryCode) query.InventoryCode = this.searchData0.InventoryCode;
+      if (this.searchData0.BatchNo) query.BatchNo = this.searchData0.BatchNo;
+      if (this.searchData0.InspResult !== '' && this.searchData0.InspResult != null) {
+        query.InspResult = Number(this.searchData0.InspResult);
+      }
+      return query;
+    },
+    loadInspOrderPageData() {
+      const query = this.buildInspOrderPageQuery();
+      if (!query) {
+        this.cardList = [];
+        this.TotalCount0 = 0;
+        this.pageSummary = null;
+        this.statusCountMap = {};
+        return;
+      }
+      this.loadingData = true;
+      uni.showLoading({ mask: true });
+      this.$http.post('/api/QualityMgmt/GetInspOrderPage', JSON.stringify(query)).then((res) => {
+        this.loadingData = false;
+        uni.hideLoading();
+        if (!this.$isApiSuccess(res)) {
+          if (this.PageIndex === 1) {
+            this.cardList = [];
+            this.TotalCount0 = 0;
+            this.pageSummary = null;
+            this.statusCountMap = {};
+          }
+          this.type = 'error';
+          this.message = '加载失败';
+          if (this.$refs.popup) this.$refs.popup.open();
+          return;
+        }
+        const data = this.$getApiData(res) || {};
+        const collection = data.Collection || [];
+        this.TotalCount0 = data.TotalCount || 0;
+        this.applyPageSummary(data.Summary);
+        this.cardList = this.PageIndex === 1 ? collection : this.cardList.concat(collection);
+      }).catch(() => {
+        this.loadingData = false;
+        uni.hideLoading();
+        if (this.PageIndex === 1) {
+          this.cardList = [];
+          this.TotalCount0 = 0;
+          this.pageSummary = null;
+          this.statusCountMap = {};
+        }
+        this.type = 'error';
+        this.message = '加载失败';
+        if (this.$refs.popup) this.$refs.popup.open();
+      });
     },
     loadLegacyData() {
       this.loadingData = true;
@@ -783,6 +779,19 @@ export default {
 	height: 100%;
 	overflow: hidden;
 	background: #f5f6f8;
+}
+
+.list-summary-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-around;
+	gap: 8px;
+	padding: 8px 10px;
+	background: #fff;
+	border-top: 1px solid #ebeef5;
+	font-size: 12px;
+	color: #606266;
+	box-sizing: border-box;
 }
 
 .top-tit-container {

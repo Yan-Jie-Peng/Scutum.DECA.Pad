@@ -106,6 +106,12 @@
 							:disabled="headerDisabled" />
 					</uni-forms-item>
 				</view>
+				<view class="form-field-col" v-if="isFirstArticle" key="hdr-technician">
+					<uni-forms-item label="技术员">
+						<uni-data-select v-model="formData.Technician" :localdata="TechnicianList"
+							placeholder="请选择技术员" :disabled="headerDisabled" />
+					</uni-forms-item>
+				</view>
 				<view class="form-field-col" v-if="isFirstArticle" key="hdr-work-order-qty">
 					<uni-forms-item label="工单数量">
 						<uni-easyinput type="number" :modelValue="formData.WorkOrderQty" disabled />
@@ -545,6 +551,7 @@ import MfgOrderPop from '@/components/MfgOrderPop.vue';
 import SipPop from '@/components/SipPop.vue';
 import UserPop from '@/components/userPop.vue';
 import { uploadAttachment, resolveFileExtension } from '@/common/js/qaQuestionApi.js';
+import { getTechnicianOptions } from '@/common/js/dictionary.js';
 import {
   getQualityTypeLabel,
   defaultBatchNo,
@@ -589,6 +596,11 @@ export default {
       judgeResult: null,
       judgeLoading: false,
       InspOrderResultList: [],
+      /** 技术员下拉（本区域 *_Technician 字典分类下的人名：value=DictionaryCode，text=字典名称） */
+      TechnicianList: [],
+      /** 本单所属区域（AreaCode/AreaName 用于定位技术员字典分类） */
+      areaCode: '',
+      areaName: '',
       snapshotDetails: '',
       type: '',
       message: '',
@@ -622,6 +634,7 @@ export default {
         WorkOrderId: null,
         WorkOrderQty: '',
         MachineNo: '',
+        Technician: '',
         InventoryCode: '',
         InventoryName: '',
         InventoryModelNo: '',
@@ -1015,6 +1028,7 @@ export default {
     this.isFqc = option.fqc === '1' || String(option.controlPlanStage) === String(STAGE_FQC);
     // 首件检 / 巡检共用同一套工单检验 UI 与流程
     this.isFirstArticle = !this.isFqc && (option.firstArticle === '1' || isIpqcWorkOrderType(option.InspType));
+    if (this.isFirstArticle) this.loadTechnicianOptions();
     if (option.controlPlanStage) {
       this.controlPlanStage = parseInt(option.controlPlanStage, 10) || (this.isFqc ? STAGE_FQC : STAGE_IPQC);
       this.formData.ControlPlanStage = this.controlPlanStage;
@@ -1965,6 +1979,34 @@ export default {
         }
       }).catch(() => { });
     },
+    /** 技术员下拉：按本单所属区域对应的 DictionaryIndexCode 去 Dictionary 表取人名，value 存 DictionaryCode */
+    loadTechnicianOptions(area) {
+      const ready = area ? Promise.resolve(area) : this.resolveAreaInfo();
+      return ready
+        .then((info) => getTechnicianOptions(info))
+        .then((options) => { this.TechnicianList = options || []; })
+        .catch(() => { this.TechnicianList = []; });
+    },
+    /** 本单所属区域：订单上的 AreaCode 优先，其次列表页带入的 AreaId */
+    resolveAreaInfo() {
+      if (this.formData.AreaCode || this.formData.AreaName) {
+        return Promise.resolve({ areaCode: this.formData.AreaCode || '', areaName: this.formData.AreaName || '' });
+      }
+      if (this.areaCode || this.areaName) {
+        return Promise.resolve({ areaCode: this.areaCode, areaName: this.areaName });
+      }
+      if (!this.AreaId) return Promise.resolve({ areaCode: '', areaName: '' });
+      return this.$http.post('/api/FactoryModel/GetAreaList', JSON.stringify({})).then((res) => {
+        const list = this.$getApiData(res);
+        const rows = Array.isArray(list) ? list : [];
+        const hit = rows.find((a) => String(a.AreaId) === String(this.AreaId));
+        if (hit) {
+          this.areaCode = hit.AreaCode || '';
+          this.areaName = hit.AreaName || '';
+        }
+        return { areaCode: this.areaCode, areaName: this.areaName };
+      }).catch(() => ({ areaCode: '', areaName: '' }));
+    },
     getDetail(id) {
       uni.showLoading({ title: '加载中' });
       let url = '/api/QualityMgmt/GetInspOrderById?id=' + id;
@@ -2005,6 +2047,10 @@ export default {
           result.SourceNo = result.SourceNo || result.MfgOrderNo || this.formData.SourceNo || '';
         }
         this.formData = Object.assign({}, this.formData, result);
+        if (this.isFirstArticle && result.AreaCode) {
+          // 编辑/查看：按单据所属区域刷新技术员下拉
+          this.loadTechnicianOptions({ areaCode: result.AreaCode, areaName: result.AreaName });
+        }
         if (this.formData.SipId) {
           this.getSipById(this.formData.SipId).then((sipRes) => {
             if (sipRes) {

@@ -369,6 +369,9 @@
 		</view>
 		<first-article-create-popup ref="firstArticlePopup" :areaId="orderDetail.AreaId || ''" :inspType="1000"
 			@success="onFirstArticleCreateSuccess"></first-article-create-popup>
+		<technician-select-popup ref="technicianPopup" title="选择技术员" confirm-text="确定申请"
+			empty-text="该区域暂未配置技术员，可直接申请"
+			@confirm="onTechnicianConfirm"></technician-select-popup>
 	</view>
 </template>
 
@@ -376,10 +379,12 @@
 import * as echarts from 'echarts'
 import moment from '@/common/js/moment.js'
 import FirstArticleCreatePopup from '@/components/FirstArticleCreatePopup.vue'
+import TechnicianSelectPopup from '@/components/TechnicianSelectPopup.vue'
 import {
   getInspOrderResultText as formatInspOrderResultText,
   getInspOrderResultClass as formatInspOrderResultClass
 } from '@/common/js/qualityLabels.js'
+import { getTechnicianOptions } from '@/common/js/dictionary.js';
 // import alarmCard from "../alarm/alarmCard.vue"
 export default {
   data() {
@@ -400,6 +405,8 @@ export default {
       visibleChanpin: false,
       visibleWanGong: true,
       WorkOrderDetail: [],
+      /** 本区域技术员下拉（申请首件检时选，value=DictionaryCode） */
+      TechnicianList: [],
       ProductPropDetail: [],
       EquipmentList: [],
       MoldList: [],
@@ -465,8 +472,8 @@ export default {
     }
   },
   components: {
-    FirstArticleCreatePopup
-    // alarmCard,
+    FirstArticleCreatePopup,
+    TechnicianSelectPopup,
   },
   computed: {
     i18n() {
@@ -1601,6 +1608,7 @@ export default {
             result.MoldCode = result.WorkOrderMold[0].MoldCode
           }
           this.orderDetail = result
+          this.loadTechnicianOptions()
           this.$getDictionary("/api/QualityMgmt/GetInspTypeList", 2).then(inspTypes => {
             this.InspTypeList = inspTypes
           }).catch(() => { })
@@ -1712,47 +1720,82 @@ export default {
         this.$refs.popup.open()
         return
       }
-      const doc = this
-      uni.showModal({
-        title: doc.$t('Notice.Modal_Title'),
-        content: '确定申请首件检？',
-        success(res) {
-          if (!res.confirm) return
-          const userId = doc.getCurrentUserId()
-          const now = doc.$moment().format('YYYY-MM-DD HH:mm:ss')
-          const payload = {
-            SourceType: 'WorkOrder',
-            SourceId: doc.orderDetail.WorkOrderId,
-            InspType: 1000,
-            ControlPlanStage: 2000,
-            InventoryId: doc.orderDetail.ProductId || 0,
-            Qty: 0,
-            MachineNo: doc.orderDetail.WorkCenterCode || '',
-            InspOrderDate: doc.$moment().format('YYYY-MM-DD'),
-            CreatedBy: userId,
-            GeneratedBy: userId,
-            CreatedAt: now,
-            GeneratedAt: now,
-            InspOrderDetail: []
-          }
-          uni.showLoading({ mask: true, title: '提交中' })
-          doc.$http.post('/api/QualityMgmt/GenerateInspOrder', JSON.stringify(payload)).then((apiRes) => {
-            uni.hideLoading()
-            if (doc.$isApiSuccess(apiRes)) {
-              doc.type = 'success'
-              doc.message = '申请成功'
-              doc.$refs.popup.open()
-              doc.getInspOrder()
-              uni.$emit('refreshQualityList')
-            } else {
-              doc.type = 'error'
-              doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(apiRes))) || '申请失败'
-              doc.$refs.popup.open()
-            }
-          }).catch(() => {
-            uni.hideLoading()
-          })
+      // 技术员选择弹层：选项按本区域字典取；未配置字典时直接走申请
+      const ensure = this.TechnicianList && this.TechnicianList.length
+        ? Promise.resolve()
+        : this.loadTechnicianOptions()
+      ensure.then(() => {
+        const options = this.TechnicianList || []
+        if (!options.length || !this.$refs.technicianPopup) {
+          this.confirmApplyFirstArticle('')
+          return
         }
+        this.$refs.technicianPopup.open({
+          options,
+          value: '',
+          subtitle: this.technicianSheetSubtitle()
+        })
+      })
+    },
+    /** 弹层副标题：工单号 + 区域，便于确认取的是本区域技术员 */
+    technicianSheetSubtitle() {
+      const parts = []
+      if (this.orderDetail.WorkOrderNo) parts.push('工单 ' + this.orderDetail.WorkOrderNo)
+      if (this.orderDetail.AreaName) parts.push(this.orderDetail.AreaName)
+      return parts.join('　·　')
+    },
+    /** 选中技术员后提交申请（DictionaryCode，可为空表示暂不指定） */
+    onTechnicianConfirm(technician) {
+      this.confirmApplyFirstArticle(technician || '')
+    },
+    /** 技术员下拉数据：按工单所属区域取对应 *_Technician 字典分类下的人名 */
+    loadTechnicianOptions() {
+      const area = {
+        areaId: this.orderDetail.AreaId || '',
+        areaCode: this.orderDetail.AreaCode || '',
+        areaName: this.orderDetail.AreaName || ''
+      }
+      return getTechnicianOptions(area)
+        .then((options) => { this.TechnicianList = options || [] })
+        .catch(() => { this.TechnicianList = [] })
+    },
+    /** 提交首件检申请（技术员已在上一步弹层确认，这里不再二次弹框） */
+    confirmApplyFirstArticle(technician) {
+      const doc = this
+      const userId = doc.getCurrentUserId()
+      const now = doc.$moment().format('YYYY-MM-DD HH:mm:ss')
+      const payload = {
+        SourceType: 'WorkOrder',
+        SourceId: doc.orderDetail.WorkOrderId,
+        InspType: 1000,
+        ControlPlanStage: 2000,
+        InventoryId: doc.orderDetail.ProductId || 0,
+        Qty: 0,
+        MachineNo: doc.orderDetail.WorkCenterCode || '',
+        Technician: technician || '',
+        InspOrderDate: doc.$moment().format('YYYY-MM-DD'),
+        CreatedBy: userId,
+        GeneratedBy: userId,
+        CreatedAt: now,
+        GeneratedAt: now,
+        InspOrderDetail: []
+      }
+      uni.showLoading({ mask: true, title: '提交中' })
+      doc.$http.post('/api/QualityMgmt/GenerateInspOrder', JSON.stringify(payload)).then((apiRes) => {
+        uni.hideLoading()
+        if (doc.$isApiSuccess(apiRes)) {
+          doc.type = 'success'
+          doc.message = '申请成功'
+          doc.$refs.popup.open()
+          doc.getInspOrder()
+          uni.$emit('refreshQualityList')
+        } else {
+          doc.type = 'error'
+          doc.message = (doc.$errorMsg && doc.$errorMsg(doc.$getApiBody(apiRes))) || '申请失败'
+          doc.$refs.popup.open()
+        }
+      }).catch(() => {
+        uni.hideLoading()
       })
     },
     setNonInspOrder() {
