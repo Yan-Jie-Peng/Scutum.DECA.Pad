@@ -378,14 +378,14 @@
 		}, {
 			"path": "pages/equipment/repairReq/index",
 			"style": {
-				"navigationBarTitleText": "维修申请",
+				"navigationBarTitleText": "故障登记",
 				"disableScroll": true,
 				"app-plus": { "bounce": "none" }
 			}
 		}, {
 			"path": "pages/equipment/repairReq/detail",
 			"style": {
-				"navigationBarTitleText": "维修申请",
+				"navigationBarTitleText": "故障登记",
 				"app-plus": { "softinputMode": "adjustPan" }
 			}
 		}, {

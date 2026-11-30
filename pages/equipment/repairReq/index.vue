@@ -16,9 +16,20 @@
 				</view>
 			</view>
 		</view>
+		<view class="my-tab-out" style="padding-top: 6px;" v-if="DeptList.length">
+			<scroll-view class="my-tab-container workOrder-tab-container" scroll-x="true">
+				<view class="my-tab-in" :style="{width:tabWidth+'px'}">
+					<view :class="tabIndex==index?'my-tab-item-area my-tab-item my-current-tab-item':'my-tab-item-area my-tab-item'"
+						v-for="(item,index) in DeptList" :key="item.DeptId" @click="clickDept(item,index)">
+						<view class="my-tab-name">{{item.DeptName}}</view>
+						<view class="my-tab-line"></view>
+					</view>
+				</view>
+			</scroll-view>
+		</view>
 		<view class="handle-container">
 			<view class="input-container" style="width: calc(100% - 60px);">
-				<input type="text" class="input1" style="left: 10px;" placeholder="请输入申请单号"
+				<input type="text" class="input1" style="left: 10px;" placeholder="请输入单据号"
 					v-model="keyword" confirm-type="search" @confirm="reload">
 			</view>
 			<i class="scutum-chaxuntiaojiankuang scutumfont icon1" @click="openSearch"></i>
@@ -30,23 +41,23 @@
 			<view class="main-list0 data-container" style="padding: 0 10px;">
 				<view v-if="cardList.length" class="card-grid">
 					<view v-for="item in cardList" :key="item.EqRepairReqId"
-						:class="statusBorderClass(item.EqRepairReqStatus)" class="quality-card" @click="goDetail(item)">
+						:class="repairReqBorderClass(item.EqRepairReqStatus)" class="quality-card" @click="goDetail(item)">
 						<view class="text-row" style="justify-content: space-between;align-items:center;">
 							<view class="text-title text-title-head" style="flex:1;overflow:hidden;text-overflow:ellipsis;">
-								{{ item.EqRepairReqNO || '--' }}
+								{{ item.EqRepairReqNO || '-' }}
 							</view>
-							<view :class="statusBadgeClass(item.EqRepairReqStatus)" class="state-item">
-								{{ repairReqStatusLabel(item.EqRepairReqStatus) }}
+							<view :class="repairReqBadgeClass(item.EqRepairReqStatus)" class="state-item">
+								{{ statusLabel(item.EqRepairReqStatus) }}
 							</view>
 						</view>
 						<view class="card-field-rows">
 							<view class="text-row">
 								<view class="text-title card-label">设备</view>
-								<view class="text-normal text-ellipsis card-value">{{ item.EqName || '--' }}</view>
+								<view class="text-normal text-ellipsis card-value">{{ item.EqName || item.EqCode || '-' }}</view>
 							</view>
 							<view class="text-row">
 								<view class="text-title card-label">故障</view>
-								<view class="text-normal text-ellipsis card-value">{{ item.EqFailureName || '--' }}</view>
+								<view class="text-normal text-ellipsis card-value">{{ item.EqFailureName || '-' }}</view>
 							</view>
 							<view class="text-row">
 								<view class="text-title card-label">时间</view>
@@ -60,7 +71,7 @@
 		</scroll-view>
 		<screenPopup ref="screenPopupSearch" :height="220" :screenPopupDataList.sync="screenPopupDataList"
 			@reset="resetSearch" @confirm="confirmSearch"></screenPopup>
-	
+
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
 		</uni-popup>
@@ -70,33 +81,14 @@
 <script>
 import screenPopup from '@/components/screenPopup.vue'
 import moment from '@/common/js/moment.js'
-
-const STATUS_LIST = [
-  { value: '100', label: '新建' },
-  { value: '200', label: '已审核' },
-  { value: '300', label: '已关闭' },
-]
-
-function repairReqStatusLabel(status) {
-  const hit = STATUS_LIST.find((s) => s.value === String(status))
-  return hit ? hit.label : '--'
-}
-function statusBadgeClass(status) {
-  const s = String(status)
-  if (s === '100') return 'state-item-orange'
-  if (s === '200') return 'state-item-purple'
-  if (s === '300') return 'state-item-blue'
-  if (s === '400') return 'state-item-grey'
-  return 'state-item-grey'
-}
-function statusBorderClass(status) {
-  const s = String(status)
-  if (s === '100') return 'quality-card-border swipe-action-item-orange'
-  if (s === '200') return 'quality-card-border swipe-action-item-purple'
-  if (s === '300') return 'quality-card-border swipe-action-item-blue'
-  if (s === '400') return 'quality-card-border swipe-action-item-grey'
-  return 'quality-card-border swipe-action-item-grey'
-}
+import {
+  REPAIR_REQ_STATUS_LIST,
+  statusLabelOf,
+  repairReqBadgeClass,
+  repairReqBorderClass,
+  fetchDepartmentList,
+  loadStatusCountsByList,
+} from '@/common/js/eqListHelper.js'
 
 export default {
   components: { screenPopup },
@@ -104,7 +96,7 @@ export default {
     return {
       type: '',
       message: '',
-      statusList: STATUS_LIST,
+      statusList: REPAIR_REQ_STATUS_LIST,
       currentStatus: '',
       keyword: '',
       cardList: [],
@@ -121,13 +113,23 @@ export default {
         { key: 'EqName', value: '', name: '设备名称', type: 'input' },
         { key: 'EqFailureName', value: '', name: '故障名称', type: 'input' },
       ],
+      DeptList: [],
+      tabIndex: 0,
+      tabWidth: 0,
     }
   },
   onLoad() {
-    uni.setNavigationBarTitle({ title: '维修申请' })
+    uni.setNavigationBarTitle({ title: '故障登记' })
     this.screenPopupDataList = JSON.parse(JSON.stringify(this.screenPopupData))
-    this.initScrollHeight()
-    this.reload()
+    fetchDepartmentList(this).then((list) => {
+      this.DeptList = list || []
+      this.tabIndex = 0
+      if (this.DeptList.length) {
+        this.$nextTick(() => this.setTabWidth())
+      }
+      this.initScrollHeight()
+      this.reload()
+    })
   },
   onShow() {
     if (this._inited) this.reload()
@@ -139,43 +141,53 @@ export default {
       this.message = message
       if (this.$refs.popup) this.$refs.popup.open()
     },
-    repairReqStatusLabel,
-    statusBadgeClass,
-    statusBorderClass,
+    statusLabel(status) {
+      return statusLabelOf(this.statusList, status)
+    },
+    repairReqBadgeClass,
+    repairReqBorderClass,
     formatDt(v) {
-      if (!v) return '--'
+      if (!v) return '-'
       return moment(v).format('YYYY-MM-DD HH:mm')
     },
     getStatusTabCount(status) {
       if (!status) return Number(this.statusCountMap.__all__) || 0
       return Number(this.statusCountMap[String(status)]) || 0
     },
+    buildBaseFilters() {
+      const filters = []
+      const dept = this.DeptList[this.tabIndex]
+      if (dept && dept.DeptId) {
+        filters.push({ FieldName: 'EqDeptId', FieldValues: [dept.DeptId], Operator: 'Equals' })
+      }
+      if (this.keyword) {
+        filters.push({ FieldName: 'EqRepairReqNO', FieldValues: [this.keyword], Operator: 'Contains' })
+      }
+      if (this.searchExtra.EqName) {
+        filters.push({ FieldName: 'EqName', FieldValues: [this.searchExtra.EqName], Operator: 'Contains' })
+      }
+      if (this.searchExtra.EqFailureName) {
+        filters.push({ FieldName: 'EqFailureName', FieldValues: [this.searchExtra.EqFailureName], Operator: 'Contains' })
+      }
+      return filters
+    },
     loadStatusCounts() {
-      const values = this.statusList.map((s) => s.value)
-      const reqs = values.map((st) => {
-        const body = {
-          sortConditions: [],
-          pageCondition: { PageIndex: 1, PageSize: 1 },
-          filterConditions: [
-            { FieldName: 'EqRepairReqStatus', FieldValues: [st], Operator: 'Equals' },
-          ],
-        }
-        return this.$http.post('/api/MaintMgmt/GetEqRepairReqList', JSON.stringify(body)).then((res) => {
-          if (!this.$isApiSuccess(res)) return { status: String(st), total: 0 }
-          const data = this.$getApiData(res) || {}
-          const total = Array.isArray(data) ? data.length : (data.TotalCount != null ? data.TotalCount : 0)
-          return { status: String(st), total: Number(total) || 0 }
-        }).catch(() => ({ status: String(st), total: 0 }))
-      })
-      Promise.all(reqs).then((rows) => {
-        const map = {}
-        let all = 0
-        rows.forEach((r) => {
-          map[r.status] = r.total
-          all += r.total
-        })
-        map.__all__ = all
-        this.statusCountMap = map
+      return loadStatusCountsByList(
+        this,
+        '/api/MaintMgmt/GetEqRepairReqList',
+        this.buildBaseFilters(),
+        'EqRepairReqStatus',
+        this.statusList,
+      )
+    },
+    setTabWidth() {
+      this.$nextTick(() => {
+        const query = uni.createSelectorQuery().in(this)
+        query.selectAll('.my-tab-item-area').boundingClientRect((rects) => {
+          let w = 0
+          ;(rects || []).forEach((a) => { w += a.width })
+          this.tabWidth = w
+        }).exec()
       })
     },
     initScrollHeight() {
@@ -190,7 +202,9 @@ export default {
               if (handleRect && handleRect.bottom) {
                 this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - margin))
               } else {
-                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - (sys.statusBarHeight || 0) - 120))
+                let offset = (sys.statusBarHeight || 0) + 120
+                if (this.DeptList.length) offset += 50
+                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - offset))
               }
             })
           },
@@ -199,6 +213,11 @@ export default {
     },
     clickState(v) {
       this.currentStatus = v
+      this.reload()
+    },
+    clickDept(item, index) {
+      if (this.tabIndex === index) return
+      this.tabIndex = index
       this.reload()
     },
     openSearch() {
@@ -239,21 +258,15 @@ export default {
       this.load(true)
     },
     load(append) {
-      const filters = []
-      if (this.keyword) {
-        filters.push({ FieldName: 'EqRepairReqNO', FieldValues: [this.keyword], Operator: 'Contains' })
-      }
+      const filters = this.buildBaseFilters()
       if (this.currentStatus) {
         filters.push({ FieldName: 'EqRepairReqStatus', FieldValues: [this.currentStatus], Operator: 'Equals' })
       }
-      if (this.searchExtra.EqName) {
-        filters.push({ FieldName: 'EqName', FieldValues: [this.searchExtra.EqName], Operator: 'Contains' })
-      }
-      if (this.searchExtra.EqFailureName) {
-        filters.push({ FieldName: 'EqFailureName', FieldValues: [this.searchExtra.EqFailureName], Operator: 'Contains' })
-      }
       const body = {
-        sortConditions: [{ FieldName: 'EqRepairReqId', Operator: 'DESC' }],
+        sortConditions: [
+          { FieldName: 'CreatedAt', Operator: 'DESC' },
+          { FieldName: 'EqCode', Operator: 'ASC' },
+        ],
         pageCondition: { PageIndex: this.pageIndex, PageSize: this.pageSize },
         filterConditions: filters,
       }
@@ -272,10 +285,16 @@ export default {
     },
     goAdd() {
       if (this.DisabledBtn('EQP.EqRepairReq.Add')) return
-      uni.navigateTo({ url: '/pages/equipment/repairReq/detail?mode=add' })
+      const dept = this.DeptList[this.tabIndex]
+      const deptId = dept && dept.DeptId ? dept.DeptId : ''
+      const q = deptId ? `&deptId=${deptId}` : ''
+      uni.navigateTo({ url: `/pages/equipment/repairReq/detail?mode=add${q}` })
     },
     goDetail(item) {
-      uni.navigateTo({ url: `/pages/equipment/repairReq/detail?id=${item.EqRepairReqId}` })
+      const dept = this.DeptList[this.tabIndex]
+      const deptId = dept && dept.DeptId ? dept.DeptId : ''
+      const q = deptId ? `&deptId=${deptId}` : ''
+      uni.navigateTo({ url: `/pages/equipment/repairReq/detail?id=${item.EqRepairReqId}${q}` })
     },
   },
 }

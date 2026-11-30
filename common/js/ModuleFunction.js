@@ -335,6 +335,11 @@ let ModuleFunctionJson = {
   "SYS.SystemSetting.Edit": "SYS.SystemSetting.Edit",
   "SYS.SystemSetting.View": "SYS.SystemSetting.View",
 
+  "TLM.Tool.Add": "TLM.Tool.Add",
+  "TLM.Tool.Delete": "TLM.Tool.Delete",
+  "TLM.Tool.Edit": "TLM.Tool.Edit",
+  "TLM.Tool.View": "TLM.Tool.View",
+
   "TLM.ToolingCurrentStock.Add": "TLM.ToolingCurrentStock.Add",
   "TLM.ToolingCurrentStock.Delete": "TLM.ToolingCurrentStock.Delete",
   "TLM.ToolingCurrentStock.Edit": "TLM.ToolingCurrentStock.Edit",
@@ -437,6 +442,7 @@ let ModuleFunctionJson = {
   "WOM.WorkOrderMgmt.View": "WOM.WorkOrderMgmt.View",
   "WOM.WorkOrderMgmt.ApplyFirstArticle": "WOM.WorkOrderMgmt.ApplyFirstArticle",
   "WOM.WorkOrderMgmt.ExemptFirstArticle": "WOM.WorkOrderMgmt.ExemptFirstArticle",
+  "WOM.WorkOrderMgmt.EditCavity": "WOM.WorkOrderMgmt.EditCavity",
 
 }
 export default ModuleFunctionJson

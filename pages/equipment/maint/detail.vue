@@ -8,14 +8,14 @@
 					</uni-forms-item>
 				</view>
 				<view class="form-field-col">
-					<uni-forms-item required label="计划日期">
+					<uni-forms-item required label="保养日期">
 						<uni-datetime-picker type="date" v-model="formData.PlanDate" :disabled="!canEditHeader" />
 					</uni-forms-item>
 				</view>
 				<view class="form-field-col">
 					<uni-forms-item required label="设备分类">
-						<uni-data-select placeholder="请选择设备分类" :localdata="classOptions"
-							v-model="formData.EqClassId" :disabled="!canEditHeader" @change="onClassChange" />
+						<eq-class-picker v-model="formData.EqClassId" :classList="classList"
+							:disabled="!canEditHeader" @change="onClassChange" />
 					</uni-forms-item>
 				</view>
 				<view class="form-field-col">
@@ -30,6 +30,11 @@
 							v-model="formData.EqMaintSpecId" :disabled="!canEditHeader" @change="onSpecChange" />
 					</uni-forms-item>
 				</view>
+				<view class="form-field-col">
+					<uni-forms-item label="上次保养时间">
+						<uni-easyinput :modelValue="lastMaintTimeText || '-'" disabled />
+					</uni-forms-item>
+				</view>
 				<view class="form-field-col form-field-col--full">
 					<uni-forms-item label="备注">
 						<uni-easyinput type="textarea" v-model="formData.Memo" placeholder="请输入备注"
@@ -38,6 +43,16 @@
 				</view>
 			</view>
 		</uni-forms>
+
+		<view class="section-block" v-if="canEditImage || (formData.Attachment && formData.Attachment.length)">
+			<view class="content-title">图样资料</view>
+			<eq-attachment-list
+				v-model="formData.Attachment"
+				:disabled="!canEditImage"
+				source-type="EqMaintOrder"
+				:source-id="formData.EqMaintOrderId || 0"
+			/>
+		</view>
 
 		<view class="section-block" v-if="detailList.length || !isCreateMode">
 			<view class="content-title">保养项目</view>
@@ -66,15 +81,16 @@
 			<button class="mybutton" :loading="saving" @click="save">提交</button>
 		</view>
 		<view class="do-action-container" v-else-if="showActions">
-			<view v-if="canEditHeader || canEditBody" class="do-action-btn is-green" @click="save">保存</view>
-			<view v-if="canStart" class="do-action-btn is-orange" @click="doAction('start')">启动</view>
-			<view v-if="canComplete" class="do-action-btn is-blue" @click="doAction('complete')">完成</view>
-			<view v-if="canClose" class="do-action-btn is-gray" @click="doAction('close')">关闭</view>
+			<view v-if="canSave" class="do-action-btn is-green" @click="save">保存</view>
+			<view v-if="canSubmit" class="do-action-btn is-blue" @click="submitOrder">提交</view>
+			<view v-if="canUnSubmit" class="do-action-btn is-orange" @click="unSubmit">撤销</view>
+			<view v-if="canAudit" class="do-action-btn is-blue" @click="audit">审核</view>
+			<view v-if="canUnAudit" class="do-action-btn is-gray" @click="unAudit">撤审</view>
 			<view v-if="canDelete" class="do-action-btn is-red" @click="deleteOrder">删除</view>
 		</view>
 
 		<equipment-pop :IsSingle="true" :showValue2.sync="showEqPop" :EqClassId="formData.EqClassId"
-			:choosedEquipmentList="choosedEquipmentList" @chooseEquipment="onEqChoose" />
+			:DeptId="filterDeptId" :choosedEquipmentList="choosedEquipmentList" @chooseEquipment="onEqChoose" />
 	
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
@@ -84,10 +100,13 @@
 
 <script>
 import EquipmentPop from '@/components/EquipmentPop.vue'
+import EqClassPicker from '@/components/EqClassPicker.vue'
+import EqAttachmentList from '@/components/EqAttachmentList.vue'
 import moment from '@/common/js/moment.js'
+import { prepareEqAttachments } from '@/common/js/eqAttachment.js'
 
 export default {
-  components: { EquipmentPop },
+  components: { EquipmentPop, EqClassPicker, EqAttachmentList },
   data() {
     return {
       type: '',
@@ -98,7 +117,9 @@ export default {
       specList: [],
       saving: false,
       showEqPop: false,
+      filterDeptId: '',
       choosedEquipmentList: [],
+      lastMaintTimeText: '',
     }
   },
   computed: {
@@ -108,11 +129,18 @@ export default {
     detailList() {
       return this.formData.EqMaintOrderDetail || []
     },
+    isWorkableStatus() {
+      return this.orderStatus === '100' || this.orderStatus === '200'
+    },
     canEditHeader() {
-      return this.mode !== 'view' && this.orderStatus === '100' && (!this.formData.EqMaintOrderId || this.mode === 'edit' || this.mode === 'add')
+      return this.mode !== 'view' && this.isWorkableStatus
+        && (!this.formData.EqMaintOrderId || this.mode === 'edit' || this.mode === 'add')
     },
     canEditBody() {
-      return this.mode !== 'view' && !!this.formData.EqMaintOrderId && (this.orderStatus === '100' || this.orderStatus === '200')
+      return this.mode !== 'view' && !!this.formData.EqMaintOrderId && this.isWorkableStatus
+    },
+    canEditImage() {
+      return this.mode !== 'view' && this.isWorkableStatus
     },
     canEditResult() {
       return this.canEditBody
@@ -123,37 +151,38 @@ export default {
     isCreateMode() {
       return !this.formData.EqMaintOrderId
     },
-    canStart() {
-      return !!this.formData.EqMaintOrderId && this.orderStatus === '100'
-        && !this.DisabledBtn('EQP.EqMaintOrder.Start')
+    canSave() {
+      return (this.canEditHeader || this.canEditBody) && !this.DisabledBtn('EQP.EqMaintOrder.Edit')
     },
-    canComplete() {
-      return this.orderStatus === '200'
-        && !this.DisabledBtn('EQP.EqMaintOrder.Complete')
+    canSubmit() {
+      return !!this.formData.EqMaintOrderId && this.isWorkableStatus
+        && !this.DisabledBtn('EQP.EqMaintOrder.Submit')
     },
-    canClose() {
-      return this.orderStatus === '300'
-        && !this.DisabledBtn('EQP.EqMaintOrder.Close')
+    canUnSubmit() {
+      return !!this.formData.EqMaintOrderId && this.orderStatus === '300'
+        && !this.DisabledBtn('EQP.EqMaintOrder.UnSubmit')
+    },
+    canAudit() {
+      return !!this.formData.EqMaintOrderId && this.orderStatus === '300'
+        && !this.DisabledBtn('EQP.EqMaintOrder.Audit')
+    },
+    canUnAudit() {
+      return !!this.formData.EqMaintOrderId && this.orderStatus === '400'
+        && !this.DisabledBtn('EQP.EqMaintOrder.UnAudit')
     },
     canDelete() {
-      return !!this.formData.EqMaintOrderId && this.orderStatus === '100'
+      return !!this.formData.EqMaintOrderId && this.isWorkableStatus
         && !this.DisabledBtn('EQP.EqMaintOrder.Delete')
     },
     showActions() {
-      return this.canEditHeader || this.canEditBody || this.canStart || this.canComplete || this.canClose || this.canDelete
+      return this.canSave || this.canSubmit || this.canUnSubmit || this.canAudit || this.canUnAudit || this.canDelete
     },
     eqDisplay() {
       return `${this.formData.EqCode || ''} ${this.formData.EqName || ''}`.trim()
     },
     planDateDisplay() {
-      if (!this.formData.PlanDate) return '--'
+      if (!this.formData.PlanDate) return '-'
       return moment(this.formData.PlanDate).format('YYYY-MM-DD')
-    },
-    classOptions() {
-      return (this.classList || []).map((c) => ({
-        value: c.EqClassId,
-        text: c.EqClassName,
-      }))
     },
     specOptions() {
       return (this.specList || []).map((s) => ({
@@ -163,6 +192,7 @@ export default {
     },
   },
   onLoad(option) {
+    this.filterDeptId = option.deptId || ''
     this.loadClassList()
     if (option.mode === 'add' || !option.id) {
       this.mode = 'add'
@@ -185,15 +215,73 @@ export default {
       this.$set(row, 'IsDone', val)
     },
     loadClassList() {
-      const body = {
+      this.$http.post('/api/MaintMgmt/GetEqClassList', JSON.stringify({
         filterConditions: [],
-        pageCondition: { PageIndex: 1, PageSize: 500 },
         sortConditions: [],
-      }
-      this.$http.post('/api/MaintMgmt/GetEqClassList', JSON.stringify(body)).then((res) => {
+      })).then((res) => {
         if (!this.$isApiSuccess(res)) return
         const data = this.$getApiData(res) || {}
         this.classList = Array.isArray(data) ? data : (data.Collection || [])
+      })
+    },
+    formatMaintTime(row) {
+      if (!row || !row.StartedAt) return ''
+      const m = moment(row.StartedAt)
+      return m.isValid() ? m.format('YYYY-MM-DD HH:mm') : String(row.StartedAt)
+    },
+    /** 历史单取「本单之前」；新建单取设备最新一次 */
+    resolveLastMaintCutoff() {
+      const id = this.formData.EqMaintOrderId
+      if (!id) return null
+      if (this.formData.StartedAt) {
+        const m = moment(this.formData.StartedAt)
+        if (m.isValid()) {
+          return { field: 'StartedAt', value: m.format('YYYY-MM-DD HH:mm:ss') }
+        }
+      }
+      if (this.formData.CreatedAt) {
+        const m = moment(this.formData.CreatedAt)
+        if (m.isValid()) {
+          return { field: 'CreatedAt', value: m.format('YYYY-MM-DD HH:mm:ss') }
+        }
+      }
+      return { field: 'EqMaintOrderId', value: id }
+    },
+    loadLastMaintTime(eqId) {
+      this.lastMaintTimeText = ''
+      if (!eqId) return
+      const filters = [
+        { FieldName: 'EqId', FieldValues: [eqId], Operator: 'Equals' },
+      ]
+      const cutoff = this.resolveLastMaintCutoff()
+      if (this.formData.EqMaintOrderId) {
+        filters.push({
+          FieldName: 'EqMaintOrderId',
+          FieldValues: [this.formData.EqMaintOrderId],
+          Operator: 'DoesNotEqual',
+        })
+      }
+      if (cutoff) {
+        filters.push({
+          FieldName: cutoff.field,
+          FieldValues: [cutoff.value],
+          Operator: 'IsLessThan',
+        })
+      }
+      const body = {
+        filterConditions: filters,
+        sortConditions: [
+          { FieldName: 'StartedAt', Operator: 'DESC' },
+          { FieldName: 'EqMaintOrderId', Operator: 'DESC' },
+        ],
+        pageCondition: { PageIndex: 1, PageSize: 1 },
+      }
+      this.$http.post('/api/MaintMgmt/GetEqMaintOrderList', JSON.stringify(body)).then((res) => {
+        if (!this.$isApiSuccess(res)) return
+        if (this.formData.EqId != eqId) return
+        const data = this.$getApiData(res) || {}
+        const list = Array.isArray(data) ? data : (data.Collection || [])
+        this.lastMaintTimeText = this.formatMaintTime(list[0])
       })
     },
     initNew() {
@@ -210,8 +298,10 @@ export default {
         EqMaintSpecId: '',
         EqMaintSpecName: '',
         EqMaintOrderDetail: [],
+        Attachment: [],
       }
       this.choosedEquipmentList = []
+      this.lastMaintTimeText = ''
       this.$http.get('/api/SystemMgmt/GetOrderNo?orderType=1052').then((res) => {
         if (this.$isApiSuccess(res)) {
           this.$set(this.formData, 'OrderNO', this.$getApiData(res) || res.data)
@@ -232,6 +322,7 @@ export default {
             if (hit) this.$set(this.formData, 'EqClassName', hit.EqClassName)
           }
         }
+        if (eq.DeptId && !this.filterDeptId) this.filterDeptId = eq.DeptId
         if (!this.formData.EqCode && eq.EqCode) this.$set(this.formData, 'EqCode', eq.EqCode)
         if (!this.formData.EqName && eq.EqName) this.$set(this.formData, 'EqName', eq.EqName)
       } catch (e) { /* ignore */ }
@@ -246,12 +337,18 @@ export default {
         if (!Array.isArray(this.formData.EqMaintOrderDetail)) {
           this.$set(this.formData, 'EqMaintOrderDetail', [])
         }
+        if (!Array.isArray(this.formData.Attachment)) {
+          this.$set(this.formData, 'Attachment', [])
+        }
         if (this.formData.EqId) {
           this.choosedEquipmentList = [{
             EqId: this.formData.EqId,
             EqCode: this.formData.EqCode,
             EqName: this.formData.EqName,
           }]
+          this.loadLastMaintTime(this.formData.EqId)
+        } else {
+          this.lastMaintTimeText = ''
         }
         await this.resolveEqClass()
         if (this.formData.EqClassId) this.loadSpecList()
@@ -280,10 +377,9 @@ export default {
       })
       this.$set(this.formData, 'EqMaintOrderDetail', list)
     },
-    onClassChange(val) {
-      const hit = this.classList.find((c) => c.EqClassId == val)
+    onClassChange(val, name) {
       this.$set(this.formData, 'EqClassId', val || '')
-      this.$set(this.formData, 'EqClassName', hit ? hit.EqClassName : '')
+      this.$set(this.formData, 'EqClassName', name || '')
       this.$set(this.formData, 'EqId', '')
       this.$set(this.formData, 'EqCode', '')
       this.$set(this.formData, 'EqName', '')
@@ -291,6 +387,7 @@ export default {
       this.$set(this.formData, 'EqMaintSpecName', '')
       this.$set(this.formData, 'EqMaintOrderDetail', [])
       this.choosedEquipmentList = []
+      this.lastMaintTimeText = ''
       this.specList = []
       if (val) this.loadSpecList()
     },
@@ -308,7 +405,9 @@ export default {
       this.$set(this.formData, 'EqId', row.EqId)
       this.$set(this.formData, 'EqCode', row.EqCode)
       this.$set(this.formData, 'EqName', row.EqName)
+      if (row.DeptId) this.filterDeptId = row.DeptId
       this.choosedEquipmentList = [row]
+      this.loadLastMaintTime(row.EqId)
     },
     loadSpecList() {
       if (!this.formData.EqClassId) {
@@ -359,10 +458,34 @@ export default {
     },
     validateHeader() {
       if (!this.formData.OrderNO) return '请输入单据号'
-      if (!this.formData.PlanDate) return '请选择计划日期'
+      if (!this.formData.PlanDate) return '请选择保养日期'
       if (!this.formData.EqId) return '请选择设备'
       if (!this.formData.EqMaintSpecId) return '请选择保养规程'
       return ''
+    },
+    normalizeMaint(requireFilled) {
+      const list = this.formData.EqMaintOrderDetail || []
+      for (let i = 0; i < list.length; i++) {
+        const row = list[i]
+        if (requireFilled && row.IsDone !== true && row.IsDone !== false) {
+          return `第${i + 1}行保养结果未填写`
+        }
+      }
+      return ''
+    },
+    /** 对齐 Web applyStartedFields：提交/保存时写入保养员 */
+    applyStartedFields(payload) {
+      const data = Object.assign({}, payload)
+      data.StartedBy = uni.getStorageSync('UserId')
+      if (!data.StartedAt) {
+        data.StartedAt = moment().format('YYYY-MM-DD HH:mm:ss')
+      }
+      data.Attachment = prepareEqAttachments(data.Attachment, 'EqMaintOrder', data.EqMaintOrderId || 0)
+      delete data.OperatorId
+      delete data.OperatorName
+      delete data.CompletedAt
+      delete data.ClosedAt
+      return data
     },
     save() {
       if (this.canEditHeader) {
@@ -383,7 +506,7 @@ export default {
           Memo: this.formData.Memo || '',
           CreatedBy: uni.getStorageSync('UserId'),
           CreatedAt: moment().format('YYYY-MM-DD HH:mm:ss'),
-          OperatorId: uni.getStorageSync('UserId'),
+          Attachment: prepareEqAttachments(this.formData.Attachment, 'EqMaintOrder', 0),
         }
         this.saving = true
         this.$http.post('/api/MaintMgmt/CreateEqMaintOrder', JSON.stringify(payload)).then((res) => {
@@ -397,20 +520,13 @@ export default {
         }).catch(() => { this.saving = false })
         return
       }
-      const payload = {
-        ...this.formData,
-        EqMaintOrderDetail: (this.formData.EqMaintOrderDetail || []).map((d) => ({
-          EqMaintOrderDetailId: d.EqMaintOrderDetailId || 0,
-          EqMaintOrderId: this.formData.EqMaintOrderId,
-          EqMaintItemId: d.EqMaintItemId,
-          EqMaintItemSn: d.EqMaintItemSn,
-          EqMaintItemName: d.EqMaintItemName,
-          IsDone: !!d.IsDone,
-          Remark: d.Remark || '',
-        })),
+      const msg = this.normalizeMaint(false)
+      if (msg) {
+        this.showMsg('error', msg)
+        return
       }
       this.saving = true
-      this.$http.post('/api/MaintMgmt/UpdateEqMaintOrder', JSON.stringify(payload)).then((res) => {
+      this.$http.post('/api/MaintMgmt/UpdateEqMaintOrder', JSON.stringify(this.applyStartedFields(this.formData))).then((res) => {
         this.saving = false
         if (this.$isApiSuccess(res)) {
           this.showMsg('success', '保存成功')
@@ -439,17 +555,89 @@ export default {
         },
       })
     },
-    doAction(type) {
-      const map = { start: 'StartEqMaintOrder', complete: 'CompleteEqMaintOrder', close: 'CloseEqMaintOrder' }
-      const tip = { start: '确定启动？', complete: '确定完成？', close: '确定关闭？' }
+    submitOrder() {
+      if (!this.canSubmit) return
+      if (this.canEditHeader) {
+        const err = this.validateHeader()
+        if (err) {
+          this.showMsg('error', err)
+          return
+        }
+      }
+      const msg = this.normalizeMaint(true)
+      if (msg) {
+        this.showMsg('error', msg)
+        return
+      }
+      const id = this.formData.EqMaintOrderId
+      uni.showModal({
+        title: '提示',
+        content: '确定提交吗？',
+        success: (r) => {
+          if (!r.confirm) return
+          this.saving = true
+          this.$http.post('/api/MaintMgmt/SubmitEqMaintOrder', JSON.stringify(this.applyStartedFields(this.formData))).then((res) => {
+            this.saving = false
+            if (this.$isApiSuccess(res)) {
+              this.showMsg('success', '操作成功')
+              this.loadById(id)
+            } else {
+              this.showMsg('error', this.resMessage(res))
+            }
+          }).catch(() => { this.saving = false })
+        },
+      })
+    },
+    unSubmit() {
+      if (!this.canUnSubmit) return
       const id = this.formData.EqMaintOrderId
       const userId = uni.getStorageSync('UserId')
       uni.showModal({
         title: '提示',
-        content: tip[type],
+        content: '确定撤销吗？',
         success: (r) => {
           if (!r.confirm) return
-          this.$http.post(`/api/MaintMgmt/${map[type]}?id=${id}&userId=${userId}`).then((res) => {
+          this.$http.post(`/api/MaintMgmt/UnSubmitEqMaintOrder?id=${id}&userId=${userId}`).then((res) => {
+            if (this.$isApiSuccess(res)) {
+              this.showMsg('success', '操作成功')
+              this.loadById(id)
+            } else {
+              this.showMsg('error', this.resMessage(res))
+            }
+          })
+        },
+      })
+    },
+    audit() {
+      if (!this.canAudit) return
+      const id = this.formData.EqMaintOrderId
+      const userId = uni.getStorageSync('UserId')
+      uni.showModal({
+        title: '提示',
+        content: '确定审核吗？',
+        success: (r) => {
+          if (!r.confirm) return
+          this.$http.post(`/api/MaintMgmt/ReviewEqMaintOrder?id=${id}&userId=${userId}`).then((res) => {
+            if (this.$isApiSuccess(res)) {
+              this.showMsg('success', '操作成功')
+              this.loadById(id)
+            } else {
+              this.showMsg('error', this.resMessage(res))
+            }
+          })
+        },
+      })
+    },
+    unAudit() {
+      if (!this.canUnAudit) return
+      const id = this.formData.EqMaintOrderId
+      const userId = uni.getStorageSync('UserId')
+      uni.showModal({
+        title: '提示',
+        content: '确定撤审吗？',
+        success: (r) => {
+          if (!r.confirm) return
+          this.$http.post(`/api/MaintMgmt/UnReviewEqMaintOrder?id=${id}&userId=${userId}`).then((res) => {
             if (this.$isApiSuccess(res)) {
               this.showMsg('success', '操作成功')
               this.loadById(id)

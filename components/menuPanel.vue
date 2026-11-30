@@ -57,7 +57,7 @@ export default {
           items: [
             { key: 'eq-insp', name: '设备点检', icon: 'scutum-a-52-shebeijiancharenwu', url: '/pages/equipment/insp/index' },
             { key: 'eq-maint', name: '设备保养', icon: 'scutum-a-53-shebeibaoyangrenwu', url: '/pages/equipment/maint/index' },
-            { key: 'eq-fail', name: '维修申请', icon: 'scutum-a-39-yingjiwuzijianchajilu', url: '/pages/equipment/repairReq/index' },
+            { key: 'eq-fail', name: '故障登记', icon: 'scutum-a-39-yingjiwuzijianchajilu', url: '/pages/equipment/repairReq/index' },
             { key: 'eq-repair', name: '维修单', icon: 'scutum-a-40-yingjiwuziyichangweixiu', url: '/pages/equipment/repairOrder/index' }
           ]
         },

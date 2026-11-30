@@ -340,16 +340,21 @@
 													:key="'c-' + col.SipInspItemId + '-' + sn"
 													:data-matrix-cell="col.SipInspItemId + '-' + sn">
 													<template v-if="cellOf(col.SipInspItemId, sn)">
-														<uni-easyinput v-if="group.typeKey === 'numeric'" class="cell-input"
+														<!-- 原生 input：卡尺发中文「。」，uni-easyinput/IME 易吞掉；这里直接转成英文点 -->
+														<input v-if="group.typeKey === 'numeric'" class="cell-input cell-input-native"
 															:class="{ 'cell-input-out-range': isNumericOutOfRange(cellOf(col.SipInspItemId, sn), col) }"
-															type="digit" v-model="cellOf(col.SipInspItemId, sn).InspItemValue"
-															:disabled="detailDisabled" placeholder="值"
-															confirmType="done"
-															:confirmHold="true"
-															:cursorSpacing="120"
+															type="text"
+															lang="en"
+															:value="matrixNumericInputValue(col.SipInspItemId, sn)"
+															:disabled="detailDisabled"
+															placeholder="值"
+															confirm-type="done"
+															:confirm-hold="true"
+															:cursor-spacing="120"
 															:focus="matrixFocusKey === (col.SipInspItemId + '-' + sn)"
-															@focus="onMatrixCellFocus(col.SipInspItemId, sn)"
-															@change="onNumericChange(cellOf(col.SipInspItemId, sn), col)"
+															@focus="onMatrixCellFocus(col.SipInspItemId, sn, 'numeric')"
+															@input="onMatrixNumericNativeInput(col.SipInspItemId, sn, col, $event)"
+															@blur="onNumericChange(cellOf(col.SipInspItemId, sn), col)"
 															@confirm="onMatrixCellConfirm(col.SipInspItemId, sn)"
 															@keydown="onMatrixInputKeydown($event, col.SipInspItemId, sn)" />
 														<view v-else-if="group.typeKey === 'boolean'" class="matrix-result-btns bool-group"
@@ -622,6 +627,8 @@ export default {
       matrixScrollDriver: 'body',
       matrixFocusKey: '',
       matrixKeyboardHeight: 0,
+      /** 卡尺增强：true=点选清空+卡尺先清后填；false=旧逻辑（仅「。」转换等） */
+      matrixCaliperEnabled: true,
       inspItemFocusIndex: -1,
       controlPlanStage: STAGE_IPQC,
       formData: {
@@ -997,11 +1004,12 @@ export default {
       uni.onKeyboardHeightChange(this._onMatrixKeyboardHeight);
     }
     // #ifdef APP-PLUS
-    // App 原生 input 往往收不到 keydown，用 plus.key 拦截回车做同列向下
+    // App：回车跳格（confirm 与 plus.key 共用锁，防跳两格）
     this._onPlusMatrixKeydown = (e) => {
-      if (!e || e.keyCode !== 13) return;
-      if (this.detailDisabled || !this._matrixActiveCell) return;
-      this.moveMatrixFocusDown(this._matrixActiveCell);
+      if (!e || this.detailDisabled || !this._matrixActiveCell) return;
+      if (e.keyCode === 13) {
+        this.moveMatrixFocusDown(this._matrixActiveCell);
+      }
     };
     try {
       if (typeof plus !== 'undefined' && plus.key && plus.key.addEventListener) {
@@ -1010,11 +1018,17 @@ export default {
     } catch (err) { /* ignore */ }
     // #endif
   },
+  onHide() {
+    // 返回列表前收起键盘，避免列表页 windowHeight/底栏被顶起
+    this.matrixKeyboardHeight = 0;
+    if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard();
+  },
   onUnload() {
     if (this._onMatrixKeyboardHeight && typeof uni.offKeyboardHeightChange === 'function') {
       uni.offKeyboardHeightChange(this._onMatrixKeyboardHeight);
     }
     this.matrixKeyboardHeight = 0;
+    if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard();
     // #ifdef APP-PLUS
     try {
       if (typeof plus !== 'undefined' && plus.key && plus.key.removeEventListener && this._onPlusMatrixKeydown) {
@@ -1490,6 +1504,10 @@ export default {
       if (!cellEl) return;
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
+      // #ifdef APP-PLUS
+      // App 跳格只走 plus.key，这里只挡默认「往右」
+      return;
+      // #endif
       const cellKey = cellEl.getAttribute('data-matrix-cell');
       this.moveMatrixFocusDown(cellKey);
     },
@@ -1527,10 +1545,321 @@ export default {
       const sn0 = (group.sns && group.sns[0]) || 1;
       return nextCol.SipInspItemId + '-' + sn0;
     },
+    /** 数值规范化：中文句号等 → 英文小数点 */
+    normalizeMatrixNumericText(raw) {
+      if (raw == null) return '';
+      let s = String(raw)
+        .replace(/。/g, '.')
+        .replace(/．/g, '.')
+        .replace(/·/g, '.')
+        .replace(/,/g, '.')
+        .replace(/，/g, '.');
+      s = s.replace(/[^\d.\-]/g, '');
+      const neg = s.charAt(0) === '-';
+      s = s.replace(/-/g, '');
+      const dot = s.indexOf('.');
+      if (dot >= 0) {
+        s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+      }
+      return (neg ? '-' : '') + s;
+    },
+    _matrixColPrecision(col) {
+      if (!col) return 2;
+      const p = Number(col.ValuePrecision != null ? col.ValuePrecision : col._ValuePrecision);
+      return p > 0 ? p : 2;
+    },
+    /** 对比聚焦旧串与当前串，抽出新插入片段 */
+    _extractInsertedSegment(oldStr, newStr) {
+      const o = String(oldStr == null ? '' : oldStr);
+      const n = String(newStr == null ? '' : newStr);
+      if (!o) return n;
+      if (!n) return '';
+      let i = 0;
+      const maxPref = Math.min(o.length, n.length);
+      while (i < maxPref && o.charAt(i) === n.charAt(i)) i++;
+      let j = 0;
+      while (
+        j < o.length - i &&
+        j < n.length - i &&
+        o.charAt(o.length - 1 - j) === n.charAt(n.length - 1 - j)
+      ) {
+        j++;
+      }
+      return n.slice(i, n.length - j);
+    },
+    _digitsToPrecisionValue(digits, prec) {
+      const d = String(digits || '').replace(/[^\d]/g, '');
+      if (!d) return '';
+      const p = prec > 0 ? prec : 2;
+      if (d.length <= p) return '0.' + d.padStart(p, '0');
+      return d.slice(0, d.length - p) + '.' + d.slice(d.length - p);
+    },
+    /** 仅出现过中文「。」时按小数位重拼；手输失焦只做规范化 */
+    _rebuildMatrixValueByPrecision(cell, col) {
+      if (!cell) return;
+      if (!this._matrixSawChinesePeriod) {
+        const normalized = this.normalizeMatrixNumericText(cell.InspItemValue);
+        if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== normalized) {
+          this.$set(cell, 'InspItemValue', normalized);
+        }
+        return;
+      }
+      const prec = this._matrixColPrecision(col);
+      const cur = String(cell.InspItemValue == null ? '' : cell.InspItemValue);
+      const baseRaw = this._matrixFocusBaselineRaw != null ? String(this._matrixFocusBaselineRaw) : '';
+      let payload = this._extractInsertedSegment(baseRaw, cur);
+      if (!payload || !/\d/.test(payload)) payload = cur;
+      const digits = String(payload).replace(/[^\d]/g, '');
+      this.$set(cell, 'InspItemValue', this._digitsToPrecisionValue(digits, prec));
+    },
+    _extractCaliperPayload(base, raw) {
+      const b = base == null ? '' : String(base);
+      const r = raw == null ? '' : String(raw);
+      if (!r) return null;
+      if (!b) return r;
+      if (r === b) return null;
+      let payload = this._extractInsertedSegment(b, r);
+      if ((!payload || !/\d/.test(payload)) && r.startsWith(b) && r.length > b.length) {
+        payload = r.slice(b.length);
+      }
+      if (!payload || !/\d/.test(payload)) return null;
+      return payload;
+    },
+    /**
+     * 是否卡尺传入。
+     * 信号：中文句号 / 一次多字符 / 粘了完整新小数 / 快速连发 / 中间插入完整读数。
+     */
+    _isCaliperIncoming(base, raw, gap, hadCnDot, prevRaw) {
+      if (this._matrixCaliperStarted) return true;
+      if (hadCnDot || this._matrixSawChinesePeriod) return true;
+      if (!base) return false;
+
+      const prev = prevRaw != null ? String(prevRaw) : String(base);
+      const step = raw.length - prev.length;
+      const added = raw.length - base.length;
+      if (added <= 0) return false;
+      if (step >= 2 && /\d/.test(raw)) return true;
+
+      if (raw.startsWith(base)) {
+        const rest = raw.slice(base.length);
+        if (/^\d+\.\d+/.test(rest)) return true;
+        if (gap > 0 && gap < 120 && added >= 2 && /\d/.test(rest)) return true;
+        return false;
+      }
+
+      const ins = this._extractCaliperPayload(base, raw) || this._extractInsertedSegment(base, raw) || '';
+      if (!ins || !/\d/.test(ins)) return false;
+      if (ins.indexOf('.') >= 0) return true;
+      if ((ins.match(/\d/g) || []).length >= 2) return true;
+      if (gap > 0 && gap < 120 && added >= 2) return true;
+      return false;
+    },
+    _caliperReadingFromRaw(base, raw) {
+      const payload = this._extractCaliperPayload(base, raw);
+      let reading = payload ? (this.normalizeMatrixNumericText(payload) || payload) : '';
+      if (!reading) {
+        const seg = this._extractInsertedSegment(base, raw);
+        reading = this.normalizeMatrixNumericText(seg) || seg || '';
+      }
+      return reading;
+    },
+    _wipeAndSetMatrixInput(key, next) {
+      try {
+        const input = this._queryMatrixInput(key);
+        if (!input) return;
+        const val = next == null ? '' : String(next);
+        input.value = '';
+        input.value = val;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(val.length, val.length);
+        }
+      } catch (err) { /* ignore */ }
+    },
+    /** 只改 value，不清空（连发时避免和后续 HID 键打架） */
+    _softSetMatrixInput(key, next) {
+      try {
+        const input = this._queryMatrixInput(key);
+        if (!input) return;
+        const val = next == null ? '' : String(next);
+        if (String(input.value) !== val) input.value = val;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(val.length, val.length);
+        }
+      } catch (err) { /* ignore */ }
+    },
+    /**
+     * 卡尺写入。
+     * isStart=true：先清空再填（只在会话开始做一次）。
+     * 之后只软更新，避免连发时反复清空丢字。
+     */
+    _applyCaliperReading(itemId, sn, key, reading, isStart) {
+      const cell = this.cellOf(itemId, sn);
+      if (!cell) return;
+      const next = this.normalizeMatrixNumericText(reading) || String(reading == null ? '' : reading);
+      this._matrixCaliperStarted = true;
+      this._matrixCaliperDraft = next;
+      this._matrixPrevInputRaw = next;
+      if (isStart) {
+        this.$set(cell, 'InspItemValue', '');
+        this._wipeAndSetMatrixInput(key, '');
+        this.$set(cell, 'InspItemValue', next);
+        this._wipeAndSetMatrixInput(key, next);
+      } else if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== next) {
+        this.$set(cell, 'InspItemValue', next);
+        this._softSetMatrixInput(key, next);
+      }
+    },
+    /**
+     * 数值格展示值。
+     * 关闭卡尺且正在编辑时不回绑 :value，交给原生输入，避免手输/删除卡顿。
+     */
+    matrixNumericInputValue(itemId, sn) {
+      const key = itemId + '-' + sn;
+      if (!this.matrixCaliperEnabled && this._matrixActiveCell === key) {
+        return undefined;
+      }
+      const cell = this.cellOf(itemId, sn);
+      return cell && cell.InspItemValue != null ? cell.InspItemValue : '';
+    },
+    /** 旧逻辑输入：仅「。」转换 / 插入段抽取；不抢光标 */
+    _onMatrixNumericNativeInputLegacy(itemId, sn, cell, raw) {
+      const key = itemId + '-' + sn;
+      let next = raw;
+      if (this._matrixSawChinesePeriod) {
+        const baseRaw = this._matrixFocusBaselineRaw != null ? String(this._matrixFocusBaselineRaw) : '';
+        let payload = this._extractInsertedSegment(baseRaw, raw);
+        if (!payload || !/\d/.test(payload)) payload = raw;
+        payload = this.normalizeMatrixNumericText(payload);
+        if (!payload && /\d/.test(raw)) payload = this.normalizeMatrixNumericText(raw);
+        next = payload;
+      }
+      if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== next) {
+        this.$set(cell, 'InspItemValue', next);
+      }
+      // 仅「。」被改写时改 DOM；普通手输不碰光标
+      if (next !== raw) {
+        this.$nextTick(() => {
+          try {
+            const input = this._queryMatrixInput(key);
+            if (!input) return;
+            if (String(input.value) !== String(next)) input.value = next;
+          } catch (err) { /* ignore */ }
+        });
+      }
+    },
+    /**
+     * 数值格输入。
+     * matrixCaliperEnabled=true：卡尺识别后先清空再填入
+     * matrixCaliperEnabled=false：旧逻辑（仅「。」处理）
+     */
+    onMatrixNumericNativeInput(itemId, sn, col, e) {
+      const cell = this.cellOf(itemId, sn);
+      if (!cell || this.detailDisabled) return;
+      const key = itemId + '-' + sn;
+
+      const detail = e && e.detail;
+      let raw = detail && detail.value != null
+        ? String(detail.value)
+        : (e && e.target && e.target.value != null ? String(e.target.value) : '');
+      const hadCnDot = /[。．·]/.test(raw);
+      if (hadCnDot) {
+        this._matrixSawChinesePeriod = true;
+        raw = raw
+          .replace(/。/g, '.')
+          .replace(/．/g, '.')
+          .replace(/·/g, '.');
+      }
+
+      if (!this.matrixCaliperEnabled) {
+        this._onMatrixNumericNativeInputLegacy(itemId, sn, cell, raw);
+        return;
+      }
+
+      const now = Date.now();
+      const gap = now - (this._matrixLastInputAt || 0);
+      this._matrixLastInputAt = now;
+
+      const baseRaw = this._matrixFocusBaselineRaw != null ? String(this._matrixFocusBaselineRaw) : '';
+      const prevRaw = this._matrixPrevInputRaw != null
+        ? String(this._matrixPrevInputRaw)
+        : (baseRaw || String(cell.InspItemValue != null ? cell.InspItemValue : ''));
+
+      // 无旧值（点选已清空）：直接写
+      if (!baseRaw) {
+        if (this._matrixCaliperStarted || hadCnDot || this._matrixSawChinesePeriod || (gap > 0 && gap < 120)) {
+          this._matrixCaliperStarted = true;
+          const next = this.normalizeMatrixNumericText(raw) || raw;
+          this._applyCaliperReading(itemId, sn, key, next, false);
+          return;
+        }
+        const next = this._matrixSawChinesePeriod
+          ? (this.normalizeMatrixNumericText(raw) || raw)
+          : raw;
+        if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== next) {
+          this.$set(cell, 'InspItemValue', next);
+        }
+        this._matrixPrevInputRaw = next;
+        return;
+      }
+
+      // 已在卡尺模式：只累加读数
+      if (this._matrixCaliperStarted) {
+        let reading = this._matrixCaliperDraft != null ? String(this._matrixCaliperDraft) : '';
+        if (raw.startsWith(reading)) {
+          reading = this.normalizeMatrixNumericText(raw) || raw;
+        } else {
+          const fromOld = this._caliperReadingFromRaw(baseRaw, raw);
+          if (fromOld && fromOld.length >= reading.length) {
+            reading = fromOld;
+          } else if (reading && /[\d.]/.test(raw.slice(-1))) {
+            const ch = raw.slice(-1);
+            if (!(ch === '.' && reading.indexOf('.') >= 0)) {
+              reading = this.normalizeMatrixNumericText(reading + ch) || (reading + ch);
+            }
+          }
+        }
+        this._applyCaliperReading(itemId, sn, key, reading, false);
+        return;
+      }
+
+      // 手输：慢速编辑旧值（跳格保留原值后的手改）
+      if (!this._isCaliperIncoming(baseRaw, raw, gap, hadCnDot, prevRaw)) {
+        if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== raw) {
+          this.$set(cell, 'InspItemValue', raw);
+        }
+        this._matrixPrevInputRaw = raw;
+        return;
+      }
+
+      // 卡尺开始：先清空，再填入
+      const reading = this._caliperReadingFromRaw(baseRaw, raw);
+      this._applyCaliperReading(itemId, sn, key, reading, true);
+    },
     onNumericChange(cell, col) {
       if (!cell) return;
-      const val = parseFloat(cell.InspItemValue);
-      if (cell.InspItemValue === '' || cell.InspItemValue == null || Number.isNaN(val)) {
+      if (this.matrixCaliperEnabled && this._matrixCaliperStarted && this._matrixCaliperDraft) {
+        const draft = String(this._matrixCaliperDraft);
+        if (String(cell.InspItemValue == null ? '' : cell.InspItemValue) !== draft) {
+          this.$set(cell, 'InspItemValue', draft);
+        }
+      }
+      this._rebuildMatrixValueByPrecision(cell, col);
+      // 失焦后恢复 :value 回绑，展示最终值
+      if (!this.matrixCaliperEnabled) {
+        this._matrixActiveCell = '';
+      }
+      this._matrixFocusBaselineRaw = '';
+      this._matrixSawChinesePeriod = false;
+      this._matrixCaliperStarted = false;
+      this._matrixCaliperDraft = '';
+      this._matrixPrevInputRaw = '';
+      this._matrixLastInputAt = 0;
+      const normalized = this.normalizeMatrixNumericText(cell.InspItemValue);
+      if (String(cell.InspItemValue != null ? cell.InspItemValue : '') !== normalized) {
+        this.$set(cell, 'InspItemValue', normalized);
+      }
+      const val = parseFloat(normalized);
+      if (normalized === '' || Number.isNaN(val)) {
         this.$set(cell, 'InspResult', 0);
         return;
       }
@@ -1539,14 +1868,80 @@ export default {
       if (this.hasNumericLimit(col.UslValue) && val > this.toNumericLimit(col.UslValue)) pass = false;
       this.$set(cell, 'InspResult', pass ? 1 : -1);
     },
-    /** 回车：同列向下跳到下一个样本输入框 */
-    onMatrixCellFocus(itemId, sn) {
+    /**
+     * 格子聚焦。
+     * matrixCaliperEnabled=true：手动点选立刻清空；回车跳格保留原值。
+     * matrixCaliperEnabled=false：聚焦不清空（旧逻辑）。
+     */
+    onMatrixCellFocus(itemId, sn, cellType) {
       const key = itemId + '-' + sn;
+      const fromNav = !!this._matrixFocusFromNav;
+      this._matrixFocusFromNav = false;
       this._matrixActiveCell = key;
-      // 键盘已弹出时切换焦点，也要保证当前格可见
+      const cell = this.cellOf(itemId, sn);
+      let raw = cell && cell.InspItemValue != null ? String(cell.InspItemValue) : '';
+
+      if (
+        this.matrixCaliperEnabled &&
+        !fromNav &&
+        !this.detailDisabled &&
+        cellType === 'numeric' &&
+        cell &&
+        raw !== ''
+      ) {
+        this.$set(cell, 'InspItemValue', '');
+        this.$set(cell, 'InspResult', 0);
+        raw = '';
+        this.$nextTick(() => {
+          this._wipeAndSetMatrixInput(key, '');
+        });
+      }
+
+      this._matrixFocusBaselineRaw = raw;
+      this._matrixSawChinesePeriod = false;
+      this._matrixCaliperStarted = false;
+      this._matrixCaliperDraft = '';
+      this._matrixPrevInputRaw = raw;
+      this._matrixLastInputAt = 0;
       if (this.matrixKeyboardHeight > 0) {
         this._scheduleEnsureMatrixVisible(key);
       }
+      // 关闭卡尺：编辑中不回绑 :value，聚焦时把当前值写进原生框
+      if (!this.matrixCaliperEnabled) {
+        this.$nextTick(() => {
+          try {
+            const input = this._queryMatrixInput(key);
+            if (input && String(input.value) !== String(raw)) input.value = raw;
+          } catch (err) { /* ignore */ }
+          this._moveMatrixCaretToEnd(key);
+        });
+      } else if (fromNav) {
+        this.$nextTick(() => {
+          this._moveMatrixCaretToEnd(key);
+        });
+      }
+    },
+    _queryMatrixInput(key) {
+      try {
+        const root = this.$el;
+        const scope = root && root.querySelector ? root : (typeof document !== 'undefined' ? document : null);
+        if (!scope || !scope.querySelector) return null;
+        const wrap = scope.querySelector('[data-matrix-cell="' + key + '"]');
+        return wrap && wrap.querySelector ? wrap.querySelector('input') : null;
+      } catch (err) {
+        return null;
+      }
+    },
+    _moveMatrixCaretToEnd(key) {
+      if (this.detailDisabled || !key) return;
+      try {
+        const input = this._queryMatrixInput(key);
+        if (!input) return;
+        const len = String(input.value == null ? '' : input.value).length;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(len, len);
+        }
+      } catch (err) { /* ignore */ }
     },
     onMatrixCellConfirm(itemId, sn) {
       this._matrixActiveCell = itemId + '-' + sn;
@@ -1559,16 +1954,17 @@ export default {
       if (e.preventDefault) e.preventDefault();
       if (e.stopPropagation) e.stopPropagation();
       if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      // #ifdef APP-PLUS
+      this._matrixActiveCell = itemId + '-' + sn;
+      return;
+      // #endif
       this._matrixActiveCell = itemId + '-' + sn;
       this.moveMatrixFocusDown(itemId + '-' + sn);
     },
     moveMatrixFocusDown(cellKey) {
       if (this.detailDisabled || !cellKey) return;
       const now = Date.now();
-      // keydown / confirm / plus.key 可能连发，短防抖
-      if (this._matrixNavAt && now - this._matrixNavAt < 180 && this._matrixNavKey === cellKey) return;
-      this._matrixNavAt = now;
-      this._matrixNavKey = cellKey;
+      if (this._matrixNavLockUntil && now < this._matrixNavLockUntil) return;
 
       const sep = String(cellKey).lastIndexOf('-');
       if (sep < 1) return;
@@ -1587,19 +1983,21 @@ export default {
       if (idx >= 0 && idx < sns.length - 1) {
         nextKey = itemId + '-' + sns[idx + 1];
       } else {
-        // 本列最后一格：跳下一列第一个（勿清空 focus，否则字符键盘会先收再弹）
         nextKey = this.findNextColumnFirstCell(group, itemId);
       }
       if (!nextKey) return;
+      this._matrixNavLockUntil = now + 800;
       this._matrixActiveCell = nextKey;
       this.focusMatrixCell(nextKey);
       this._scheduleEnsureMatrixVisible(nextKey);
     },
     focusMatrixCell(nextKey) {
-      // 不要先置空再设：字符型会触发失焦收键盘再弹起
+      // 标记为跳格聚焦，避免 onMatrixCellFocus 把已测值清掉
+      this._matrixFocusFromNav = true;
       if (this.matrixFocusKey === nextKey) {
         this.matrixFocusKey = '';
         this.$nextTick(() => {
+          this._matrixFocusFromNav = true;
           this.matrixFocusKey = nextKey;
         });
         return;
@@ -1610,18 +2008,16 @@ export default {
       });
     },
     _focusMatrixDom(nextKey) {
-      // #ifdef H5
       try {
-        const root = this.$el;
-        const scope = root && root.querySelector ? root : document;
-        const wrap = scope.querySelector('[data-matrix-cell="' + nextKey + '"]');
-        const input = wrap && wrap.querySelector('input');
-        if (input) {
-          input.focus();
-          if (typeof input.select === 'function') input.select();
+        this._matrixFocusFromNav = true;
+        const input = this._queryMatrixInput(nextKey);
+        if (!input) return;
+        input.focus();
+        const len = String(input.value == null ? '' : input.value).length;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(len, len);
         }
       } catch (err) { /* ignore */ }
-      // #endif
     },
     /** 列表式填报：回车跳到下一项可编辑输入框 */
     onInspItemConfirm(idx) {
@@ -2400,7 +2796,7 @@ export default {
               doc.message = doc.$errorMsg(doc.$getApiBody(res2));
               if (doc.$refs.popup) doc.$refs.popup.open();
             }
-          }).catch(() => {});
+          }).catch(() => { });
         }
       });
     },
@@ -3406,6 +3802,24 @@ export default {
 
 	.cell-input {
 		width: 100%;
+	}
+
+	.cell-input-native {
+		box-sizing: border-box;
+		height: 36px;
+		padding: 0 8px;
+		border: 1px solid #e5e5e5;
+		border-radius: 4px;
+		background: #fff;
+		font-size: 14px;
+		color: #333;
+	}
+
+	.cell-input-native.cell-input-out-range {
+		color: #f7514a;
+		font-weight: 600;
+		border-color: #f7514a;
+		background-color: rgba(247, 81, 74, 0.06);
 	}
 
 	.cell-input-out-range /deep/ .uni-easyinput__content-input {

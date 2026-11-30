@@ -14,6 +14,58 @@
 .form-container .uni-forms-item__content {
 	display: flex;
 	align-items: center;
+	min-width: 0;
+}
+
+/* 半列字段：强制不超过 50%，长文案由内部省略（列本身不加 overflow，以免裁掉下拉） */
+.form-container .form-field-col {
+	width: 50%;
+	max-width: 50%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.form-container .form-field-col.form-field-col--full,
+.form-container .form-field-col--full {
+	width: 100%;
+	max-width: 100%;
+}
+
+.form-container .form-field-col .uni-forms-item__content {
+	width: 0 !important;
+	flex: 1 1 0 !important;
+	min-width: 0 !important;
+}
+
+.form-container .form-field-col uni-data-select,
+.form-container .form-field-col .uni-stat__select {
+	display: block !important;
+	width: 100% !important;
+	max-width: 100% !important;
+	min-width: 0 !important;
+	box-sizing: border-box;
+}
+
+.form-container .form-field-col .uni-stat-box,
+.form-container .form-field-col .uni-select,
+.form-container .form-field-col .uni-select__input-box {
+	width: 100% !important;
+	max-width: 100% !important;
+	min-width: 0 !important;
+	box-sizing: border-box;
+}
+
+.form-container .form-field-col .uni-select__input-box {
+	overflow: hidden;
+}
+
+.form-container .form-field-col .uni-select__input-text {
+	flex: 1 1 0 !important;
+	width: auto !important;
+	min-width: 0 !important;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .form-container uni-radio-group {
@@ -753,4 +805,9 @@ uni-page-head .uni-page-head {
   height: 16px;
   border-radius: 2px;
   background-color: var(--color-theme1);
+}
+
+/* 日期清除叉右边距与 easyinput 对齐 */
+.uni-date-editor--x .uni-date__icon-clear {
+	padding-right: 5px !important;
 }

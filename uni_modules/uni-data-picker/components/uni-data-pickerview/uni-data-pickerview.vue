@@ -20,7 +20,13 @@
         <view class="item" :class="{'is-disabled': !!item.disable}" v-for="(item, j) in dataList[selectedIndex]" :key="j"
           @click="handleNodeClick(item, selectedIndex, j)">
           <text class="item-text">{{item[map.text]}}</text>
-          <view class="check" v-if="selected.length > selectedIndex && item[map.value] == selected[selectedIndex].value"></view>
+          <view class="item-right">
+            <view
+              class="check"
+              v-if="selected.length > selectedIndex && item[map.value] == selected[selectedIndex].value"
+            ></view>
+            <text v-if="nodeHasChildren(item)" class="item-arrow">〉</text>
+          </view>
         </view>
       </scroll-view>
 
@@ -161,6 +167,15 @@
       },
       _dispatchEvent() {
         this.$emit('change', this.selected.slice(0))
+      },
+      /** localdata 会被扁平化去掉 children，用 parent_value 判断是否有下级 */
+      nodeHasChildren(item) {
+        if (!item) return false
+        if (item.children && item.children.length) return true
+        const val = item[this.map.value]
+        if (val === null || val === undefined || val === '') return false
+        const tree = this._treeData || []
+        return tree.some((n) => n && n.parent_value == val)
       }
     }
   }
@@ -238,6 +253,7 @@
     padding: 12px 0;
     text-align: center;
     /* #ifndef APP-NVUE */
+    flex-shrink: 0;
     white-space: nowrap;
     /* #endif */
   }
@@ -247,7 +263,8 @@
     /* fix nvue */
     overflow: hidden;
     /* #ifndef APP-NVUE */
-    width: 6em;
+    width: auto;
+    max-width: 12em;
     white-space: nowrap;
     text-overflow: ellipsis;
     -o-text-overflow: ellipsis;
@@ -291,7 +308,7 @@
   }
 
   .item-text {
-    /* flex: 1; */
+    flex: 1;
     color: #333333;
   }
 
@@ -305,6 +322,23 @@
     text-overflow: ellipsis;
     -o-text-overflow: ellipsis;
     /* #endif */
+  }
+
+  .item-right {
+    /* #ifndef APP-NVUE */
+    display: flex;
+    /* #endif */
+    flex-direction: row;
+    align-items: center;
+    margin-left: 8px;
+  }
+
+  .item-arrow {
+    color: #909399;
+    font-size: 16px;
+    line-height: 1;
+    padding: 0 2px 0 8px;
+    font-weight: 600;
   }
 
 	.check {

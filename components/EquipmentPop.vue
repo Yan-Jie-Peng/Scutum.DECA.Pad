@@ -132,6 +132,11 @@ export default {
     EqClassId: {
       type: [Number, String],
       default: ''
+    },
+    /** 按设备部门过滤（与 Web EqSelect DeptId 一致） */
+    DeptId: {
+      type: [Number, String],
+      default: ''
     }
   },
   watch: {
@@ -237,6 +242,13 @@ export default {
           filter.push({
             FieldName: 'EqClassId',
             FieldValues: [this.EqClassId],
+            Operator: 'Equals'
+          })
+        }
+        if (this.DeptId) {
+          filter.push({
+            FieldName: 'DeptId',
+            FieldValues: [this.DeptId],
             Operator: 'Equals'
           })
         }

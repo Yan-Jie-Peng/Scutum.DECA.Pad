@@ -358,12 +358,24 @@ export default {
     uni.setNavigationBarTitle({ title: this.listTitle || '质检单' });
     uni.hideLoading();
   },
+  onShow() {
+    this._pageVisible = true;
+    // 从详情返回时，详情页弹键盘可能改过 windowHeight；回到前台按完整高度重算，避免底栏被顶起
+    if (typeof uni.hideKeyboard === 'function') uni.hideKeyboard();
+    this.$nextTick(() => {
+      this.initScrollHeight();
+    });
+  },
+  onHide() {
+    this._pageVisible = false;
+  },
   onResize() {
     this.$store.commit('resetSystemInfo');
     this.showCardList = false;
     this.$nextTick(() => { this.showCardList = true; });
   },
   async mounted() {
+    this._pageVisible = true;
     if (!this.searchData0.StartDateTime || !this.searchData0.EndDateTime) {
       this.applyDefaultDateRange();
     }
@@ -381,10 +393,18 @@ export default {
       this.cardList = [];
       this.loadData();
     });
-    uni.onWindowResize(() => { this.initScrollHeight(); });
+    this._onWindowResize = () => {
+      // 详情页弹键盘时本页仍在栈内，忽略非前台的 resize，避免 scrollHeight 被算矮
+      if (!this._pageVisible) return;
+      this.initScrollHeight();
+    };
+    uni.onWindowResize(this._onWindowResize);
   },
   beforeDestroy() {
     uni.$off('refreshQualityList');
+    if (this._onWindowResize && typeof uni.offWindowResize === 'function') {
+      uni.offWindowResize(this._onWindowResize);
+    }
   },
   methods: {
     formatDateTime(val) {
@@ -501,20 +521,30 @@ export default {
       this.$nextTick(() => {
         uni.getSystemInfo({
           success: (sys) => {
+            // 优先用 screenHeight，避免键盘未收时 windowHeight 偏小把底栏顶上去
+            const fullH = Math.max(
+              Number(sys.windowHeight) || 0,
+              Number(sys.screenHeight) || 0,
+              Number(sys.safeArea && sys.safeArea.height) || 0
+            );
             const query = uni.createSelectorQuery().in(this);
             query.select('.handle-container').boundingClientRect();
             query.exec((rets) => {
               const handleRect = rets && rets[0];
-              // 独立页面：不再扣除底部 tabBar
               const tabBarH = 0;
               const margin = 10;
-              const summaryH = this.isStatusTabMode ? 40 : 0;
+              const summaryH = this.isStatusTabMode ? 44 : 0;
+              const winH = Number(sys.windowHeight) || fullH;
+              // 若 window 明显小于屏幕（多半键盘还开着），用屏幕高度扣状态栏估算
+              const useH = (fullH > 0 && winH > 0 && winH < fullH * 0.85)
+                ? (fullH - (Number(sys.statusBarHeight) || 0))
+                : winH;
               if (handleRect && handleRect.bottom) {
-                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - handleRect.bottom - tabBarH - margin - summaryH));
+                this.scrollHeight = Math.max(200, Math.floor(useH - handleRect.bottom - tabBarH - margin - summaryH));
               } else {
                 let offset = 56 + 52 + margin + tabBarH + summaryH;
                 if (this.isStatusTabMode && this.AreaList.length) offset += 50;
-                this.scrollHeight = Math.max(200, Math.floor(sys.windowHeight - (sys.statusBarHeight || 0) - offset));
+                this.scrollHeight = Math.max(200, Math.floor(useH - (sys.statusBarHeight || 0) - offset));
               }
             });
           }

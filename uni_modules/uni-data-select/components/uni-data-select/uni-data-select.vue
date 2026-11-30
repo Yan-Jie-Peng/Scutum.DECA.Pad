@@ -347,12 +347,16 @@
 		cursor: pointer;
 		/* #endif */
 		width: 100%;
+		max-width: 100%;
+		min-width: 0;
 		flex: 1;
 		box-sizing: border-box;
 	}
 
 	.uni-stat-box {
 		width: 100%;
+		max-width: 100%;
+		min-width: 0;
 		flex: 1;
 	}
 
@@ -386,6 +390,8 @@
 		align-items: center;
 		border-bottom: solid 1px $uni-border-3;
 		width: 100%;
+		max-width: 100%;
+		min-width: 0;
 		flex: 1;
 		height: 35px;
 
@@ -410,8 +416,10 @@
 		display: flex;
 		/* #endif */
 		flex: 1;
+		min-width: 0;
 		flex-direction: row;
 		align-items: center;
+		overflow: hidden;
 	}
 
 	.uni-select__input {
@@ -537,8 +545,9 @@
 
 
 	.uni-select__input-text {
-		// width: 280px;
-		width: 100%;
+		flex: 1;
+		min-width: 0;
+		width: auto;
 		color: $uni-main-color;
 		white-space: nowrap;
 		text-overflow: ellipsis;

@@ -54,7 +54,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													ERP工单号
 												</view>
 												<view class="text-normal  text-right"
@@ -63,7 +63,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													工单号
 												</view>
 												<view class="text-normal  text-right"
@@ -72,7 +72,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													产品编码
 												</view>
 												<view class="text-normal  text-right"
@@ -81,7 +81,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													产品名称
 												</view>
 												<view class="text-normal  text-right"
@@ -90,7 +90,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													产品规格
 												</view>
 												<view class="text-normal  text-right"
@@ -99,7 +99,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													工序
 												</view>
 												<view class="text-normal  text-right"
@@ -108,7 +108,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													计划开始
 												</view>
 												<view class="text-normal  text-right"
@@ -117,7 +117,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													首检时间
 												</view>
 												<view class="text-normal  text-right"
@@ -130,7 +130,7 @@
 												</view>
 											</view>
 											<view class="text-row">
-												<view class="text-title" style="width:90px;">
+												<view class="text-title" style="width:70px;">
 													进度
 												</view>
 												<view class="text-normal  text-right"
@@ -1160,6 +1160,7 @@ export default {
 		text-align: right;
 		color: #333333;
 		white-space: nowrap;
+    width: calc(100% - 80px);
 	}
 
 	.first-insp-none {

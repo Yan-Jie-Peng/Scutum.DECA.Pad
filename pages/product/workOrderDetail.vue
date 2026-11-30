@@ -272,6 +272,9 @@
 							:class="toolPrimaryAction.tone === 'end' ? 'tool-primary-end' : 'tool-primary-start'"
 							@click="onPrimaryToolAction">{{toolPrimaryAction.text}}</view>
 					</view>
+					<view class="data-btn-out" v-if="showEditMoldCavityBtn">
+						<view class="data-btn tool-cavity-btn" @click="openMoldCavityPopup">修改穴数</view>
+					</view>
 				</view>
 
 				<!-- IPQC -->
@@ -357,6 +360,29 @@
 					<text>{{ dialogContent }}</text>
 				</view>
 			</uni-popup-dialog>
+		</uni-popup>
+		<uni-popup ref="moldCavityPopup" type="center" class="shift-popup-layer">
+			<view class="shift-dialog">
+				<view class="start-dialog-title">修改穴数</view>
+				<view class="shift-dialog-subtitle">{{ cavityForm.ToolingCode || '-' }}</view>
+				<view class="shift-form-row">
+					<view class="shift-form-label">穴数</view>
+					<view class="shift-form-control">
+						<uni-easyinput :value="String(cavityForm.CavityQty || '')" disabled />
+					</view>
+				</view>
+				<view class="shift-form-row">
+					<view class="shift-form-label cavity-required-label"><text class="is-required">*</text><text>有用穴数</text></view>
+					<view class="shift-form-control">
+						<uni-easyinput type="number" v-model="cavityForm.UsefulCavityQty" placeholder="请输入有用穴数" />
+					</view>
+				</view>
+				<view class="shift-dialog-actions">
+					<view class="shift-dialog-btn shift-dialog-btn-cancel" @click="closeMoldCavityPopup">取消</view>
+					<view class="shift-dialog-btn shift-dialog-btn-confirm"
+						:class="{ 'is-saving': cavitySaving }" @click="saveMoldCavity">保存</view>
+				</view>
+			</view>
 		</uni-popup>
 		<uni-popup ref="popup" type="message">
 			<uni-popup-message :type="type" :message="message"></uni-popup-message>
@@ -451,6 +477,14 @@ export default {
       actionMemo: '',
       dialogTitle: '',
       dialogContent: '',
+      cavitySaving: false,
+      cavityEditTooling: null,
+      cavityForm: {
+        ToolingId: 0,
+        ToolingCode: '',
+        CavityQty: '',
+        UsefulCavityQty: '',
+      },
       // OperationRecordList: [],
       OperationRecordList: [{
         OpUserName: "张三",
@@ -536,6 +570,22 @@ export default {
     },
     canManageToolingSetup() {
       return !this.DisabledBtn('TLM.ToolingSetupRecord.Edit')
+    },
+    canEditMoldCavity() {
+      return !this.DisabledBtn('WOM.WorkOrderMgmt.EditCavity')
+    },
+    cavityEditTarget() {
+      const occupying = this.occupyingTool
+      if (occupying && this.isMoldTool(occupying)) return occupying
+      if (this.selectedToolingId) {
+        const selected = (this.toolList || []).find(a => a.ToolingId == this.selectedToolingId)
+        if (selected && this.isMoldTool(selected)) return selected
+      }
+      const molds = (this.toolList || []).filter(a => this.isMoldTool(a))
+      return molds.length === 1 ? molds[0] : null
+    },
+    showEditMoldCavityBtn() {
+      return this.canEditMoldCavity && !!this.cavityEditTarget
     },
     sopCardList() {
       const cards = []
@@ -752,6 +802,106 @@ export default {
         item = (this.toolList || []).find(a => a.ToolingId == this.selectedToolingId)
       }
       this.onToolAction(item, act.action)
+    },
+    openMoldCavityPopup() {
+      if (!this.canEditMoldCavity) {
+        this.showToastMsg('error', '无修改穴数权限')
+        return
+      }
+      const target = this.cavityEditTarget
+      if (!target || !target.ToolingId) {
+        this.showToastMsg('error', '请先选择模具')
+        return
+      }
+      this.cavitySaving = false
+      this.cavityEditTooling = null
+      this.cavityForm = {
+        ToolingId: target.ToolingId,
+        ToolingCode: target.ToolingCode || '',
+        CavityQty: '',
+        UsefulCavityQty: '',
+      }
+      if (this.$refs.moldCavityPopup) this.$refs.moldCavityPopup.open()
+      this.$http.get('/api/ToolingMgmt/GetToolingById?id=' + target.ToolingId).then(res => {
+        if (!this.$isApiSuccess(res)) {
+          this.showToastMsg('error', this.$errorMsg(this.$getApiBody(res)) || '加载模具失败')
+          this.closeMoldCavityPopup()
+          return
+        }
+        const tooling = this.$getApiData(res) || {}
+        const mold = tooling.InjectionMold
+        if (!mold) {
+          this.showToastMsg('error', '该工具不是模具')
+          this.closeMoldCavityPopup()
+          return
+        }
+        if (mold.IsCavityMgtByProduct) {
+          this.showToastMsg('error', '该模具按产品管理穴数，请在 Web 工具台账维护')
+          this.closeMoldCavityPopup()
+          return
+        }
+        const cavityQty = Number(mold.CavityQty) || 0
+        let useful = Number(mold.UsefulCavityQty)
+        if (!useful || useful < 0) useful = cavityQty
+        this.cavityEditTooling = tooling
+        this.cavityForm = {
+          ToolingId: tooling.ToolingId,
+          ToolingCode: tooling.ToolingCode || target.ToolingCode || '',
+          CavityQty: cavityQty,
+          UsefulCavityQty: useful,
+        }
+      }).catch(() => {
+        this.showToastMsg('error', '加载模具失败')
+        this.closeMoldCavityPopup()
+      })
+    },
+    closeMoldCavityPopup() {
+      if (this.$refs.moldCavityPopup) this.$refs.moldCavityPopup.close()
+      this.cavitySaving = false
+      this.cavityEditTooling = null
+    },
+    saveMoldCavity() {
+      if (this.cavitySaving) return
+      if (!this.canEditMoldCavity) {
+        this.showToastMsg('error', '无修改穴数权限')
+        return
+      }
+      const tooling = this.cavityEditTooling
+      if (!tooling || !tooling.InjectionMold) {
+        this.showToastMsg('error', '模具数据未加载完成')
+        return
+      }
+      const useful = Number(this.cavityForm.UsefulCavityQty)
+      const cavityQty = Number(this.cavityForm.CavityQty) || 0
+      if (!Number.isFinite(useful) || useful <= 0 || Math.floor(useful) !== useful) {
+        this.showToastMsg('error', '有用穴数须为正整数')
+        return
+      }
+      if (cavityQty > 0 && useful > cavityQty) {
+        this.showToastMsg('error', '有用穴数不能大于穴数')
+        return
+      }
+      const payload = Object.assign({}, tooling, {
+        InjectionMold: Object.assign({}, tooling.InjectionMold, {
+          UsefulCavityQty: useful,
+          CavityQty: cavityQty,
+          IsCavityMgtByProduct: false,
+        }),
+      })
+      this.cavitySaving = true
+      this.$http.post('/api/ToolingMgmt/UpdateTooling', JSON.stringify(payload)).then(res => {
+        this.cavitySaving = false
+        if (!this.$isApiSuccess(res)) {
+          this.showToastMsg('error', this.$errorMsg(this.$getApiBody(res)) || '保存失败')
+          return
+        }
+        this.showToastMsg('success', '保存成功')
+        this.closeMoldCavityPopup()
+        this.loadToolList()
+      }).catch(() => {
+        this.cavitySaving = false
+        this.showToastMsg('error', '保存失败')
+      })
     },
     showToastMsg(type, message) {
       this.type = type
@@ -995,6 +1145,7 @@ export default {
                   const typeInfo = typeMap[item.ToolingTypeId] || {}
                   item.ToolingTypeCode = typeInfo.ToolingTypeCode || ''
                   item.isInjectionMold = this.isMoldTool(item) || !!detail.InjectionMold
+                  item.InjectionMold = detail.InjectionMold || null
                 })
               this.toolList = toolingIds.map(id => {
                 return this.applyToolSetupState(mapById[id], this.getLatestSetupFromRecords(id, this.unitSetupRecords))
@@ -2231,6 +2382,8 @@ export default {
 </script>
 
 <style scoped>
+@import '@/common/css/shiftDialog.css';
+
 	.out {
 		position: relative;
 		width: 100%;
@@ -2757,6 +2910,23 @@ export default {
 
 	.data-btn.tool-primary-end {
 		background-color: var(--color-theme1, #a72126);
+	}
+
+	.data-btn.tool-cavity-btn {
+		background-color: var(--color-status-blue, #2f7cf6);
+	}
+
+	.shift-dialog-btn-confirm.is-saving {
+		opacity: 0.7;
+	}
+
+	.cavity-required-label {
+		white-space: nowrap;
+	}
+
+	.cavity-required-label .is-required,
+	.cavity-required-label text {
+		display: inline;
 	}
 
 	.content-title {

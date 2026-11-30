@@ -1,8 +1,8 @@
 <template>
-	<view class="inventory-out" :style="{ top: barHeight + 'px' }" @click="hidden" v-show="showValueIn" @touchmove.prevent>
+	<view class="inventory-out" v-show="showValueIn" @click="hidden" @touchmove.prevent>
 		<view class="inventory-container" :style="{ top: inventoryTop + 'px' }" @click.stop>
 			<view class="tabs-container">
-				<view class="tabs-item tabs-item-current">选择维修申请
+				<view class="tabs-item tabs-item-current">选择故障登记
 					<view class="swiperIcon"></view>
 				</view>
 			</view>
@@ -89,12 +89,16 @@ export default {
       return this.selectedId && String(item.EqRepairReqId) === String(this.selectedId)
     },
     open() {
-      try {
-        const sys = uni.getSystemInfoSync()
-        this.barHeight = sys.statusBarHeight || 0
-      } catch (e) { /* ignore */ }
       this.showValueIn = true
-      this.$nextTick(() => { this.inventoryTop = 160 })
+      this.$nextTick(() => {
+        try {
+          const sys = uni.getSystemInfoSync()
+          const status = Number(sys.statusBarHeight) || 0
+          this.inventoryTop = Math.max(120, status + 88)
+        } catch (e) {
+          this.inventoryTop = 160
+        }
+      })
       this.reload()
     },
     hidden() {
@@ -151,8 +155,8 @@ export default {
 	bottom: 0;
 	left: 0;
 	right: 0;
-	background-color: rgba(0, 0, 0, 0.4);
-	z-index: 100;
+	background-color: rgba(0, 0, 0, 0.45);
+	z-index: 1000;
 	box-sizing: border-box;
 }
 

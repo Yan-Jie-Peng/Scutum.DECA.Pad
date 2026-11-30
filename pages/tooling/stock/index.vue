@@ -94,7 +94,10 @@
 										:key="tool.ToolingCurrentStockId || (tool.ToolingCode + '-' + idx)"
 										class="tool-code"
 										:style="{ height: TOOL_MIN_H + 'px' }"
-										:class="{ 'tool-hit': hitToolCode && tool.ToolingCode === hitToolCode }"
+										:class="{
+											'tool-outbound': !(tool.Qty > 0),
+											'tool-hit': hitToolCode && tool.ToolingCode === hitToolCode,
+										}"
 									>{{ tool.ToolingCode }}</view>
 								</scroll-view>
 								<view
@@ -106,7 +109,10 @@
 										v-for="(tool, idx) in cell.tools"
 										:key="tool.ToolingCurrentStockId || (tool.ToolingCode + '-' + idx)"
 										class="tool-code"
-										:class="{ 'tool-hit': hitToolCode && tool.ToolingCode === hitToolCode }"
+										:class="{
+											'tool-outbound': !(tool.Qty > 0),
+											'tool-hit': hitToolCode && tool.ToolingCode === hitToolCode,
+										}"
 									>{{ tool.ToolingCode }}</view>
 								</view>
 							</view>
@@ -546,7 +552,8 @@ export default {
     mapStockByCell(stocks) {
       const map = {}
         ; (stocks || []).forEach((s) => {
-          if (!s.StorageCellId || !(s.Qty > 0)) return
+          // Qty=0 为已出库，仍展示并标红
+          if (!s.StorageCellId) return
           if (!map[s.StorageCellId]) map[s.StorageCellId] = []
           map[s.StorageCellId].push(s)
         })
@@ -727,7 +734,7 @@ export default {
       this.getStockByArea(areaId).then((stocks) => {
         this.loadingGrid = false
         const matched = (stocks || []).filter(s =>
-          s.Qty > 0 && String(s.ToolingCode || '').toLowerCase().indexOf(kw) > -1
+          s.StorageCellId && String(s.ToolingCode || '').toLowerCase().indexOf(kw) > -1
         )
         if (!matched.length) {
           this.clearSearchHit()
@@ -953,9 +960,17 @@ export default {
 	margin-bottom: 0;
 }
 
+.rack-cell.is-occupied .tool-code.tool-outbound {
+	background: #de1c31;
+}
+
 .tool-code.tool-hit {
 	font-weight: 700;
 	background: #3a7350;
+}
+
+.tool-code.tool-outbound.tool-hit {
+	background: #b01528;
 }
 
 .empty-tip {

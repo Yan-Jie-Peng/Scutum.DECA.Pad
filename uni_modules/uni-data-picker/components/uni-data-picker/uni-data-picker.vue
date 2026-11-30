@@ -141,7 +141,10 @@
     },
     methods: {
       clear() {
-        this._dispatchEvent([]);
+        this.inputSelected = []
+        this.selected = []
+        this.selectedIndex = 0
+        this._dispatchEvent([])
       },
       onPropsChange() {
         this._treeData = [];
